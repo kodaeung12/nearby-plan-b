@@ -1,0 +1,10 @@
+node_modules/
+tmp/
+dist/
+.env*
+!.env.example
+data/candidates.json*
+*.log
+*.tsbuildinfo
+.DS_Store
+
