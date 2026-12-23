@@ -20,12 +20,12 @@ test('게시 장소와 출처 링크는 검증된 엔티티, 좌표, 주소를 �
     assert.equal(new URL(venue.ref).protocol, 'https:');
     assert.equal(new URL(sourceUrl(key)).protocol, 'https:');
     assert.equal(new URL(venue.mapUrl).host, 'map.naver.com');
+    assert.match(new URL(venue.mapUrl).pathname, /^\/p\/entry\/place\/\d+$/);
     assert.match(decodeURIComponent(new URL(areaMap(key)).pathname), new RegExp(`${venue.addr} 주변 카페$`));
   }
   assert.ok(genrank.endsWith(`/q/${dataset.slug}`));
   assert.equal(new URL(place('daelim').mapUrl).pathname, '/p/entry/place/37910590');
-  assert.equal(decodeURIComponent(new URL(place('haerye').mapUrl).pathname),
-    '/p/search/클래식 해례커피 성수본점 연무장길 28-20');
+  assert.equal(new URL(place('haerye').mapUrl).pathname, '/p/entry/place/1870682567');
 });
 
 test('장소는 최신 6개 서비스의 단독 반복 또는 공통 언급 기준을 충족한다', () => {

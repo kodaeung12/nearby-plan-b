@@ -1,0 +1,394 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Coffee,
+  Copy,
+  Info,
+  Link2,
+  MapPinned,
+  MapPin,
+  Send,
+  Share2,
+  X,
+} from 'lucide-react';
+import { dataset, genrank, isPick, place, sourceUrl, type Key, type Pick, type Venue } from './places';
+
+export const ext = { target: '_blank', rel: 'noopener noreferrer' };
+const fmt = (date: string) => date.slice(5).replace('-', '/');
+
+export function Dialog({
+  title,
+  children,
+  close,
+  back,
+  wide = false,
+}: {
+  title: string;
+  children: ReactNode;
+  close: () => void;
+  back?: () => void;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = ref.current!;
+    node.showModal();
+    const style = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      node.close();
+      document.body.style.overflow = style;
+    };
+  }, []);
+  useEffect(() => {
+    ref.current!.scrollTop = 0;
+  }, [title]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="dialogTitle"
+      className={wide ? 'wide' : ''}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div className="sheet">
+        <div className="sheetHead">
+          {back && (
+            <button className="iconBtn" onClick={back} aria-label="이전 화면">
+              <ChevronLeft />
+            </button>
+          )}
+          <h2 id="dialogTitle">{title}</h2>
+          <button className="iconBtn close" onClick={close} aria-label="닫기">
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+export function Guide() {
+  return (
+    <div className="guide">
+      <p className="lead">
+        가려던 카페가 만석일 때,
+        <br />
+        다음 장소를 바로 정해 보세요.
+      </p>
+      <ol>
+        <li>
+          <MapPin />
+          <div>
+            <strong>약속한 카페를 고르세요</strong>
+            <p>첫 화면의 밑줄 친 이름을 누르면 성수동 카페 세 곳 중에서 출발지를 바꿀 수 있어요.</p>
+          </div>
+        </li>
+        <li>
+          <Coffee />
+          <div>
+            <strong>근처 카페 두 곳을 비교하세요</strong>
+            <p>
+              메뉴와 거리를 보고 마음에 드는 곳을 고르세요. 첫 번째 카페도 만석이면 ‘여기도 만석’을
+              누르세요. 거기서 다음 카페까지의 거리가 표시돼요.
+            </p>
+          </div>
+        </li>
+        <li>
+          <Send />
+          <div>
+            <strong>‘여기서 만나자’로 약속을 옮기세요</strong>
+            <p>
+              카페 이름, 주소, 지도 링크를 한 번에 복사해서 친구에게 보내세요. 자동으로 전송되지는
+              않아요.
+            </p>
+          </div>
+        </li>
+      </ol>
+      <p className="note">
+        좌석과 영업 여부는 실시간으로 확인하지 않아요. 지도 점선은 두 지점 사이의 직선거리예요. 방문 전에
+        네이버 지도에서 영업시간과 실제 이동 경로를 확인해 주세요.
+      </p>
+    </div>
+  );
+}
+
+export function Method() {
+  return (
+    <div className="method">
+      <p className="lead">
+        여러 AI가 아는 카페에서,
+        <br />한 AI만 자주 꼽은 카페로.
+      </p>
+      <blockquote>“{dataset.question}”</blockquote>
+      <p>
+        GenRank에서 같은 질문에 답한 AI 서비스 {dataset.models.length}곳의 4주 기록을 비교했어요. 네이버
+        AI탭과 AI 브리핑은 따로 집계해요.
+      </p>
+      <dl>
+        <div>
+          <dt>처음 만나는 곳</dt>
+          <dd>AI 4곳 이상이 언급한 카페 {dataset.stats.common}곳을 출발지로 골랐어요.</dd>
+        </div>
+        <div>
+          <dt>다음 카페</dt>
+          <dd>
+            한 서비스에서만 2주 이상 등장한 항목 {dataset.stats.solo}개 중 다른 모델에도 나온 항목을 빼면{' '}
+            {dataset.stats.strict}개예요. 그중 지점과 주소를 대조한 5곳을 사용해요.
+          </dd>
+        </div>
+        <div>
+          <dt>거리와 순서</dt>
+          <dd>
+            출발지에서 직선 680m 안의 카페 중 언급된 주가 많은 곳을 우선해요. 서로 800m 이내인 두 곳을
+            고른 뒤, 출발지에서 가까운 순서로 보여줘요.
+          </dd>
+        </div>
+      </dl>
+      <p className="note">
+        같은 가게도 이름이 다르면 기록이 나뉠 수 있어요. 언급 횟수로 실제 인기도, 영업 여부나 빈자리를
+        판단할 수는 없어요.
+      </p>
+      <Source />
+    </div>
+  );
+}
+
+function Source() {
+  return (
+    <a className="source" {...ext} href={genrank}>
+      GenRank 원본 질문 보기 <ArrowUpRight size={16} />
+    </a>
+  );
+}
+
+export function Evidence({ venue: v }: { venue: Venue }) {
+  return (
+    <section className="evidence">
+      <h3>어떤 AI가 언급했나요?</h3>
+      <p>
+        “{dataset.question}” · {dataset.weeks[0].replaceAll('-', '.')} ~ {fmt(dataset.week)}
+      </p>
+      <table>
+        <caption className="sr">{v.name} 주차별 언급 여부</caption>
+        <thead>
+          <tr>
+            <th scope="col">AI 서비스</th>
+            {dataset.weeks.map((d) => (
+              <th scope="col" key={d}>
+                {fmt(d)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {dataset.models.map((m, i) => (
+            <tr key={m} className={v.item.counts[i] ? 'hit' : ''}>
+              <th scope="row">{m}</th>
+              {v.item.weekly.map((row, j) => (
+                <td key={j}>
+                  {row[i] ? (
+                    <>
+                      <Check aria-hidden size={15} strokeWidth={3} />
+                      <span className="sr">언급</span>
+                    </>
+                  ) : (
+                    <span aria-label="미언급">–</span>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        {v.qualified
+          ? v.model + '만 4주 중 ' + v.count + '주 언급했어요.'
+          : '6개 서비스 중 ' + v.active + '곳이 언급한 출발지예요.'}{' '}
+        {v.id === 'thousand' && '지점이 불분명한 ‘따우전드 커피’ 기록은 뺐어요.'}
+      </p>
+      <Source />
+    </section>
+  );
+}
+
+export function VenueInfo({
+  id,
+  share,
+  copy,
+}: {
+  id: Key;
+  share: (id: Pick) => void;
+  copy: (text: string, msg: string) => void;
+}) {
+  const v = place(id);
+  return (
+    <>
+      <div className="detailIntro">
+        <p>{v.desc}</p>
+        <button className="textLink" onClick={() => copy('서울 성동구 ' + v.addr, '주소를 복사했어요')}>
+          <MapPin size={16} />
+          서울 성동구 {v.addr}
+          <Copy size={14} />
+        </button>
+      </div>
+      <div className="modalActions">
+        {isPick(id) && (
+          <button className="btn primary" onClick={() => share(id)}>
+            <Send />
+            여기서 만나자
+          </button>
+        )}
+        <a className="btn" href={v.mapUrl} {...ext}>
+          네이버 지도
+          <ArrowUpRight />
+        </a>
+      </div>
+      <Evidence venue={v} />
+      <div className="refLinks">
+        12월 22일 정보 대조{' '}
+        <a {...ext} href={v.ref}>
+          매장 정보
+          <ArrowUpRight />
+        </a>
+        <a {...ext} href={sourceUrl(id)}>
+          위치 출처
+          <ArrowUpRight />
+        </a>
+      </div>
+    </>
+  );
+}
+
+export function SaveButton({
+  id,
+  saved,
+  toggle,
+}: {
+  id: Pick;
+  saved: boolean;
+  toggle: (k: Pick) => void;
+}) {
+  return (
+    <button
+      className={'save iconBtn' + (saved ? ' saved' : '')}
+      aria-pressed={saved}
+      aria-label={place(id).name + (saved ? ' 저장 취소' : ' 저장')}
+      onClick={() => toggle(id)}
+    >
+      <Bookmark fill={saved ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+
+export function Saved({
+  keys,
+  open,
+  toggle,
+}: {
+  keys: Pick[];
+  open: (id: Pick) => void;
+  toggle: (key: Pick) => void;
+}) {
+  return keys.length ? (
+    <>
+      <div className="savedList">
+        {keys.map((id) => {
+          const v = place(id);
+          return (
+            <div className="savedItem" key={id}>
+              <button onClick={() => open(id)}>
+                <span className={'photo pic' + v.picture} />
+                <span>
+                  {v.name}
+                  <small>서울 성동구 {v.addr}</small>
+                </span>
+                <ChevronRight size={18} />
+              </button>
+              <SaveButton id={id} saved toggle={toggle} />
+            </div>
+          );
+        })}
+      </div>
+      <p className="note">이 브라우저에서 저장한 카페예요.</p>
+    </>
+  ) : (
+    <div className="empty">
+      <Bookmark />
+      <h3>아직 저장한 카페가 없어요</h3>
+      <p>
+        마음에 드는 카페의 책갈피를 누르면
+        <br />
+        이곳에서 다시 볼 수 있어요.
+      </p>
+    </div>
+  );
+}
+
+export function Share({
+  title,
+  content,
+  url,
+  copy,
+}: {
+  title: string;
+  content: string;
+  url: string;
+  copy: (text: string, msg: string) => void;
+}) {
+  const [error, setError] = useState(false);
+  async function send() {
+    try {
+      await navigator.share({ title, text: content.replace(url, '').trim(), url });
+    } catch (e) {
+      if (!(e instanceof Error && e.name === 'AbortError')) setError(true);
+    }
+  }
+  return (
+    <div className="sharing">
+      <div className="shareTitle">
+        <MapPinned />
+        <strong>{title}</strong>
+      </div>
+      <p>아래 내용을 복사해 친구에게 보내세요.</p>
+      <textarea
+        readOnly
+        aria-label="공유할 내용"
+        rows={7}
+        value={content}
+        onFocus={(e) => e.target.select()}
+      />
+      <div className="modalActions">
+        <button className="btn primary" onClick={() => copy(content, '보낼 내용을 복사했어요')}>
+          <Copy />
+          메시지 복사
+        </button>
+        <button className="btn" onClick={() => copy(url, '링크를 복사했어요')}>
+          <Link2 />
+          링크만 복사
+        </button>
+      </div>
+      {typeof navigator.share === 'function' && (
+        <button className="btn native" onClick={send}>
+          <Share2 />
+          다른 앱으로 공유
+        </button>
+      )}
+      {error && (
+        <p role="alert">
+          <Info size={14} /> 공유 창을 열 수 없어요. 메시지를 복사해 주세요.
+        </p>
+      )}
+    </div>
+  );
+}

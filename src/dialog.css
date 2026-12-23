@@ -1,0 +1,375 @@
+dialog {
+  width: min(480px, calc(100% - 32px));
+  max-width: none;
+  max-height: 89vh;
+  max-height: 89dvh;
+  border: 0;
+  border-radius: 23px;
+  background: white;
+  color: var(--ink);
+  padding: 0;
+  box-shadow: 0 20px 80px #1d282537;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+dialog[open] {
+  animation: up 0.17s ease-out;
+}
+dialog::backdrop {
+  background: #14281f66;
+  backdrop-filter: blur(3px);
+}
+@keyframes up {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.sheet {
+  padding: 0 26px 26px;
+}
+.sheetHead,
+.modalActions,
+.guide li,
+.refLinks,
+.refLinks a,
+.source,
+.shareTitle,
+.savedItem,
+.savedItem > button:first-child,
+.toast {
+  display: flex;
+  align-items: center;
+}
+.sheetHead {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  background: white;
+  margin: 0 -5px 12px;
+  padding-top: 13px;
+  padding-bottom: 8px;
+  gap: 5px;
+}
+.sheetHead h2 {
+  font-size: 23px;
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  padding-left: 4px;
+}
+.close {
+  margin-left: auto;
+}
+.wide {
+  width: min(1150px, 96%);
+  max-height: 97dvh;
+}
+.wide .sheet {
+  padding: 0 16px 16px;
+}
+.wide .sheetHead {
+  margin: 0;
+  padding-top: 7px;
+}
+.sheet p {
+  color: var(--secondary);
+  font-size: 15.5px;
+  line-height: 1.58;
+}
+.sheet .lead {
+  font-weight: 730;
+  color: var(--green);
+  font-size: 22px;
+  line-height: 1.38;
+  letter-spacing: -0.038em;
+}
+.guide ol {
+  padding: 0;
+  list-style: none;
+  margin: 22px 0;
+}
+.guide li {
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+.guide li > svg {
+  color: var(--green);
+  width: 22px;
+  height: 22px;
+}
+.guide strong,
+.method dt {
+  font-size: 17px;
+  font-weight: 730;
+}
+.guide li p {
+  margin-top: 5px;
+}
+.sheet .note {
+  font-size: 14px;
+  background: #f6f6f1;
+  border-radius: 13px;
+  padding: 14px 16px;
+  margin-top: 16px;
+}
+.method blockquote {
+  font-size: 17px;
+  font-weight: 670;
+  background: #edf5ee;
+  padding: 13px 17px;
+  border-radius: 13px;
+  margin: 18px 0 12px;
+}
+.method dt {
+  margin: 17px 0 5px;
+}
+.method dd {
+  font-size: 15px;
+  color: var(--secondary);
+  line-height: 1.6;
+}
+.source {
+  width: fit-content;
+  color: var(--green);
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 690;
+  margin: 19px 0 3px;
+}
+.source:hover,
+.refLinks a:hover {
+  text-decoration: underline;
+}
+.detailIntro .textLink {
+  margin-top: 6px;
+}
+.detailIntro .textLink svg {
+  width: 16px;
+  height: 16px;
+}
+.modalActions {
+  margin: 16px 0 0;
+  gap: 8px;
+}
+.modalActions .btn {
+  flex: 1;
+  min-height: 46px;
+  font-size: 15px;
+}
+.evidence {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 22px;
+}
+.evidence h3 {
+  font-size: 19px;
+  letter-spacing: -0.032em;
+  margin-bottom: 5px;
+}
+.evidence p {
+  font-size: 14px;
+}
+.evidence table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 13px;
+  margin: 12px 0;
+  color: #78807a;
+}
+.evidence th,
+.evidence td {
+  height: 32px;
+  padding: 4px 6px;
+  font-weight: 550;
+}
+.evidence th:first-child {
+  text-align: left;
+  padding-left: 10px;
+}
+.evidence tr {
+  border-bottom: 1px solid #f0f1ef;
+}
+.evidence thead {
+  font-size: 12px;
+}
+.evidence .hit {
+  color: var(--green);
+  background: #edf5ee;
+}
+.hit th {
+  font-weight: 710;
+}
+.hit svg {
+  margin: auto;
+  stroke-width: 3;
+}
+.refLinks {
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: #717973;
+  flex-wrap: wrap;
+}
+.refLinks a {
+  gap: 2px;
+  font-weight: 580;
+}
+.refLinks svg {
+  width: 13px;
+  height: 13px;
+}
+.savedItem {
+  gap: 5px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.savedItem > button:first-child {
+  gap: 12px;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  text-align: left;
+  font-weight: 670;
+  flex: 1;
+}
+.savedItem > button:first-child svg {
+  margin-left: auto;
+  color: #858e88;
+}
+.savedItem .photo {
+  width: 59px;
+  height: 59px;
+  border-radius: 10px;
+  flex: none;
+}
+.savedItem small {
+  display: block;
+  color: var(--secondary);
+  font-size: 14px;
+  margin-top: 6px;
+  font-weight: 510;
+}
+.empty {
+  padding: 22px 0 32px;
+  text-align: center;
+}
+.empty > svg {
+  width: 38px;
+  height: 38px;
+  color: var(--green);
+  margin: 0 auto 15px;
+}
+.empty h3 {
+  margin-bottom: 7px;
+}
+.shareTitle {
+  gap: 9px;
+  font-size: 20px;
+  letter-spacing: -0.035em;
+  color: var(--green);
+  margin-bottom: 9px;
+}
+.sheet textarea {
+  width: 100%;
+  background: #f7f7f3;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.58;
+  color: #43524a;
+  padding: 15px 16px;
+  margin-top: 14px;
+  resize: vertical;
+  display: block;
+  word-break: break-all;
+}
+.sharing .native {
+  width: 100%;
+  margin-top: 10px;
+}
+.toast {
+  position: fixed;
+  z-index: 99;
+  bottom: max(32px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--pine);
+  color: #fff;
+  padding: 13px 20px;
+  gap: 7px;
+  box-shadow: 0 3px 22px #253e3022;
+  white-space: nowrap;
+  border-radius: 40px;
+  font-weight: 600;
+  font-size: 15px;
+  pointer-events: none;
+}
+@media (max-width: 575px) {
+  dialog {
+    width: calc(100% - 24px);
+    border-radius: 19px;
+  }
+  .sheet {
+    padding: 0 18px 20px;
+  }
+  .sheetHead {
+    padding-top: 10px;
+    margin-bottom: 8px;
+  }
+  .sheetHead h2 {
+    font-size: 20px;
+  }
+  .sheet .lead,
+  .shareTitle {
+    font-size: 18px;
+  }
+  .sheet p,
+  .method dd {
+    font-size: 14.5px;
+  }
+  .guide strong,
+  .method dt {
+    font-size: 16px;
+  }
+  .evidence th,
+  .evidence td {
+    padding: 4px;
+  }
+  .evidence th:first-child {
+    padding-left: 6px;
+  }
+  .evidence table {
+    font-size: 13px;
+  }
+  .evidence th,
+  .evidence td {
+    height: 35px;
+  }
+  .evidence thead {
+    font-size: 12px;
+  }
+  .refLinks {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .refLinks a {
+    min-height: 32px;
+  }
+  .wide .sheet {
+    padding: 0 9px 9px;
+  }
+  .wide .sheetHead {
+    margin-inline: 3px;
+  }
+  .sheet textarea {
+    font-size: 16px;
+  }
+  .savedItem > button:first-child {
+    font-size: 15px;
+  }
+  .savedItem small {
+    font-size: 13px;
+  }
+}

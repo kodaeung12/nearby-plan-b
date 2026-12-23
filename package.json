@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build && tsx scripts/prerender.tsx",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "tsx --test tests/*.test.*",
+    "test": "tsx --test tests/places.test.ts tests/sync.test.mjs",
     "sync": "node --env-file-if-exists=.env.local scripts/sync.mjs"
   },
   "dependencies": {
@@ -21,6 +21,7 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "playwright-core": "1.55.0",
     "tsx": "^4.20.0",
     "typescript": "~5.9.3",
     "vite": "^6.4.1"
