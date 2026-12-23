@@ -104,6 +104,7 @@ export function App({ start: initial, meet, base }: Props) {
   const routeRef = useRef<HTMLElement>(null);
   const [stack, setStack] = useState<Popup[]>([]);
   const [bookmarks, setBookmarks] = useState<Pick[]>([]);
+  const visibleBookmarks = bookmarks.filter(isPick);
   const [mobileMap, showMap] = useState(false);
   const [toast, setToast] = useState('');
   const [manual, setManual] = useState('');
@@ -346,7 +347,7 @@ export function App({ start: initial, meet, base }: Props) {
           {focusBar()}
         </>
       );
-    if (panel === 'saved') return <Saved keys={bookmarks.filter(isPick)} open={info} toggle={toggle} />;
+    if (panel === 'saved') return <Saved keys={visibleBookmarks} open={info} toggle={toggle} />;
     if (panel === 'method') return <Method venue={source} />;
     if (panel === 'guide') return <Guide />;
     if (panel === 'route') {
@@ -390,7 +391,7 @@ export function App({ start: initial, meet, base }: Props) {
             </button>
             <button className="bookmarks" onClick={() => open('saved')}>
               <Bookmark />
-              저장한 카페{bookmarks.length > 0 && <b>{bookmarks.length}</b>}
+              저장한 카페{visibleBookmarks.length > 0 && <b>{visibleBookmarks.length}</b>}
             </button>
           </nav>
         </div>

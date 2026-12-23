@@ -23,20 +23,25 @@ export function screenPoint([x, y]: Point, { center, zoom }: Camera, { w, h }: M
   return [(x - center[0]) * scale + w / 2, (y - center[1]) * scale + h / 2];
 }
 
-export function fitCamera(points: Point[], { w, h }: MapSize): Camera {
+export function fitCamera(points: Point[], { w, h }: MapSize, rightInset = 0): Camera {
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
   const left = Math.min(...xs),
     right = Math.max(...xs);
   const top = Math.min(...ys),
     bottom = Math.max(...ys);
+  const rightPadding = rightInset + 24;
+  const horizontalPadding = Math.max(w < 480 ? 125 : 170, rightPadding + 42);
   const fit = Math.min(
-    Math.max(w - (w < 480 ? 125 : 170), w / 2) / Math.max(right - left, 1e-8),
+    Math.max(w - horizontalPadding, w / 2) / Math.max(right - left, 1e-8),
     Math.max(h - 150, h / 2) / Math.max(bottom - top, 1e-8),
   );
   const zoom = limitZoom(Math.min(points.length === 1 ? 16.7 : 17.6, Math.log2(fit / tileSize)));
   const scale = pixels(zoom);
-  return { center: [(left + right) / 2 + 12 / scale, (top + bottom) / 2 - 16 / scale], zoom };
+  // Only move the route left when its rightmost pin would reach a control.
+  const sideMargin = (w - (right - left) * scale) / 2;
+  const xOffset = Math.max(12, rightPadding - sideMargin);
+  return { center: [(left + right) / 2 + xOffset / scale, (top + bottom) / 2 - 16 / scale], zoom };
 }
 
 export function moveCamera(

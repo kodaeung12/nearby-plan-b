@@ -104,8 +104,7 @@ export function drawLocalStreets(
   stroke(main, 12.5, '#fffcf2');
   stroke(rail, 4.6, '#84c998');
 
-  // Include the full control strip even when only the recenter tool is visible.
-  const taken: Bounds[] = [...reserved, [w - 57, 0, w, 58], [w - 57, h - 150, w, h], [0, h - 24, w, h]];
+  const taken = [...reserved];
   for (const [lon, lat, label, type] of labels) {
     if (!type && camera.zoom < 16.55) continue;
     const [x, y] = screenPoint(mercator({ lon, lat }), camera, size);

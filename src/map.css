@@ -31,11 +31,14 @@
 }
 .pan {
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
   background:
     linear-gradient(to right, #e4e3d9 1px, transparent 1px),
     linear-gradient(to bottom, #e4e3d9 1px, transparent 1px), #f1efe7;
   background-size: 32px 32px;
+}
+.fullMap .pan {
+  touch-action: none;
 }
 .pan[data-dragging],
 .pan[data-dragging] .pin {
@@ -224,6 +227,22 @@
 .mapExpand:hover,
 .tools button:not(:disabled):hover {
   background: #f0f6ef;
+}
+.tools .mapZoom {
+  display: none;
+}
+@media (max-width: 880px), (any-pointer: coarse) {
+  .mapExpand,
+  .tools button {
+    width: 44px;
+    height: 44px;
+  }
+  .tools .mapZoom {
+    display: grid;
+  }
+  .tools button + button {
+    border-top: 1px solid #e7e9e2;
+  }
 }
 .tools button:focus-visible {
   outline-offset: -3px;

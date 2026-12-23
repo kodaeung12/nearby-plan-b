@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build && tsx scripts/prerender.tsx",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "tsx --test tests/places.test.ts tests/sync.test.mjs tests/regions.test.mjs tests/korea.test.ts",
+    "test": "tsx --test tests/places.test.ts tests/sync.test.mjs tests/regions.test.mjs tests/korea.test.ts tests/search.test.ts",
     "sync": "node --env-file-if-exists=.env.local scripts/sync.mjs"
   },
   "dependencies": {

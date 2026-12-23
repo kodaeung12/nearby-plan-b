@@ -41,6 +41,51 @@ async function checkStatus(page, url) {
   assert.ok(response?.ok(), `${url.href} 응답 상태: ${response?.status()}`);
 }
 
+async function checkInlineGestures(page) {
+  const surface = page.locator('.map .pan');
+  await surface.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  const rect = await surface.boundingBox();
+  const x = Math.round(rect.x + rect.width / 4);
+  const y = Math.round(rect.y + rect.height * 0.65);
+  const pin = surface.locator('.pin0');
+  const origin = await pin.getAttribute('style');
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const spread = (dx) => [
+      { x: x - dx, y, id: 1 },
+      { x: x + dx, y, id: 2 },
+    ];
+    await touch('touchStart', spread(28));
+    for (const dx of [33, 38, 43]) await touch('touchMove', spread(dx));
+    await touch('touchEnd', []);
+    await page.waitForFunction(
+      (old) => document.querySelector('.map .pin0')?.getAttribute('style') !== old,
+      origin,
+    );
+    assert.equal(
+      await page.evaluate(() => window.scrollY),
+      0,
+      '두 손가락 확대 시 페이지가 움직였습니다.',
+    );
+    const zoomed = await pin.getAttribute('style');
+    await touch('touchStart', [{ x, y, id: 1 }]);
+    for (let shift = 15; shift <= 120; shift += 15) {
+      await touch('touchMove', [{ x, y: y - shift, id: 1 }]);
+    }
+    await touch('touchEnd', []);
+    await page.waitForFunction(() => window.scrollY > 25);
+    assert.equal(
+      await pin.getAttribute('style'),
+      zoomed,
+      '한 손가락으로 스크롤할 때 지도가 움직였습니다.',
+    );
+  } finally {
+    await cdp.detach();
+  }
+}
+
 async function run(viewport, mobile) {
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
   // Interaction tests are independent of external tile servers.
@@ -78,6 +123,19 @@ async function run(viewport, mobile) {
     await cards.nth(1).waitFor();
     assert.equal(await cards.count(), 2);
     await assertNoOverflow(page, '홈');
+    if (!mobile) {
+      await page.setViewportSize({ width: 1024, height: 740 });
+      await page.waitForFunction(
+        () => Number(document.querySelector('.mapLines')?.getAttribute('width')) < 480,
+      );
+      await page.locator('.route .pin0').waitFor();
+      assert.equal(
+        await page.locator('.route .pin').count(),
+        3,
+        '좁은 데스크톱에서도 출발지와 두 후보가 보여야 합니다.',
+      );
+      await page.setViewportSize(viewport);
+    }
 
     await page.getByRole('button', { name: /출발지 변경, 현재 대림창고/ }).click();
     const onion = new URL('seongsu/onion/', base);
@@ -121,8 +179,25 @@ async function run(viewport, mobile) {
       (old) => document.querySelector('.map .pin0')?.getAttribute('style') !== old,
       before,
     );
-    assert.equal(await map.getByRole('button', { name: '지도 확대', exact: true }).count(), 0);
-    await map.getByRole('button', { name: '지도 원래대로', exact: true }).click();
+    const resetMap = map.getByRole('button', { name: '지도 원래대로', exact: true });
+    await resetMap.click();
+    const plus = map.getByRole('button', { name: '지도 확대', exact: true });
+    const minus = map.getByRole('button', { name: '지도 축소', exact: true });
+    if (mobile) {
+      const length = () =>
+        map
+          .locator('.mapLines line')
+          .first()
+          .evaluate((line) => line.getTotalLength());
+      const initial = await length();
+      await plus.tap();
+      assert.ok((await length()) > initial, '모바일 확대 버튼');
+      await minus.tap();
+      assert.ok(Math.abs((await length()) - initial) < 1, '모바일 축소 버튼');
+    } else {
+      assert.equal(await plus.isVisible(), false);
+      assert.equal(await minus.isVisible(), false);
+    }
     await map.getByRole('button', { name: '지도 크게 보기', exact: true }).click();
     await dialog.getByRole('region', { name: '카페 위치 지도' }).waitFor();
     await closeDialog();
@@ -174,6 +249,7 @@ async function run(viewport, mobile) {
     const meetingMap = page.getByRole('link', { name: '네이버 지도 열기' });
     const href = await meetingMap.getAttribute('href');
     assert.equal(new URL(href).hostname, 'map.naver.com');
+    if (mobile) await checkInlineGestures(page);
     await page.getByRole('button', { name: '다시 공유', exact: true }).click();
     const repeated = await dialog.getByRole('textbox', { name: '공유할 내용' }).inputValue();
     assert.equal(internalUrl(repeated, 'meet/').href, meeting.href);
@@ -190,7 +266,7 @@ async function run(viewport, mobile) {
     await cards.nth(1).locator('h3 button').click();
     await page.locator('.inspect').waitFor();
     assert.equal(await page.locator('.inspectName strong').innerText(), selectedName);
-    await page.locator('.route .tools button').click();
+    await resetMap.click();
     await page.locator('.route .pin1').click();
     await page.locator('.route .pin1.focused').waitFor();
     assert.equal(await page.locator('dialog').count(), 0);
@@ -212,6 +288,25 @@ async function run(viewport, mobile) {
     await page.goBack();
     await page.locator('.regionSelect', { hasText: '강남구' }).waitFor();
     await assertNoOverflow(page, '지역 변경 후 복원');
+    const savedIds = ['haerye', nextMeeting.searchParams.get('id')];
+    await page.evaluate(
+      (ids) => localStorage.setItem('nearby-plan-b:bookmarks', JSON.stringify(ids)),
+      savedIds,
+    );
+    // A failed regional request must not count an unavailable cafe or discard its bookmark.
+    await page.route('**/korea/26350.json', (r) => r.abort(), { times: 1 });
+    await checkStatus(page, base);
+    const badge = page.locator('.bookmarks b');
+    await badge.waitFor();
+    assert.equal(await badge.innerText(), '1');
+    await page.locator('.bookmarks').click();
+    await dialog.locator('.savedItem').first().waitFor();
+    assert.equal(await dialog.locator('.savedItem').count(), 1);
+    await page.reload();
+    await page.locator('.bookmarks b', { hasText: '2' }).waitFor();
+    await page.locator('.bookmarks').click();
+    await dialog.locator('.savedItem').nth(1).waitFor();
+    assert.equal(await dialog.locator('.savedItem').count(), 2);
     assert.deepEqual(errors, [], '페이지 실행 오류가 발생했습니다.');
     console.log(`통과 ${mobile ? '모바일' : '데스크톱'} ${viewport.width}×${viewport.height}`);
   } catch (error) {

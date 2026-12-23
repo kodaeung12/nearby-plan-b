@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Coffee, LocateFixed, Maximize2, Minimize2 } from 'lucide-react';
+import { Coffee, LocateFixed, Maximize2, Minimize2, Minus, Plus } from 'lucide-react';
 import { drawLocalStreets, hasLocalStreets } from './mapStreets';
 import {
   distanceLabel,
@@ -19,6 +19,7 @@ type Spot = Coordinate & { id: string; name: string; short: string };
 type Focus = { id: string; seq: number };
 type Bounds = [left: number, top: number, right: number, bottom: number];
 type PointerSession = { points: Map<number, Point>; start: Point; moved: boolean };
+type ControlLayout = { bounds: Bounds[]; rightInset: number };
 type Props = {
   spots: Spot[];
   step: number;
@@ -31,27 +32,33 @@ type Props = {
 };
 
 const colors = ['#213e39', '#eb552a', '#146e54'];
+const zoomStep = 0.6;
 
-function layout(points: Point[], spots: Spot[], labels: string[], { w, h }: MapSize, active: string) {
+function overlaps([left, top, right, bottom]: Bounds, [l, t, r, b]: Bounds) {
+  return left < r && right > l && top < b && bottom > t;
+}
+
+function layout(
+  points: Point[],
+  spots: Spot[],
+  labels: string[],
+  { w, h }: MapSize,
+  active: string,
+  controls: Bounds[],
+) {
   const compact = points.some(([x, y], i) =>
     points.some(([a, b], j) => i < j && Math.hypot(x - a, y - b) < 51),
   );
   const hit = compact ? 15 : 21;
-  const reserved: Bounds[] = [
-    [w - 57, 0, w, 58],
-    [w - 57, h - 70, w, h],
-    [0, h - 21, w, h],
-    ...points.map(([x, y]): Bounds => [x - hit, y - (compact ? 32 : 46), x + hit, y + 1]),
-  ];
+  const pinBounds = points.map(
+    ([x, y]): Bounds => [x - hit, y - (compact ? 32 : 46), x + hit, y + 1],
+  );
+  const visible = pinBounds.map((bounds) => !controls.some((control) => overlaps(bounds, control)));
+  const reserved = [...controls, ...pinBounds.filter((_, i) => visible[i])];
   function reserve(x: number, y: number, r: number, t: number) {
     if (x - r < 4 || x + r > w - 4 || y - t < 4 || y + t > h - 4) return false;
-    if (
-      reserved.some(
-        ([left, top, right, bottom]) =>
-          x - r < right + 2 && x + r > left - 2 && y - t < bottom + 2 && y + t > top - 2,
-      )
-    )
-      return false;
+    const bounds: Bounds = [x - r - 2, y - t - 2, x + r + 2, y + t + 2];
+    if (reserved.some((other) => overlaps(bounds, other))) return false;
     reserved.push([x - r, y - t, x + r, y + t]);
     return true;
   }
@@ -61,6 +68,7 @@ function layout(points: Point[], spots: Spot[], labels: string[], { w, h }: MapS
     .map((_, i) => i)
     .sort((i, j) => Number(spots[j].id === active) - Number(spots[i].id === active));
   for (const i of indices) {
+    if (!visible[i]) continue;
     const [x, y] = points[i];
     const maxWidth = Math.min(218, w - 12);
     const width = [...spots[i].short].reduce(
@@ -97,7 +105,7 @@ function layout(points: Point[], spots: Spot[], labels: string[], { w, h }: MapS
     if (!i) return null;
     const [a, b] = points[i - 1];
     const length = Math.hypot(x - a, y - b);
-    if (length < 82) return null;
+    if (length < 44) return null;
     for (const offset of [0, 17, -17, 30, -30, 43, -43]) {
       for (const ratio of [0.5, 0.39, 0.61]) {
         const left = a + (x - a) * ratio + (offset * (y - b)) / length;
@@ -107,7 +115,7 @@ function layout(points: Point[], spots: Spot[], labels: string[], { w, h }: MapS
     }
     return null;
   });
-  return { names, distances, compact, reserved };
+  return { names, distances, compact, reserved, visible };
 }
 
 function RasterMap({ camera, size, place }: { camera: Camera; size: MapSize; place: Spot }) {
@@ -167,24 +175,36 @@ export function StreetMap({
   full = false,
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
+  const pan = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const expand = useRef<HTMLButtonElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const credit = useRef<HTMLSpanElement>(null);
   const animation = useRef(0);
   const handledFocus = useRef<Focus>(undefined);
   const gesture = useRef<PointerSession>({ points: new Map(), start: [0, 0], moved: false });
   const [size, setSize] = useState<MapSize>({ w: 0, h: 0 });
+  const [controls, setControls] = useState<ControlLayout>({ bounds: [], rightInset: 0 });
   const [view, setView] = useState<{ key: string; camera: Camera }>();
   const [, redrawLabels] = useState(0);
   const { w, h } = size;
   const key = JSON.stringify(spots.map(({ id, lat, lon }) => [id, lat, lon]));
   const coords = spots.map(mercator);
-  const home = fitCamera(coords, size);
+  const home = fitCamera(coords, size, controls.rightInset);
   const camera = view?.key === key ? view.camera : home;
   const currentCamera = useRef(camera);
   currentCamera.current = camera;
 
   const points = coords.map((point) => screenPoint(point, camera, size));
   const labels = spots.map((spot, i) => (i ? distanceLabel(spots[i - 1], spot) : ''));
-  const { names, distances, compact, reserved } = layout(points, spots, labels, size, active);
+  const { names, distances, compact, reserved, visible } = layout(
+    points,
+    spots,
+    labels,
+    size,
+    active,
+    controls.bounds,
+  );
   const ready = w > 0 && h > 0;
   const local = ready && hasLocalStreets(camera, size);
   const focusedSpot = spots.find((spot) => spot.id === active) ?? spots[0];
@@ -204,13 +224,28 @@ export function StreetMap({
 
   useEffect(() => {
     const element = wrap.current;
-    if (!element) return;
+    const tools = toolbar.current;
+    const button = expand.current;
+    const attribution = credit.current;
+    if (!element || !tools || !button || !attribution) return;
     let mounted = true;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
+    const observer = new ResizeObserver(() => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      const padding = 4;
+      const bounds = [button, tools, attribution].map((control): Bounds => {
+        const rect = control.getBoundingClientRect();
+        return [
+          rect.left - left - padding,
+          rect.top - top - padding,
+          rect.right - left + padding,
+          rect.bottom - top + padding,
+        ];
+      });
+      const rightInset = width - Math.min(bounds[0][0], bounds[1][0]);
       setSize({ w: Math.round(width), h: Math.round(height) });
+      setControls({ bounds, rightInset });
     });
-    observer.observe(element);
+    [element, button, tools, attribution].forEach((target) => observer.observe(target));
     void document.fonts?.ready.then(() => {
       if (mounted) redrawLabels((previous) => previous + 1);
     });
@@ -288,6 +323,60 @@ export function StreetMap({
   }, [w, h, changeCamera, cancelMotion]);
 
   useEffect(() => {
+    const element = pan.current;
+    if (full || !element || !w || !h) return;
+    const surface = element;
+    const contacts = new Set<number>();
+    let previous: { center: Point; distance: number } | undefined;
+
+    function readPinch(event: TouchEvent) {
+      const [a, b] = Array.from(event.touches).filter((touch) => contacts.has(touch.identifier));
+      if (!a || !b) return;
+      const { left, top } = surface.getBoundingClientRect();
+      const first: Point = [a.clientX - left, a.clientY - top];
+      const second: Point = [b.clientX - left, b.clientY - top];
+      return { center: midpoint(first, second), distance: Math.max(1, separation(first, second)) };
+    }
+
+    function touchStart(event: TouchEvent) {
+      for (const touch of Array.from(event.changedTouches)) contacts.add(touch.identifier);
+      previous = readPinch(event);
+      if (!previous) return;
+      cancelMotion();
+      if (event.cancelable) event.preventDefault();
+    }
+
+    function touchMove(event: TouchEvent) {
+      const next = readPinch(event);
+      if (!next) return;
+      if (event.cancelable) event.preventDefault();
+      if (previous) {
+        const camera = currentCamera.current;
+        const zoom = camera.zoom + Math.log2(next.distance / previous.distance);
+        changeCamera(moveCamera(camera, { w, h }, previous.center, next.center, zoom));
+      }
+      previous = next;
+    }
+
+    function touchEnd(event: TouchEvent) {
+      for (const touch of Array.from(event.changedTouches)) contacts.delete(touch.identifier);
+      previous = readPinch(event);
+    }
+
+    // Let the browser scroll on a one-finger swipe and cancel only the map's two-finger gesture.
+    surface.addEventListener('touchstart', touchStart, { passive: false });
+    surface.addEventListener('touchmove', touchMove, { passive: false });
+    surface.addEventListener('touchend', touchEnd);
+    surface.addEventListener('touchcancel', touchEnd);
+    return () => {
+      surface.removeEventListener('touchstart', touchStart);
+      surface.removeEventListener('touchmove', touchMove);
+      surface.removeEventListener('touchend', touchEnd);
+      surface.removeEventListener('touchcancel', touchEnd);
+    };
+  }, [full, w, h, changeCamera, cancelMotion]);
+
+  useEffect(() => {
     if (local && canvas.current) drawLocalStreets(canvas.current, camera, size, reserved);
   });
 
@@ -299,6 +388,10 @@ export function StreetMap({
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     const session = gesture.current;
+    if (!full && event.pointerType === 'touch') {
+      session.moved = false;
+      return;
+    }
     const at = pointerPosition(event);
     cancelMotion();
     if (!session.points.size) {
@@ -352,6 +445,13 @@ export function StreetMap({
     onReset?.();
   }
 
+  function zoomAtCenter(step: number) {
+    cancelMotion();
+    const center: Point = [w / 2, h / 2];
+    const previous = currentCamera.current;
+    changeCamera(moveCamera(previous, size, center, center, previous.zoom + step));
+  }
+
   return (
     <div
       ref={wrap}
@@ -370,9 +470,9 @@ export function StreetMap({
         };
         const zoom =
           event.key === '+' || event.key === '='
-            ? 0.6
+            ? zoomStep
             : event.key === '-' || event.key === '_'
-              ? -0.6
+              ? -zoomStep
               : 0;
         const shift = offset[event.key];
         if (!zoom && !shift) return;
@@ -392,6 +492,7 @@ export function StreetMap({
       }}
     >
       <div
+        ref={pan}
         className="pan"
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
@@ -432,7 +533,7 @@ export function StreetMap({
         )}
         {ready &&
           points.map(([x, y], i) => {
-            if (x < -22 || x > w + 22 || y < 0 || y > h + 44) return null;
+            if (!visible[i] || x < -22 || x > w + 22 || y < 0 || y > h + 44) return null;
             const spot = spots[i];
             const number = i ? i + step : 0;
             return (
@@ -469,6 +570,7 @@ export function StreetMap({
           )}
       </div>
       <button
+        ref={expand}
         type="button"
         className="mapExpand"
         aria-label={full ? '확대 지도 닫기' : '지도 크게 보기'}
@@ -476,7 +578,25 @@ export function StreetMap({
       >
         {full ? <Minimize2 /> : <Maximize2 />}
       </button>
-      <div className="tools">
+      <div ref={toolbar} className="tools">
+        <button
+          type="button"
+          className="mapZoom"
+          aria-label="지도 확대"
+          onClick={() => zoomAtCenter(zoomStep)}
+          disabled={!ready || camera.zoom === limitZoom(camera.zoom + zoomStep)}
+        >
+          <Plus />
+        </button>
+        <button
+          type="button"
+          className="mapZoom"
+          aria-label="지도 축소"
+          onClick={() => zoomAtCenter(-zoomStep)}
+          disabled={!ready || camera.zoom === limitZoom(camera.zoom - zoomStep)}
+        >
+          <Minus />
+        </button>
         <button
           type="button"
           onClick={reset}
@@ -486,7 +606,7 @@ export function StreetMap({
           <LocateFixed />
         </button>
       </div>
-      <span className="mapCredit">
+      <span ref={credit} className="mapCredit">
         {spots.length > 1 && '직선거리 · '}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           © OpenStreetMap contributors

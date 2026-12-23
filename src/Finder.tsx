@@ -11,9 +11,8 @@ import {
   originPath,
   type Area,
 } from './places';
+import { buildSearchIndex, normalize, searchIndex, type SearchIndex } from './searchIndex';
 
-type Index = Record<string, [string, string, string][]>;
-type Hit = { id: string; name: string; label: string };
 const cities = [
   '서울',
   '경기',
@@ -33,41 +32,17 @@ const cities = [
   '경남',
   '제주',
 ];
-const normalize = (s: string) =>
-  s
-    .normalize('NFKC')
-    .replace(/[^0-9a-z가-힣]/gi, '')
-    .toLowerCase();
-let index: Index | undefined;
-let download: Promise<Index> | undefined;
-const localIDs = [...origins];
-function searchIndex(raw: string, city: string, directory: Index | undefined) {
-  const needle = normalize(raw);
-  if (!needle || !directory) return [];
-  const matches: Hit[] = [];
-  const exact: Hit[] = [];
-  for (const area of areas) {
-    if (city && area.city !== city) continue;
-    const label = normalize(area.label);
-    const parts = raw.trim().split(/\s+/).map(normalize).filter(Boolean);
-    const prefix = label + area.aliases.map(normalize).join('|');
-    for (const [token, name, dong] of directory[area.code] || []) {
-      const cafe = normalize(name),
-        neighborhood = normalize(dong);
-      const id = area.code + '-' + token;
-      const info = prefix + '|' + neighborhood + '|' + cafe;
-      if (cafe === needle || (cafe === parts.at(-1) && parts.every((key) => info.includes(key)))) {
-        if (exact.length < 60) exact.push({ id, name, label: area.label + ' ' + dong });
-      } else if (
-        matches.length < 60 &&
-        (parts.every((key) => info.includes(key)) || normalize(area.city + name).includes(needle))
-      ) {
-        matches.push({ id, name, label: area.label + ' ' + dong });
-      }
-    }
-  }
-  return [...exact, ...matches].slice(0, 45);
-}
+let index: SearchIndex | undefined;
+let download: Promise<SearchIndex> | undefined;
+const featuredCafes = origins.map((id) => {
+  const v = place(id);
+  return { id, name: v.name, label: v.fullAddr, key: normalize('서울 성수동' + v.name + v.addr) };
+});
+const regions = areas.map((area) => ({
+  area,
+  keys: [area.label, ...area.aliases, area.city + area.label.split(' ').at(-1)].map(normalize),
+}));
+
 export function Finder({
   start,
   choose,
@@ -116,6 +91,7 @@ export function Finder({
           if (!r.ok) throw Error();
           return r.json();
         })
+        .then((data) => buildSearchIndex(data, areas))
         .then((data) => (index = data))
         .catch((e) => {
           download = undefined;
@@ -131,40 +107,32 @@ export function Finder({
       live = false;
     };
   }, [local, retry, base, current, directory]);
-  const scoped = useMemo(
+  const localCafes = useMemo(
     () =>
       local
-        ? areaVenues(current)
-            .filter((id) => {
-              const v = place(id);
-              return !q || normalize(v.name + v.fullAddr + v.dong).includes(q);
-            })
-            .map((id) => {
-              const v = place(id);
-              return { id, name: v.name, label: v.fullAddr };
-            })
-        : searchIndex(delayed, city, directory),
-    [local, current, q, delayed, city, directory, loaded],
+        ? areaVenues(current).map((id) => {
+            const v = place(id);
+            return { id, name: v.name, label: v.fullAddr, key: normalize(v.name + v.fullAddr + v.dong) };
+          })
+        : [],
+    [local, current, loaded],
   );
-  const featured = localIDs
-    .filter(
-      (id) =>
-        (!local || current === '11200') &&
-        (!city || city === '서울') &&
-        (!q || normalize('서울 성수동' + place(id).name + place(id).addr).includes(q)),
-    )
-    .map((id) => ({ id, name: place(id).name, label: place(id).fullAddr }));
+  const scoped = useMemo(
+    () =>
+      local ? localCafes.filter((v) => !q || v.key.includes(q)) : searchIndex(delayed, city, directory),
+    [local, localCafes, q, delayed, city, directory],
+  );
+  const featured = featuredCafes.filter(
+    (v) => (!local || current === '11200') && (!city || city === '서울') && (!q || v.key.includes(q)),
+  );
   const hits = local || q ? [...featured, ...scoped] : [];
   const resultAreas = local
     ? []
-    : areas.filter(
-        (a) =>
-          (!city || a.city === city) &&
-          (!q ||
-            [a.label, ...a.aliases, a.city + a.label.split(' ').at(-1)].some((x) =>
-              normalize(x).includes(q),
-            )),
-      );
+    : regions
+        .filter(
+          ({ area, keys }) => (!city || area.city === city) && (!q || keys.some((x) => x.includes(q))),
+        )
+        .map(({ area }) => area);
   const quick = ['11200', '11440', '11680', '26350', '50110', '51150', '28185', '41135']
     .map((c) => areaByCode.get(c))
     .filter((a): a is Area => !!a);
