@@ -36,6 +36,7 @@ import {
   areaCode,
   validCode,
   tokenCode,
+  isKey,
   isLocal,
   origins,
   originPath,
@@ -119,6 +120,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const [focus, setFocus] = useState<{ id: string; seq: number }>();
   const [loadError, setLoadError] = useState('');
   const changeId = useRef(0);
+  const activeRoute = useRef('');
+  const pendingBack = useRef<'clear' | 'panel' | null>(null);
   const focusId = useRef(0);
   const entryTitle = useRef('');
   const routeRef = useRef<HTMLElement>(null);
@@ -167,11 +170,12 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
         location.assign(url);
         return;
       }
-      if (location.pathname + location.search === url && history.state?.searchPanels?.length) {
+      if (location.pathname + location.search === url && stack.length) {
         close();
         return;
       }
       if (location.pathname + location.search !== url) history.pushState(null, '', url);
+      activeRoute.current = location.pathname + location.search;
       setHome(false);
       setPlan(next);
       setHover(null);
@@ -187,22 +191,16 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     }
   }
   const open = (dialog: Popup) => {
-    if (
-      dialog === 'find' ||
-      dialog === 'local' ||
-      dialog === 'nearby' ||
-      (typeof dialog === 'object' && 'region' in dialog)
-    ) {
-      // One entry per search layer so the phone Back gesture closes the current list first.
-      const nearbyKey = dialog === 'nearby' ? String(Date.now()) : history.state?.nearbyKey;
-      if (dialog === 'nearby') lastNearby.current = null;
-      history.pushState({ searchPanels: [...stack, dialog], nearbyKey }, '');
-      setRestored((prev) => ({ key: prev.key + 1 }));
-    }
+    // Include map, details and share sheets so Back returns to the underlying view.
+    const nearbyKey = dialog === 'nearby' ? String(Date.now()) : history.state?.nearbyKey;
+    if (dialog === 'nearby') lastNearby.current = null;
+    const panels = [...stack, dialog];
+    history.pushState({ panels, nearbyKey }, '');
+    setRestored((prev) => ({ key: prev.key + 1 }));
     setLoadError('');
     setManual('');
     setToast('');
-    setStack((s) => [...s, dialog]);
+    setStack(panels);
   };
   const browse = (region: string) => open(region ? { region } : 'find');
   const locate = () => {
@@ -233,21 +231,18 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     setManual('');
     setToast('');
   };
+  function goBack(depth: number, reason: 'panel' | 'clear') {
+    if (pendingBack.current) return;
+    pendingBack.current = reason;
+    history.go(-depth);
+  }
   const close = () => {
-    const depth = history.state?.searchPanels?.length;
+    const depth = history.state?.panels?.length ?? history.state?.searchPanels?.length;
     if (history.state?.nearbyKey) lastNearby.current = null;
-    if (depth) history.go(-depth);
+    if (depth) goBack(depth, 'panel');
     else clearPopup();
   };
-  const back = () => {
-    if (history.state?.searchPanels?.length) {
-      history.back();
-      return;
-    }
-    setManual('');
-    setToast('');
-    setStack((s) => s.slice(0, -1));
-  };
+  const back = () => goBack(1, 'panel');
   const info = (id: Key) => open({ info: id });
   const share = (id: Pick) => open({ share: id });
   function notify(message: string) {
@@ -258,7 +253,16 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   useEffect(() => {
     let alive = true;
     async function restore() {
-      const panels: Popup[] = history.state?.searchPanels || [];
+      const clearing = pendingBack.current === 'clear';
+      pendingBack.current = null;
+      const route = location.pathname + location.search;
+      // Preserve focus and caret when the last character was erased.
+      if (clearing && activeRoute.current === route && !history.state?.panels) return;
+      const savedPanels: Popup[] = history.state?.panels ?? history.state?.searchPanels ?? [];
+      // After a reload, a bookmarked venue from another district may not be loaded yet.
+      const panels = savedPanels.filter(
+        (p) => typeof p === 'string' || 'region' in p || isKey('info' in p ? p.info : p.share),
+      );
       const form: FinderSnapshot | undefined = history.state?.form;
       const nearby = panels.includes('nearby');
       clearPopup(nearby);
@@ -268,12 +272,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       }
       setRestored((prev) => ({ key: prev.key + 1, form }));
       setStack(panels);
-      if (meet) return;
+      // A dialog transition on the same route must not reset map zoom, pins or the mobile tab.
+      if (meet || activeRoute.current === route) return;
       const version = changeId.current;
       const [kind, code] = location.pathname.slice(base.length).split('/');
       try {
         if (kind === 'area' && validCode(code)) await loadArea(base, code);
         if (!alive || version !== changeId.current) return;
+        activeRoute.current = route;
         setHome(!kind || kind === 'index.html');
         const origin = fromUrl(base);
         setPlan(readPlan(origin, location.search));
@@ -340,6 +346,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     showMap(false);
     setHover(null);
     history.pushState(null, '', planUrl(absolute(), p));
+    activeRoute.current = location.pathname + location.search;
   }
   async function copy(value: string, msg: string) {
     try {
@@ -347,8 +354,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       setManual('');
       notify(msg);
     } catch {
+      if (!modal) open('guide');
       setManual(value);
-      if (!modal) setStack(['guide']);
     }
   }
   function renderMap(full: boolean) {
@@ -501,6 +508,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
           <Home
             key={restored.key}
             snapshot={!stack.length ? restored.form : undefined}
+            clearInline={() => goBack(1, 'clear')}
             base={base}
             choose={choose}
             browse={browse}

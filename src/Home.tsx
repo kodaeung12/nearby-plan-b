@@ -12,6 +12,7 @@ const neighborhoods = [
 
 type HomeProps = {
   snapshot?: FinderSnapshot;
+  clearInline: () => void;
   base: string;
   choose: (id: string) => void;
   browse: (area: string) => void;
@@ -20,7 +21,16 @@ type HomeProps = {
   error: string;
 };
 
-export function Home({ base, choose, browse, locate, loading, error, snapshot }: HomeProps) {
+export function Home({
+  base,
+  choose,
+  browse,
+  locate,
+  loading,
+  error,
+  snapshot,
+  clearInline,
+}: HomeProps) {
   const demo = planFor('daelim');
   const cafes = [demo.start, ...demo.pair].map(place);
   return (
@@ -65,6 +75,7 @@ export function Home({ base, choose, browse, locate, loading, error, snapshot }:
             browse={browse}
             error={error}
             snapshot={snapshot}
+            clearInline={clearInline}
           />
           {error && (
             <p className="findError" role="alert">

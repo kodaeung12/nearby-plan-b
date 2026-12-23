@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import catalog from '../data/areas.json';
 import {
   buildSearchIndex,
   createCafeSearchFields,
@@ -126,4 +127,75 @@ test('도시, 지역과 여러 단어로 된 상호를 함께 검색한다', asy
     ),
     'exact',
   );
+});
+
+test('전국 시군구의 정식 이름과 줄인 이름이 같은 행정구역을 검색한다', async () => {
+  const fixtureAreas = catalog.areas.filter(({ label }) =>
+    /성남시|화성시|속초시|고양시|대전 |울산 |서울 강남구|강원 고성군|경남 고성군/.test(label),
+  );
+  const index = await buildSearchIndex(
+    Object.fromEntries(fixtureAreas.map(({ code }) => [code, [['a', '스타벅스', '']]])),
+    fixtureAreas,
+  );
+  const ids = (q: string) => searchIndex(q, '', index).map(({ id }) => id);
+  const cases = [
+    { queries: ['성남', '성남시', '경기도 성남시'], code: /^4113/ },
+    { queries: ['고양', '고양시'], code: /^4128/ },
+    { queries: ['속초', '속초시', '강원특별자치도 속초'], code: /^51210/ },
+    { queries: ['서울시 강남구', '서울특별시 강남구'], code: /^11680/ },
+    { queries: ['경상남도 고성', '경남 고성군'], code: /^48820/ },
+  ];
+  for (const { queries, code } of cases) {
+    const expected = fixtureAreas
+      .filter(({ code: id }) => code.test(id))
+      .map(({ code: id }) => id + '-a');
+    assert.ok(expected.length);
+    for (const query of queries) assert.deepEqual(ids(query + ' 스타벅스'), expected, query);
+  }
+});
+
+test('명시적으로 선택한 지역에서 지역명과 같은 상호와 여러 단어 상호를 찾는다', async () => {
+  const busanNorth = { code: '26320', city: '부산', label: '부산 북구', aliases: [] };
+  const gangnam = { code: '11680', city: '서울', label: '서울 강남구', aliases: [] };
+  const busanRows = [
+    ['a', '강남', '구포동'],
+    ['b', '강남 로스터스', '구포동'],
+    ['c', '로스터스', '구포동'],
+  ] satisfies [string, string, string][];
+  const index = await buildSearchIndex(
+    { [busanNorth.code]: busanRows, [gangnam.code]: [['a', '로스터스', '역삼동']] },
+    [busanNorth, gangnam],
+  );
+  const ids = (q: string, city = '') => searchIndex(q, city, index).map(({ id }) => id);
+  assert.deepEqual(ids('강남', '부산'), ['26320-a', '26320-b']);
+  assert.deepEqual(ids('강남 로스터스', '부산'), ['26320-b']);
+  assert.deepEqual(ids('강남 로스', '부산'), ['26320-b']);
+  assert.deepEqual(ids('강남 로스터스'), ['11680-a']);
+  for (const [, name, dong] of busanRows.slice(0, 2)) {
+    const query = parseCafeQuery(name);
+    const fields = createCafeSearchFields(busanNorth, name, dong);
+    assert.equal(matchCafeQuery(query, fields), null);
+    assert.equal(matchCafeQuery(query, fields, true), 'exact');
+  }
+});
+
+test('동일 상호와 동의 지점이 화면 결과 한도를 벗어나도 주소가 필요하다고 표시한다', async () => {
+  const index = await buildSearchIndex(
+    {
+      '11200': [
+        ['a', '카페', '성수동'],
+        ...Array.from({ length: 44 }, (_, i): [string, string, string] => [String(i), '카페', '동' + i]),
+        ['b', '카페', '성수동'],
+      ],
+      '26350': [['c', '카페', '성수동']],
+    },
+    areas,
+  );
+  const hits = searchIndex('카페', '', index);
+  assert.equal(hits.length, 45);
+  assert.deepEqual(
+    hits.filter(({ needsAddress }) => needsAddress).map(({ id }) => id),
+    ['11200-a'],
+  );
+  assert.equal(searchIndex('카페', '부산', index)[0].needsAddress, undefined);
 });

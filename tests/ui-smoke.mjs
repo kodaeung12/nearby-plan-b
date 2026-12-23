@@ -173,6 +173,103 @@ async function run(viewport, mobile) {
     assert.equal(page.url(), base.href);
     assert.equal(await input.inputValue(), '', '목록에서 돌아올 때 지운 검색어가 다시 나타났습니다.');
 
+    const suggestions = page.locator('.homeFinder .suggestions');
+    const clearSearch = page.getByRole('button', { name: '검색어 지우기' });
+    const areaJumps = page.locator('.areaJumps');
+    await input.fill('성남 스타벅스');
+    const starbucks = suggestions.locator('.hitList a', { hasText: '스타벅스' });
+    await starbucks.filter({ hasText: '분당구' }).first().waitFor();
+    const moreStarbucks = suggestions.getByRole('button', { name: '더 보기', exact: true });
+    while (await moreStarbucks.isVisible()) {
+      const displayed = await starbucks.count();
+      await moreStarbucks.click();
+      await starbucks.nth(displayed).waitFor();
+    }
+    await suggestions.locator('.hitList a[aria-disabled="true"]').first().waitFor({ state: 'hidden' });
+    for (const address of await suggestions.locator('.hitList a small').allTextContents()) {
+      assert.match(address, /성남시/, `성남 스타벅스 검색에 다른 지역이 섞였습니다. ${address}`);
+    }
+
+    await clearSearch.click();
+    await input.fill('서울시 강남구');
+    const gangnamDistrict = suggestions.locator('.zones').getByRole('button', {
+      name: '서울 강남구',
+      exact: true,
+    });
+    await gangnamDistrict.waitFor();
+    await clearSearch.click();
+    await suggestions.waitFor({ state: 'hidden' });
+    await input.fill('서울특별시 강남구');
+    await gangnamDistrict.waitFor();
+    await input.press('Enter');
+    await dialog.locator('.hitList a').first().waitFor();
+    assert.match(await dialog.locator('input').getAttribute('placeholder'), /서울 강남구/);
+    await closeDialog();
+    await clearSearch.click();
+
+    await areaJumps.getByRole('button', { name: '부산', exact: true }).click();
+    await dialog.locator('.zones').getByRole('button', { name: '부산 북구', exact: true }).click();
+    await dialog.locator('input').fill('강남');
+    await dialog
+      .locator('.hitList a', { hasText: /^강남/ })
+      .filter({ hasText: '부산 북구 팽나무로 1' })
+      .waitFor();
+    await closeDialog();
+    await home.waitFor();
+
+    await input.fill('강원 춘천시 온의동');
+    const chuncheonLinks = suggestions.locator('.hitList a');
+    const plusMinus = chuncheonLinks.filter({ hasText: /^플러스마이너스커피/ });
+    const broadcast = plusMinus.filter({ hasText: '방송길 77' });
+    await broadcast.waitFor();
+    const moreChuncheon = suggestions.getByRole('button', { name: '더 보기', exact: true });
+    const chuncheonFirstPage = await chuncheonLinks.count();
+    await moreChuncheon.click();
+    await chuncheonLinks.nth(chuncheonFirstPage).waitFor();
+    const chumhon = plusMinus.filter({ hasText: '충혼길24번길 18' });
+    await chumhon.waitFor();
+    const broadcastHref = await broadcast.getAttribute('href');
+    const chumhonHref = await chumhon.getAttribute('href');
+    assert.ok(
+      broadcastHref && chumhonHref && broadcastHref !== chumhonHref,
+      '플러스마이너스커피 두 지점은 서로 다른 링크로 표시되어야 합니다.',
+    );
+
+    await clearSearch.click();
+    await input.fill('강남');
+    await gangnamDistrict.waitFor();
+    await input.press('Escape');
+    await suggestions.waitFor({ state: 'hidden' });
+    await areaJumps.getByRole('button', { name: '성수', exact: true }).click();
+    await closeDialog();
+    await home.waitFor();
+    assert.equal(page.url(), base.href);
+    await suggestions.waitFor({ state: 'hidden' });
+    assert.equal(await input.inputValue(), '강남');
+    await clearSearch.click();
+
+    await areaJumps.getByRole('button', { name: '전국', exact: true }).click();
+    const gyeonggi = dialog.locator('.cities').getByRole('button', { name: '경기', exact: true });
+    await gyeonggi.click();
+    const lastDistrict = dialog
+      .locator('.zones')
+      .getByRole('button', { name: /^경기 / })
+      .last();
+    await lastDistrict.scrollIntoViewIfNeeded();
+    const districtScroll = await dialog.evaluate((element) => element.scrollTop);
+    assert.ok(districtScroll > 0, '경기 지역 목록이 마지막 항목까지 스크롤되어야 합니다.');
+    await lastDistrict.click();
+    await dialog.getByRole('button', { name: '이전 화면', exact: true }).click();
+    await dialog
+      .locator('.cities')
+      .getByRole('button', { name: '경기', exact: true, pressed: true })
+      .waitFor();
+    await page.waitForFunction((expected) => {
+      const list = document.querySelector('dialog[open]');
+      return list && Math.abs(list.scrollTop - expected) <= 2;
+    }, districtScroll);
+    await closeDialog();
+
     // Fake location in this browser context only. No real GPS or OS permission prompt.
     await page.evaluate(() => {
       window.locationRequests = 0;
@@ -238,6 +335,28 @@ async function run(viewport, mobile) {
     await cards.nth(1).waitFor();
     assert.equal(await cards.count(), 2);
     await assertNoOverflow(page, '홈');
+    const exampleUrl = page.url();
+    const exampleNames = await cards.locator('h3').allTextContents();
+    async function backFromExampleDialog(fromMap = false) {
+      await page.goBack();
+      await dialog.waitFor({ state: 'hidden' });
+      await page.waitForURL(exampleUrl);
+      if (mobile && fromMap) {
+        await page.getByRole('button', { name: '지도 보기', exact: true, pressed: true }).waitFor();
+      }
+      await selectCards();
+      await cards.nth(1).waitFor();
+      assert.deepEqual(await cards.locator('h3').allTextContents(), exampleNames);
+    }
+
+    await selectMap();
+    await page.getByRole('button', { name: '지도 크게 보기', exact: true }).click();
+    await dialog.getByRole('region', { name: '카페 위치 지도' }).waitFor();
+    await backFromExampleDialog(true);
+    await cards.first().getByRole('button', { name: '여기서 만나자', exact: true }).click();
+    await dialog.getByRole('textbox', { name: '공유할 내용' }).waitFor();
+    await backFromExampleDialog();
+
     if (!mobile) {
       await page.setViewportSize({ width: 1024, height: 740 });
       await page.waitForFunction(
@@ -438,7 +557,8 @@ async function run(viewport, mobile) {
     assert.equal(await dialog.locator('.savedItem').count(), 1);
     await page.reload();
     await page.locator('.bookmarks b', { hasText: '2' }).waitFor();
-    await page.locator('.bookmarks').click();
+    // Reloading while a sheet is open restores that same sheet.
+    await dialog.getByRole('heading', { name: '저장한 카페', exact: true }).waitFor();
     await dialog.locator('.savedItem').nth(1).waitFor();
     assert.equal(await dialog.locator('.savedItem').count(), 2);
     assert.deepEqual(errors, [], '페이지 실행 오류가 발생했습니다.');
