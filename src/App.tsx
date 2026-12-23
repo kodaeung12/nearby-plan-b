@@ -865,7 +865,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
             }
             {...ext}
           >
-            GenRank
+            출처: GenRank.com
             <ExternalLink />
           </a>{' '}
           {dateLabel} 기준 4주간의 AI 답변
