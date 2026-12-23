@@ -4,11 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "together": "tsx scripts/together.tsx",
+    "predev": "npm run together",
+    "prebuild": "npm run together",
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build-bounds.mjs && node scripts/build-neighbors.mjs && vite build && tsx scripts/prerender.tsx",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "tsx --test tests/places.test.ts tests/sync.test.mjs tests/regions.test.mjs tests/korea.test.ts tests/search.test.ts tests/nearMe.test.ts",
+    "test": "tsx --test tests/places.test.ts tests/sync.test.mjs tests/regions.test.mjs tests/korea.test.ts tests/search.test.ts tests/nearMe.test.ts tests/together.test.ts",
     "sync": "node --env-file-if-exists=.env.local scripts/sync.mjs"
   },
   "dependencies": {
@@ -21,6 +24,7 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "esbuild": "0.28.2",
     "playwright-core": "1.55.0",
     "tsx": "^4.20.0",
     "typescript": "~5.9.3",
