@@ -9,6 +9,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.endsWith('/data/streets.json')) return 'streets';
+          if (id.endsWith('/src/neighborCafes.json')) return 'nearby-cafes';
         },
       },
     },

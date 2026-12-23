@@ -1,5 +1,6 @@
 import catalog from '../data/areas.json';
 import snapshot from '../data/published.json';
+import neighborCafes from './neighborCafes.json';
 export const dataset = snapshot;
 export const genrank = 'https://www.genrank.com/ko-kr/q/' + dataset.slug;
 export const origins = ['daelim', 'onion', 'brook'] as const;
@@ -12,14 +13,15 @@ export const storeDate = '2026.09.30';
 export const registerSource = 'https://www.data.go.kr/data/15083033/fileData.do';
 export const areas = catalog.areas;
 export const areaByCode = new Map(areas.map((a) => [a.code, a]));
+const isPresetOrigin = (s: unknown): boolean => origins.some((x) => x === s);
 export const isLocal = (s: unknown): boolean =>
-  origins.some((x) => x === s) || picks.some((x) => x === s);
+  isPresetOrigin(s) || picks.some((x) => x === s);
 export const areaCode = (id: string) => (isLocal(id) ? '11200' : id.slice(0, 5));
 const registered = new Map<string, Venue>();
 const groups = new Map<string, string[]>();
 const requests = new Map<string, Promise<void>>();
 export const isOrigin = (s: unknown): s is string =>
-  typeof s === 'string' && (origins.some((x) => x === s) || registered.has(s));
+  typeof s === 'string' && (isLocal(s) || registered.has(s));
 export const isPick = (s: unknown): s is string =>
   typeof s === 'string' && (picks.some((x) => x === s) || registered.has(s));
 export const isKey = (s: unknown): s is string => isOrigin(s) || isPick(s);
@@ -192,53 +194,65 @@ export function place(id: Key): Venue {
 type Evidence = [string, string, string, number[], number, number[][] | null];
 type Row = [string, string, string, number, number, string, string, Evidence?];
 const questions: Record<string, string> = catalog.questions;
+function registerVenue(zone: Area, [token, name, addr, lat, lon, dong, cat, e]: Row) {
+  const id = zone.code + '-' + token;
+  if (!tokenCode(id) || !Number.isFinite(lat) || !Number.isFinite(lon))
+    throw Error('주소를 확인할 수 없어요.');
+  const [slug, entity, sourceName, counts, extra, weekly] = e || ['', '', '', [], 0, null];
+  const active = counts.filter(Boolean).length;
+  const count = active ? Math.max(...counts) : 0;
+  const model = dataset.models[counts.indexOf(count)] || '';
+  const qualified = active === 1 && count >= 2 && !extra;
+  const short = name.length > 8 ? name.slice(0, 7) + '…' : name;
+  const mapUrl = 'https://map.naver.com/p/search/' + encodeURIComponent(name + ' ' + addr);
+  const picture =
+    cat === '빵/도넛' ? 2 : cat === '카페' ? (parseInt(token[0], 16) % 2 === 0 ? 0 : 3) : 1;
+  registered.set(id, {
+    id,
+    name,
+    addr,
+    fullAddr: addr,
+    lat,
+    lon,
+    dong,
+    short,
+    entity,
+    areaLabel: zone.label,
+    item: { id: entity, name: sourceName, counts, extra, weekly: weekly || [] },
+    active,
+    count,
+    model,
+    qualified,
+    mapUrl,
+    picture,
+    location: '',
+    ref: mapUrl,
+    feature: dong || cat,
+    desc: zone.label + ' · ' + cat,
+    slug: slug ? 'places-cafes--' + slug : '',
+    question: questions[slug] || '',
+  });
+  return id;
+}
+
+const neighborhood = new Map<string, string[]>();
+for (const [code, row, neighboringCodes] of neighborCafes as unknown as [string, Row, string[]][]) {
+  const zone = areaByCode.get(code);
+  if (!zone) throw Error('지역 정보가 맞지 않아요.');
+  const id = registerVenue(zone, row);
+  for (const neighbor of neighboringCodes) {
+    const ids = neighborhood.get(neighbor) || [];
+    ids.push(id);
+    neighborhood.set(neighbor, ids);
+  }
+}
+
 export function registerArea(code: string, rows: Row[]) {
   if (groups.has(code)) return;
   const zone = areaByCode.get(code);
   if (!zone || !Array.isArray(rows) || rows.length !== zone.count)
     throw Error('지역 정보가 맞지 않아요.');
-  const ids: string[] = [];
-  for (const [token, name, addr, lat, lon, dong, cat, e] of rows) {
-    const id = code + '-' + token;
-    if (!tokenCode(id) || !Number.isFinite(lat) || !Number.isFinite(lon))
-      throw Error('주소를 확인할 수 없어요.');
-    const [slug, entity, sourceName, counts, extra, weekly] = e || ['', '', '', [], 0, null];
-    const active = counts.filter(Boolean).length;
-    const count = active ? Math.max(...counts) : 0;
-    const model = dataset.models[counts.indexOf(count)] || '';
-    const qualified = active === 1 && count >= 2 && !extra;
-    const short = name.length > 8 ? name.slice(0, 7) + '…' : name;
-    const mapUrl = 'https://map.naver.com/p/search/' + encodeURIComponent(name + ' ' + addr);
-    const picture =
-      cat === '빵/도넛' ? 2 : cat === '카페' ? (parseInt(token[0], 16) % 2 === 0 ? 0 : 3) : 1;
-    registered.set(id, {
-      id,
-      name,
-      addr,
-      fullAddr: addr,
-      lat,
-      lon,
-      dong,
-      short,
-      entity,
-      areaLabel: zone.label,
-      item: { id: entity, name: sourceName, counts, extra, weekly: weekly || [] },
-      active,
-      count,
-      model,
-      qualified,
-      mapUrl,
-      picture,
-      location: '',
-      ref: mapUrl,
-      feature: dong || cat,
-      desc: zone.label + ' · ' + cat,
-      slug: slug ? 'places-cafes--' + slug : '',
-      question: questions[slug] || '',
-    });
-    ids.push(id);
-  }
-  groups.set(code, ids);
+  groups.set(code, rows.map((row) => registerVenue(zone, row)));
 }
 export function areaVenues(code: string) {
   return groups.get(code) || [];
@@ -262,7 +276,7 @@ export const questionLink = (v: Venue) =>
   v.slug ? 'https://www.genrank.com/ko-kr/q/' + v.slug : 'https://www.genrank.com/ko-kr/';
 export const meetPath = (id: string) => (isLocal(id) ? 'meet/' + id + '/' : 'meet/?id=' + id);
 export const originPath = (id: string) =>
-  isLocal(id)
+  isPresetOrigin(id)
     ? 'seongsu/' + id + '/'
     : 'area/' + areaCode(id) + '/' + (areaByCode.get(areaCode(id))?.start === id ? '' : '?from=' + id);
 export function fromUrl(base: string) {
@@ -271,9 +285,11 @@ export function fromUrl(base: string) {
   const code = kind === 'area' ? part : '';
   if (code && areaByCode.has(code)) {
     const from = params.get('from') || '';
-    return tokenCode(from) === code && isOrigin(from) ? from : areaByCode.get(code)!.start;
+    const manual = code === '11200' && picks.some((id) => id === from);
+    const national = tokenCode(from) === code && areaVenues(code).includes(from);
+    return manual || national ? from : areaByCode.get(code)!.start;
   }
-  return kind === 'seongsu' && origins.some((x) => x === part) ? part : 'daelim';
+  return kind === 'seongsu' && isPresetOrigin(part) ? part : 'daelim';
 }
 export function distance(a: Key, b: Key) {
   const x = place(a),
@@ -300,42 +316,78 @@ export function routeTotal(start: Key, pair: Pick[]) {
   return pair.reduce((sum, x, i) => sum + distance(i ? pair[i - 1] : start, x), 0);
 }
 const combinations = new Map<string, [string, string][]>();
+const nearbyRadius = 1400;
+
+function nearbyVenues(start: string, pool: readonly string[]) {
+  const origin = place(start);
+  return pool
+    .filter((id) => id !== start)
+    .map((id) => ({ id, d: distance(start, id), v: place(id) }))
+    .filter(({ v, d }) => d >= 15 && v.fullAddr !== origin.fullAddr && v.name !== origin.name)
+    .sort((a, b) => a.d - b.d);
+}
+
+type NearbyVenue = ReturnType<typeof nearbyVenues>[number];
+const evidenceRank = (v: Venue) => (v.qualified ? 0 : v.active ? 1 : 2);
+
+function candidatePairs(shortlist: NearbyVenue[], distanceOrder = false) {
+  const pairs: [string, string][] = [];
+  for (let i = 0; i < shortlist.length - 1; i++) {
+    const a = shortlist[i];
+    for (let j = i + 1; j < shortlist.length; j++) {
+      const b = shortlist[j];
+      if (a.v.addr === b.v.addr || a.v.name === b.v.name || distance(a.id, b.id) < 15) continue;
+      pairs.push(distanceOrder && a.d > b.d ? [b.id, a.id] : [a.id, b.id]);
+    }
+  }
+  return pairs;
+}
+
 function nearby(start: string) {
   const prior = combinations.get(start);
   if (prior) return prior;
-  const v = place(start),
-    pool = areaVenues(areaCode(start));
-  const ordered = pool
-    .filter((id) => id !== start && place(id).fullAddr !== v.fullAddr && place(id).name !== v.name)
-    .map((id) => ({ id, d: distance(start, id), v: place(id) }))
-    .filter((x) => x.d >= 15);
-  // In a rural district retain an alternative even if walking distance is long.
-  // Render the actual straight-line distance and warn before sharing.
-  const nearest = ordered.sort((a, b) => a.d - b.d);
-  const limit = Math.max(1400, nearest[2]?.d || 0);
-  const rank = (x: (typeof ordered)[number]) =>
-    x.d - (x.v.qualified ? 1300 : x.v.active ? 650 : 0) - x.v.count * 20;
-  const shortlist = nearest.filter((x) => x.d <= limit).sort((a, b) => rank(a) - rank(b));
-  const pairs: [string, string][] = [];
-  for (let i = 0; i < Math.min(6, shortlist.length); i++) {
-    for (let j = i + 1; j < Math.min(7, shortlist.length); j++) {
-      let a = shortlist[i],
-        b = shortlist[j];
-      if (a.v.addr === b.v.addr || a.v.name === b.v.name || distance(a.id, b.id) < 15) continue;
-      if (a.d > b.d) [a, b] = [b, a];
-      pairs.push([a.id, b.id]);
-    }
-  }
-  if (!pairs.length && nearest.length > 1) {
-    const first = nearest[0],
-      second = nearest.find((b) => first.v.addr !== b.v.addr && distance(first.id, b.id) > 15);
+  const code = areaCode(start);
+  if (!groups.has(code)) return [];
+  const pool = areaVenues(code);
+  const adjacent = [...picks, ...(neighborhood.get(code) || [])].filter(
+    (id) => distance(start, id) <= nearbyRadius,
+  );
+  const nearest = nearbyVenues(start, [...pool, ...adjacent]);
+  const compare = (a: NearbyVenue, b: NearbyVenue) =>
+    Number(a.d > nearbyRadius) - Number(b.d > nearbyRadius) ||
+    evidenceRank(a.v) - evidenceRank(b.v) ||
+    a.d - b.d;
+  // Rural areas may need more distance to show two alternatives.
+  const limit = Math.max(nearbyRadius, nearest[2]?.d || 0);
+  const shortlist = nearest.filter((x) => x.d <= limit).sort(compare).slice(0, 7);
+  const pairs = candidatePairs(shortlist);
+  if (!pairs.length && shortlist.length) {
+    const first = shortlist[0];
+    const second = nearest.find(
+      (b) => first.v.addr !== b.v.addr && first.v.name !== b.v.name && distance(first.id, b.id) >= 15,
+    );
     if (second) pairs.push([first.id, second.id]);
   }
   combinations.set(start, pairs);
   return pairs;
 }
+
+function legacyNearbyPair(start: string, pair: string) {
+  // Previously shared routes saved the nearer venue first and used distance discounts.
+  const nearest = nearbyVenues(start, areaVenues(areaCode(start)));
+  const limit = Math.max(nearbyRadius, nearest[2]?.d || 0);
+  const score = ({ d, v }: NearbyVenue) => d - (v.qualified ? 1300 : v.active ? 650 : 0) - v.count * 20;
+  const shortlist = nearest.filter((x) => x.d <= limit).sort((a, b) => score(a) - score(b));
+  const choices = candidatePairs(shortlist.slice(0, 7), true);
+  if (!choices.length && nearest.length > 1) {
+    const first = nearest[0];
+    const second = nearest.find((b) => first.v.addr !== b.v.addr && distance(first.id, b.id) > 15);
+    if (second) choices.push([first.id, second.id]);
+  }
+  return choices.find((choice) => choice.join() === pair);
+}
 export function options(start: Origin) {
-  if (!isLocal(start)) return nearby(start);
+  if (!isPresetOrigin(start)) return nearby(start);
   // Within this radius, a repeat mention matters more than a few metres.
   const venues = picks.filter((id) => place(id).qualified && distance(start, id) <= 680);
   const ranked = venues.sort(
@@ -360,8 +412,11 @@ export function planFor(start: Origin): Plan {
 export function readPlan(start: Origin, search: string): Plan {
   const q = new URLSearchParams(search);
   const choices = options(start);
-  const pair = choices.find((r) => r.join(',') === q.get('pair'));
-  if (q.has('pair') && !pair) return planFor(start);
+  const requested = q.get('pair');
+  const pair =
+    choices.find((r) => r.join() === requested) ||
+    (requested && !isLocal(start) ? legacyNearbyPair(start, requested) : undefined);
+  if (requested !== null && !pair) return planFor(start);
   return {
     start,
     pair: pair || choices[0],

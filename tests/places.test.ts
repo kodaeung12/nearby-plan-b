@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  areaMap, dataset, describe, distance, genrank, isKey, isOrigin, isPick, nextPair,
-  options, origins, picks, place, planFor, planUrl, readPlan, routeTotal, shareText,
+  areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, nextPair,
+  options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
   sourceUrl, span, type Plan,
 } from '../src/places';
 
@@ -111,7 +112,7 @@ test('잘못된 장소와 상태를 거르고 다음 후보에서는 이동 상�
     assert.equal(isKey(value), false);
   }
   assert.ok(isOrigin('onion') && !isPick('onion'));
-  assert.ok(isPick('haerye') && !isOrigin('haerye'));
+  assert.ok(isPick('haerye') && isOrigin('haerye'));
   const original = planFor('daelim');
   for (const pair of ['', 'x,y', 'thousand,haerye', 'haerye,haerye', 'daelim,haerye', 'haerye,thousand,farben']) {
     assert.deepEqual(readPlan('daelim', `?pair=${encodeURIComponent(pair)}&step=2`), original);
@@ -127,4 +128,22 @@ test('잘못된 장소와 상태를 거르고 다음 후보에서는 이동 상�
       assert.deepEqual(current, { start, pair: choices[index % choices.length], step: 0 });
     }
   }
+});
+
+test('출발지 지역만 읽어도 행정경계 너머의 AI 추천을 가져온다', () => {
+  const register = (code: string) =>
+    registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
+  register('11140');
+  assert.equal(areaVenues('11170').length, 0);
+
+  const start = '11140-4ab7505823';
+  const onlyOriginLoaded = options(start);
+  const crossBorder = '11170-21e7c5acf9';
+  assert.equal(place(crossBorder).name, '엘카페커피로스터스');
+  assert.ok(distance(start, crossBorder) < 240 && place(crossBorder).active);
+  assert.ok(onlyOriginLoaded.some((pair) => pair.includes(crossBorder)));
+  assert.ok(onlyOriginLoaded[0].every((id) => id.startsWith('11170-') && place(id).qualified));
+
+  register('11170');
+  assert.deepEqual(options(start), onlyOriginLoaded);
 });

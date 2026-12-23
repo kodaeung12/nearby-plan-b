@@ -7,6 +7,7 @@ import {
   areaVenues,
   place,
   origins,
+  picks,
   loadArea,
   originPath,
   type Area,
@@ -34,58 +35,220 @@ const cities = [
 ];
 let index: SearchIndex | undefined;
 let download: Promise<SearchIndex> | undefined;
-const featuredCafes = origins.map((id) => {
+const featuredCafes = [...origins, ...picks].map((id) => {
   const v = place(id);
-  return { id, name: v.name, label: v.fullAddr, key: normalize('서울 성수동' + v.name + v.addr) };
+  return {
+    id,
+    name: v.name,
+    label: v.fullAddr,
+    key: normalize('서울 성수동' + v.name + v.addr + v.fullAddr),
+  };
 });
 const regions = areas.map((area) => ({
   area,
   keys: [area.label, ...area.aliases, area.city + area.label.split(' ').at(-1)].map(normalize),
 }));
 
-export function Finder({
-  start,
-  choose,
-  base,
-  loading,
-  local = false,
-}: {
-  start: string;
-  choose: (id: string) => void;
+type CafeHit = { id: string; name: string; label: string; distance?: string };
+type Selection = {
   base: string;
   loading: boolean;
-  local?: boolean;
-}) {
+  choose: (id: string) => void;
+};
+type FinderProps = Selection & {
+  start?: string;
+  region?: string;
+  home?: boolean;
+  error?: string;
+  browse: (region: string) => void;
+};
+
+const quick = ['11200', '11440', '11680', '26350', '50110', '51150', '28185', '41135']
+  .map((code) => areaByCode.get(code))
+  .filter((area): area is Area => !!area);
+const hongdae = ['서교동', '동교동', '연남동', '상수동'];
+const neighborhood = (code: string, dong: string) =>
+  code === '성수' ? dong.startsWith('성수동') : code !== '홍대' || hongdae.includes(dong);
+
+function CafeLinks({
+  hits,
+  start,
+  base,
+  loading,
+  choose,
+}: Selection & { hits: CafeHit[]; start?: string }) {
+  // Only fetch street addresses when the national index can't distinguish branches.
+  const [addresses, setAddresses] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const repeated = new Set<string>();
+  const seen = new Set<string>();
+  for (const hit of hits) {
+    const key = hit.name + '|' + hit.label;
+    if (seen.has(key)) repeated.add(key);
+    seen.add(key);
+  }
+  const needsAddress = (hit: CafeHit) => !hit.distance && repeated.has(hit.name + '|' + hit.label);
+  const codes = [...new Set(hits.filter(needsAddress).map((h) => areaCode(h.id)))].join(',');
+  useEffect(() => {
+    setFailed(false);
+    if (!codes) return;
+    let live = true;
+    Promise.all(codes.split(',').map((code) => loadArea(base, code)))
+      .then(() => {
+        if (live)
+          setAddresses(
+            Object.fromEntries(
+              codes
+                .split(',')
+                .flatMap(areaVenues)
+                .map((id) => [id, place(id).fullAddr]),
+            ),
+          );
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [codes, base, retry]);
+  return (
+    <div className="hitList">
+      {failed && (
+        <button className="textLink" onClick={() => setRetry((n) => n + 1)}>
+          같은 이름의 카페 주소 다시 불러오기
+        </button>
+      )}
+      {hits.map((hit) => {
+        const ambiguous = needsAddress(hit) && !addresses[hit.id];
+        return (
+          <a
+            key={hit.id}
+            aria-current={hit.id === start ? 'page' : undefined}
+            aria-disabled={ambiguous || loading || undefined}
+            href={ambiguous ? undefined : base + originPath(hit.id)}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              if (!ambiguous && !loading) choose(hit.id);
+            }}
+          >
+            <Coffee />
+            <span>
+              {hit.name}
+              <small>
+                {ambiguous
+                  ? failed
+                    ? '주소를 확인할 수 없어요'
+                    : '지점 주소 확인 중…'
+                  : addresses[hit.id] || hit.label}
+              </small>
+            </span>
+            {hit.distance && <b>{hit.distance}</b>}
+            {hit.id === start ? <Check /> : <ChevronRight />}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+export type NearbyState = { items?: CafeHit[]; error?: string };
+export function NearbyFinder({
+  browse,
+  items,
+  error,
+  retry,
+  ...props
+}: FinderProps & NearbyState & { retry: () => void }) {
+  return (
+    <div className="finder aroundMe">
+      {!items && !error && <p role="status">현재 위치에서 가까운 카페를 찾고 있어요…</p>}
+      {error && <p role="alert">{error}</p>}
+      {items?.length === 0 && <p>직선 3km 안에 등록된 카페가 없어요.</p>}
+      {!!items?.length && (
+        <>
+          <p>
+            지금 계신 곳에서 가까운 순서예요.
+            <br />
+            가려던 카페를 고르면 근처 두 곳을 찾아드려요.
+          </p>
+          <CafeLinks {...props} hits={items} />
+        </>
+      )}
+      {props.loading && <p role="status">근처 카페를 찾고 있어요…</p>}
+      <div className="nearLinks">
+        {error && (
+          <button className="btn" onClick={retry}>
+            다시 시도
+          </button>
+        )}
+        <button className="btn primary" onClick={() => browse('')}>
+          이름이나 지역으로 찾기
+        </button>
+      </div>
+      <p className="note">직선거리 기준이에요. 위치 좌표는 기기에서만 사용하고 저장하지 않아요.</p>
+    </div>
+  );
+}
+
+export function Finder({
+  start,
+  region = '',
+  home = false,
+  error,
+  browse,
+  base,
+  choose,
+  loading,
+}: FinderProps) {
   const [input, setInput] = useState('');
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState(cities.includes(region) ? region : '');
   const [directory, setDirectory] = useState(index);
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(0);
   const [page, setPage] = useState(1);
+  const [expanded, setExpanded] = useState(false);
   const delayed = useDeferredValue(input);
   const q = normalize(delayed);
   const ref = useRef<HTMLInputElement>(null);
-  const current = areaCode(start);
-  const zone = areaByCode.get(current)!;
+  const root = useRef<HTMLDivElement>(null);
+  const code = region === '홍대' ? '11440' : region === '성수' ? '11200' : region;
+  const zone = areaByCode.get(code);
+  const local = !!zone;
+  const areaName = region === '홍대' || region === '성수' ? region : zone?.label;
+  const wantIndex = !local && (!!input || expanded);
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      if (!local || window.matchMedia('(pointer:fine)').matches) ref.current?.focus();
-    }, 0);
+    if (home || !window.matchMedia('(pointer:fine)').matches) return;
+    const id = window.setTimeout(() => ref.current?.focus(), 0);
     return () => clearTimeout(id);
-  }, [local]);
+  }, [home]);
+  useEffect(() => {
+    if (!home || !expanded) return;
+    const closeOutside = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) setExpanded(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+    };
+  }, [home, expanded]);
   useEffect(() => {
     let live = true;
     const onError = () => {
       if (live) setFailed(true);
     };
     if (local)
-      loadArea(base, current)
+      loadArea(base, code)
         .then(() => {
           if (live) setLoaded((n) => n + 1);
         })
         .catch(onError);
-    else if (!directory) {
+    else if (wantIndex && !directory) {
       download ??= fetch(base + 'korea/search.json')
         .then((r) => {
           if (!r.ok) throw Error();
@@ -106,69 +269,141 @@ export function Finder({
     return () => {
       live = false;
     };
-  }, [local, retry, base, current, directory]);
+  }, [base, code, local, directory, retry, wantIndex]);
   const localCafes = useMemo(
     () =>
       local
-        ? areaVenues(current).map((id) => {
-            const v = place(id);
-            return { id, name: v.name, label: v.fullAddr, key: normalize(v.name + v.fullAddr + v.dong) };
-          })
+        ? areaVenues(code)
+            .filter((id) => neighborhood(region, place(id).dong))
+            .map((id) => {
+              const v = place(id);
+              return {
+                id,
+                name: v.name,
+                label: v.fullAddr,
+                key: normalize(v.name + v.fullAddr + v.dong),
+              };
+            })
         : [],
-    [local, current, loaded],
+    [local, code, region, loaded],
+  );
+  const parts = delayed.trim().split(/\s+/).map(normalize).filter(Boolean);
+  const featured = featuredCafes.filter(
+    (v) =>
+      (!local || code === '11200') &&
+      (!city || city === '서울') &&
+      (!q || parts.every((part) => v.key.includes(part))),
   );
   const scoped = useMemo(
     () =>
       local ? localCafes.filter((v) => !q || v.key.includes(q)) : searchIndex(delayed, city, directory),
-    [local, localCafes, q, delayed, city, directory],
-  );
-  const featured = featuredCafes.filter(
-    (v) => (!local || current === '11200') && (!city || city === '서울') && (!q || v.key.includes(q)),
+    [local, localCafes, delayed, city, directory, q],
   );
   const hits = local || q ? [...featured, ...scoped] : [];
-  const resultAreas = local
+  const zones = local
     ? []
-    : regions
-        .filter(
-          ({ area, keys }) => (!city || area.city === city) && (!q || keys.some((x) => x.includes(q))),
-        )
-        .map(({ area }) => area);
-  const quick = ['11200', '11440', '11680', '26350', '50110', '51150', '28185', '41135']
-    .map((c) => areaByCode.get(c))
-    .filter((a): a is Area => !!a);
-  const zones = !q && !city ? quick : resultAreas;
-  const go = (id: string) => {
-    if (!loading) choose(id);
+    : !city && !q
+      ? quick
+      : regions
+          .filter(
+            ({ area, keys }) =>
+              (!city || area.city === city) && (!q || keys.some((key) => key.includes(q))),
+          )
+          .map(({ area }) => area);
+  const hongdaeQuery = !local && q === '홍대' && (!city || city === '서울');
+  const busy = local ? !areaVenues(code).length : !!q && !directory;
+  const goArea = (region: string) => {
+    if (loading) return;
+    setExpanded(false);
+    browse(region);
   };
-  const busy = local ? !areaVenues(current).length : !directory;
+  const search = () => {
+    if (loading) return;
+    if (!input.trim() && home) {
+      goArea('');
+      return;
+    }
+    setExpanded(true);
+    if (!q || normalize(input) !== q) return;
+    if (hongdaeQuery) return goArea('홍대');
+    if (zones.length === 1) return goArea(q === '성수' ? '성수' : zones[0].code);
+    if (!busy && !zones.length && hits.length === 1) choose(hits[0].id);
+    else ref.current?.focus();
+  };
+
+  const show = !home || (expanded && !!input.trim());
+  useEffect(() => {
+    if (!home || !show || !root.current) return;
+    const box = root.current;
+    // Keep the field and the results together above phone keyboards.
+    const fit = () => {
+      const viewport = window.visualViewport;
+      const height = viewport?.height || window.innerHeight;
+      const top = box.getBoundingClientRect().top - (viewport?.offsetTop || 0);
+      if (top + 275 > height) box.scrollIntoView({ block: 'start', behavior: 'instant' });
+      box.style.setProperty('--results-height', Math.max(128, height - 105) + 'px');
+    };
+    fit();
+    window.visualViewport?.addEventListener('resize', fit);
+    return () => window.visualViewport?.removeEventListener('resize', fit);
+  }, [home, show]);
+  const displayed = hits.slice(0, 20 * page);
+  const move = (e: React.KeyboardEvent) => {
+    if (home && e.key === 'Escape') {
+      ref.current?.focus();
+      setExpanded(false);
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const nodes = Array.from(
+      root.current!.querySelectorAll<HTMLElement>('.zones button,.hitList a[href]'),
+    );
+    if (!nodes.length) return;
+    const at = nodes.indexOf(e.target as HTMLElement);
+    if (e.target !== ref.current && at === -1) return;
+    e.preventDefault();
+    const next = at + (e.key === 'ArrowDown' ? 1 : -1);
+    (nodes[next] || ref.current)?.focus();
+  };
   return (
-    <div className="finder">
+    <div ref={root} role="search" className={'finder' + (home ? ' homeFinder' : '')} onKeyDown={move}>
       <div className="searchField">
-        <Search />
+        {!home && <Search />}
         <input
           type="text"
           ref={ref}
           aria-label="지역 또는 카페 이름 검색"
           placeholder={
-            local ? zone.label + ' 카페, 동네, 도로명 검색' : '지역이나 카페 이름을 입력하세요'
+            local
+              ? areaName + ' 카페, 동네, 도로명 검색'
+              : home
+                ? '가려던 카페 이름이나 지역을 입력하세요'
+                : '지역이나 카페 이름을 입력하세요'
           }
           autoComplete="off"
+          enterKeyHint="search"
           value={input}
+          onFocus={() => {
+            setExpanded(true);
+          }}
+          onClick={() => {
+            if (input) setExpanded(true);
+          }}
           onChange={(e) => {
             setInput(e.target.value);
+            setExpanded(true);
             setPage(1);
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing && q && normalize(input) === q) {
-              const id = zones[0]?.start || hits[0]?.id;
-              if (id) go(id);
-            }
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) search();
           }}
         />
         {input && (
           <button
+            className="clearField"
             onClick={() => {
               setInput('');
+              setPage(1);
               ref.current?.focus();
             }}
             aria-label="검색어 지우기"
@@ -176,96 +411,102 @@ export function Finder({
             <X />
           </button>
         )}
+        {home && (
+          <button className="launchSearch" onClick={search} aria-label="검색">
+            <Search />
+          </button>
+        )}
       </div>
-      {!local && (
-        <div className="cities">
-          {['', ...cities].map((name) => (
+      {show && (
+        <div className={home ? 'suggestions' : 'finderBody'} key={home ? delayed : 'filters'}>
+          {!local && !home && (
+            <div className="cities">
+              {['', ...cities].map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={city === name}
+                  onClick={() => {
+                    setCity(name);
+                    setInput('');
+                    setPage(1);
+                  }}
+                >
+                  {name || '전국'}
+                </button>
+              ))}
+            </div>
+          )}
+          {error && (
+            <p className="findError" role="alert">
+              {error}
+            </p>
+          )}
+          {loading && <p role="status">근처 카페를 찾고 있어요…</p>}
+          {failed && (
             <button
-              key={name}
-              aria-pressed={city === name}
+              className="textLink"
               onClick={() => {
-                setCity(name);
-                setInput('');
-                setPage(1);
+                setFailed(false);
+                setRetry((n) => n + 1);
               }}
             >
-              {name || '전국'}
-            </button>
-          ))}
-        </div>
-      )}
-      {loading && <p role="status">지도를 불러오고 있어요…</p>}
-      {failed && (
-        <button
-          className="textLink"
-          onClick={() => {
-            setFailed(false);
-            setRetry((n) => n + 1);
-          }}
-        >
-          카페 정보를 다시 불러오기
-        </button>
-      )}
-      {!local && zones.length > 0 && (
-        <>
-          <h3>
-            {q ? '지역 검색 결과' : city || '바로 가기'}
-            <small>
-              {!q && !city ? '전국 ' + areas.length + '개 시군구' : zones.length + '개 지역'}
-            </small>
-          </h3>
-          <div className="zones">
-            {zones.map((a) => (
-              <button key={a.code} onClick={() => go(a.start)}>
-                <MapPin />
-                <span>{a.code === '11200' ? '서울 성동구 · 성수' : a.label}</span>
-                <ChevronRight />
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {hits.length > 0 && (
-        <>
-          <h3>
-            {local ? zone.label + ' 카페' : '카페 검색 결과'}
-            <small>누르면 바로 출발지로 바뀌어요</small>
-          </h3>
-          <div className="hitList">
-            {hits.slice(0, 20 * page).map((hit) => (
-              <a
-                key={hit.id}
-                aria-current={hit.id === start ? 'page' : undefined}
-                href={base + originPath(hit.id)}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-                  e.preventDefault();
-                  go(hit.id);
-                }}
-              >
-                <Coffee />
-                <span>
-                  {hit.name}
-                  <small>{hit.label}</small>
-                </span>
-                {hit.id === start ? <Check /> : <ChevronRight />}
-              </a>
-            ))}
-          </div>
-          {hits.length > 20 * page && (
-            <button className="btn showAll" onClick={() => setPage((n) => n + 1)}>
-              더 보기
+              카페 정보를 다시 불러오기
             </button>
           )}
-        </>
-      )}
-      {(local || q) && busy && !failed && (
-        <p className="note" role="status">
-          카페 목록을 불러오고 있어요.
-        </p>
-      )}
-      {!busy && hits.length === 0 && zones.length === 0 && (
-        <p className="note">검색 결과가 없어요. 지역을 바꾸거나 이름을 짧게 입력해 보세요.</p>
+          {(zones.length > 0 || hongdaeQuery) && (
+            <>
+              <h3>
+                {q ? '지역 검색 결과' : city || '바로 가기'}
+                <small>
+                  {!q && !city ? '전국 ' + areas.length + '개 시군구' : '지역에서 카페 고르기'}
+                </small>
+              </h3>
+              <div className="zones">
+                {hongdaeQuery && (
+                  <button onClick={() => goArea('홍대')}>
+                    <MapPin />
+                    서울 마포구 · 홍대
+                    <ChevronRight />
+                  </button>
+                )}
+                {zones.map((a) => (
+                  <button
+                    key={a.code}
+                    onClick={() => goArea(q === '성수' && a.code === '11200' ? '성수' : a.code)}
+                  >
+                    <MapPin />
+                    <span>{a.code === '11200' ? '서울 성동구 · 성수' : a.label}</span>
+                    <ChevronRight />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {hits.length > 0 && (
+            <>
+              <h3>
+                {local ? areaName + ' 카페' : '카페 검색 결과'}
+                <small>가려던 카페를 고르세요</small>
+              </h3>
+              <CafeLinks hits={displayed} base={base} start={start} choose={choose} loading={loading} />
+              {hits.length > displayed.length && (
+                <button className="btn showAll" onClick={() => setPage((n) => n + 1)}>
+                  더 보기
+                </button>
+              )}
+            </>
+          )}
+          {busy && !failed && (
+            <p className="note" role="status">
+              카페 목록을 불러오고 있어요.
+            </p>
+          )}
+          {!busy && !failed && !hits.length && !zones.length && !hongdaeQuery && (
+            <p className="note" role="status">
+              검색 결과가 없어요. 지역을 바꾸거나 이름을 짧게 입력해 보세요.
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

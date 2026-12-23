@@ -119,6 +119,50 @@ async function run(viewport, mobile) {
 
   try {
     await checkStatus(page, base);
+    const home = page.getByRole('heading', { level: 1, name: /만석이라면/ });
+    await home.waitFor();
+    assert.equal(await cards.count(), 0, '첫 화면에서는 출발지를 대신 고르지 않습니다.');
+    await assertNoOverflow(page, '첫 카페 검색');
+    const input = page.locator('.homeFinder input');
+    await input.fill('부산 비비비당');
+    await page.locator('.suggestions .hitList a', { hasText: '비비비당' }).first().click();
+    await page.getByRole('button', { name: /출발지 변경, 현재 비비비당/ }).waitFor();
+    await cards.nth(1).waitFor();
+    await page.goBack();
+    await home.waitFor();
+
+    await page.locator('.areaJumps').getByRole('button', { name: '홍대' }).click();
+    await dialog.locator('input').fill('아지트');
+    await dialog.locator('.hitList a', { hasText: '와우산로19길 18' }).first().waitFor();
+    await dialog.locator('.hitList a', { hasText: '잔다리로 99' }).first().waitFor();
+    assert.equal(page.url(), base.href);
+    await closeDialog();
+
+    // Fake location in this browser context only. No real GPS or OS permission prompt.
+    await page.evaluate(() => {
+      window.locationRequests = 0;
+      Object.defineProperty(navigator, 'geolocation', {
+        value: {
+          getCurrentPosition(success, failure) {
+            window.locationRequests++;
+            if (window.locationRequests === 1) failure({ code: 1 });
+            else success({ coords: { latitude: 37.5417, longitude: 127.0564 } });
+          },
+        },
+      });
+    });
+    await page.getByRole('button', { name: '내 주변 카페 찾기' }).click();
+    await dialog.getByRole('alert').waitFor();
+    await dialog.getByRole('button', { name: '이름이나 지역으로 찾기' }).click();
+    await dialog.getByRole('button', { name: '이전 화면' }).click();
+    await dialog.getByRole('alert').waitFor();
+    assert.equal(await page.evaluate(() => window.locationRequests), 1);
+    await dialog.getByRole('button', { name: '다시 시도' }).click();
+    const nearest = dialog.locator('.hitList a');
+    await nearest.nth(9).waitFor();
+    assert.match(await nearest.first().innerText(), /대림창고/);
+    await closeDialog();
+    await page.getByRole('link', { name: '성수동 예시로 체험하기' }).click();
     await page.getByRole('heading', { level: 1, name: /자리가 없다면/ }).waitFor();
     await cards.nth(1).waitFor();
     assert.equal(await cards.count(), 2);
@@ -257,8 +301,12 @@ async function run(viewport, mobile) {
     await assertNoOverflow(page, '약속 장소');
     assert.doesNotMatch(await page.locator('.mapCredit').innerText(), /직선거리/);
     await checkStatus(page, base);
-    await page.locator('.findBar').click();
+    await page.locator('.areaJumps').getByRole('button', { name: '전국' }).click();
     await dialog.getByRole('button', { name: '부산 해운대구', exact: true }).click();
+    await dialog
+      .getByRole('link', { name: /비비비당/ })
+      .first()
+      .click();
     await page.waitForURL(new URL('area/26350/', base).href);
     await cards.nth(1).waitFor();
     await assertNoOverflow(page, '해운대');
@@ -282,6 +330,7 @@ async function run(viewport, mobile) {
     await page.locator('.findBar').click();
     await page.locator('.searchField input').fill('강릉');
     await page.locator('.zones button', { hasText: '강릉시' }).click();
+    await dialog.locator('.hitList a').first().click();
     await page.waitForURL(new URL('area/51150/', base).href);
     await page.reload();
     await page.locator('.regionSelect', { hasText: '강릉' }).waitFor();

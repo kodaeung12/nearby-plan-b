@@ -50,9 +50,7 @@ function layout(
     points.some(([a, b], j) => i < j && Math.hypot(x - a, y - b) < 51),
   );
   const hit = compact ? 15 : 21;
-  const pinBounds = points.map(
-    ([x, y]): Bounds => [x - hit, y - (compact ? 32 : 46), x + hit, y + 1],
-  );
+  const pinBounds = points.map(([x, y]): Bounds => [x - hit, y - (compact ? 32 : 46), x + hit, y + 1]);
   const visible = pinBounds.map((bounds) => !controls.some((control) => overlaps(bounds, control)));
   const reserved = [...controls, ...pinBounds.filter((_, i) => visible[i])];
   function reserve(x: number, y: number, r: number, t: number) {
@@ -555,7 +553,9 @@ export function StreetMap({
                     {spot.short}
                   </span>
                 )}
-                <span className="marker">{number || <Coffee strokeWidth={2.6} size={18} />}</span>
+                <span className="marker">
+                  {number ? number === 1 ? 'B' : 'C' : <Coffee strokeWidth={2.6} size={18} />}
+                </span>
               </button>
             );
           })}

@@ -22,7 +22,9 @@ import {
   Send,
   Share2,
 } from 'lucide-react';
-import { Finder } from './Finder';
+import { Finder, NearbyFinder, type NearbyState } from './Finder';
+import { findNearby } from './nearMe';
+import { Home } from './Home';
 import { StreetMap } from './StreetMap';
 import { Dialog, ext, Guide, Method, SaveButton, Saved, Share, VenueInfo } from './Details';
 import {
@@ -35,6 +37,7 @@ import {
   validCode,
   tokenCode,
   isLocal,
+  origins,
   originPath,
   meetPath,
   fromUrl,
@@ -58,11 +61,22 @@ import {
 } from './places';
 
 type Popup =
-  'find' | 'local' | 'guide' | 'saved' | 'method' | 'map' | 'route' | { info: Key } | { share: Pick };
-type Props = { start: Origin; meet?: Pick; base: string };
+  | 'find'
+  | 'local'
+  | 'nearby'
+  | { region: string }
+  | 'guide'
+  | 'saved'
+  | 'method'
+  | 'map'
+  | 'route'
+  | { info: Key }
+  | { share: Pick };
+type Props = { home?: boolean; start: Origin; meet?: Pick; base: string };
 const storageKey = 'nearby-plan-b:bookmarks';
 const headline: Record<string, string> = {
   find: '지역과 카페 검색',
+  nearby: '내 주변 카페 찾기',
   local: '출발 카페 변경',
   guide: '이용 방법',
   saved: '저장한 카페',
@@ -91,10 +105,12 @@ function OriginChooser({ start, choose }: { start: Origin; choose: () => void })
   );
 }
 
-export function App({ start: initial, meet, base }: Props) {
+export function App({ home: initialHome = false, start: initial, meet, base }: Props) {
+  const [home, setHome] = useState(initialHome);
   const [plan, setPlan] = useState(() => planFor(initial));
   const start = plan.start;
   const source = place(start);
+  const [around, setAround] = useState<NearbyState>({});
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState<{ id: string; seq: number }>();
   const [loadError, setLoadError] = useState('');
@@ -139,7 +155,7 @@ export function App({ start: initial, meet, base }: Props) {
     setLoading(true);
     setLoadError('');
     try {
-      if (!isLocal(id)) await loadArea(base, areaCode(id));
+      if (!origins.some((key) => key === id)) await loadArea(base, areaCode(id));
       if (version !== changeId.current) return;
       const next = planFor(id);
       const url = base + originPath(id);
@@ -148,6 +164,7 @@ export function App({ start: initial, meet, base }: Props) {
         return;
       }
       if (location.pathname + location.search !== url) history.pushState(null, '', url);
+      setHome(false);
       setPlan(next);
       setHover(null);
       setFocus(undefined);
@@ -167,11 +184,25 @@ export function App({ start: initial, meet, base }: Props) {
     setToast('');
     setStack((s) => [...s, dialog]);
   };
+  const browse = (region: string) => open(region ? { region } : 'find');
+  const locate = () => {
+    const version = ++changeId.current;
+    if (modal !== 'nearby') open('nearby');
+    setAround({});
+    findNearby(base)
+      .then((items) => {
+        if (version === changeId.current) setAround({ items });
+      })
+      .catch((err) => {
+        if (version === changeId.current) setAround({ error: err.message });
+      });
+  };
   const close = () => {
     changeId.current++;
     setLoading(false);
     setLoadError('');
     setStack([]);
+    setAround({});
     setManual('');
     setToast('');
   };
@@ -197,6 +228,7 @@ export function App({ start: initial, meet, base }: Props) {
       try {
         if (kind === 'area' && validCode(code)) await loadArea(base, code);
         if (!alive || version !== changeId.current) return;
+        setHome(!kind || kind === 'index.html');
         const origin = fromUrl(base);
         setPlan(readPlan(origin, location.search));
         setFocus(undefined);
@@ -236,11 +268,14 @@ export function App({ start: initial, meet, base }: Props) {
   }, [base, meet]);
   useEffect(() => {
     if (!entryTitle.current) entryTitle.current = document.title;
-    if (meeting) document.title = meeting.name + '에서 만나요 | 여기 옆, 플랜B';
+    if (home) document.title = '여기 옆, 플랜B | 가려던 카페가 만석이라면?';
+    else if (meeting) document.title = meeting.name + '에서 만나요 | 여기 옆, 플랜B';
     else
       document.title =
-        start === initial ? entryTitle.current : source.name + ' 근처 카페 | 여기 옆, 플랜B';
-  }, [start, meeting, initial, source.name]);
+        !initialHome && start === initial
+          ? entryTitle.current
+          : source.name + ' 근처 카페 | 여기 옆, 플랜B';
+  }, [home, initialHome, start, meeting, initial, source.name]);
   function toggle(id: Pick) {
     const saved = bookmarks.includes(id);
     const values = saved ? bookmarks.filter((v) => v !== id) : [id, ...bookmarks];
@@ -327,15 +362,31 @@ export function App({ start: initial, meet, base }: Props) {
           />
         </div>
       );
-    if (panel === 'find' || panel === 'local')
+    if (panel === 'nearby')
+      return (
+        <>
+          <NearbyFinder
+            {...around}
+            retry={locate}
+            base={base}
+            loading={loading}
+            choose={choose}
+            browse={browse}
+          />
+          {loadError && <p role="alert">{loadError}</p>}
+        </>
+      );
+    if (panel === 'find' || panel === 'local' || (typeof panel === 'object' && 'region' in panel))
       return (
         <>
           <Finder
-            start={start}
+            key={typeof panel === 'string' ? panel : panel.region}
+            start={home ? undefined : start}
             base={base}
+            browse={browse}
+            region={panel === 'local' ? areaCode(start) : typeof panel === 'object' ? panel.region : ''}
             choose={choose}
             loading={loading}
-            local={panel === 'local'}
           />
           {loadError && <p role="alert">{loadError}</p>}
         </>
@@ -380,10 +431,12 @@ export function App({ start: initial, meet, base }: Props) {
             <img src={base + 'mark.svg'} width="40" height="40" alt="" />
             여기 옆, 플랜<span>B</span>
           </a>
-          <button className="findBar" aria-label="지역과 카페 검색" onClick={() => open('find')}>
-            <Search />
-            <span>지역이나 카페 이름으로 검색</span>
-          </button>
+          {!home && (
+            <button className="findBar" aria-label="지역과 카페 검색" onClick={() => open('find')}>
+              <Search />
+              <span>지역이나 카페 이름으로 검색</span>
+            </button>
+          )}
           <nav aria-label="메뉴">
             <button className="guideLink" onClick={() => open('guide')} aria-label="이용 방법">
               <CircleHelp />
@@ -397,7 +450,16 @@ export function App({ start: initial, meet, base }: Props) {
         </div>
       </header>
       <main className="frame">
-        {meet && meeting ? (
+        {home ? (
+          <Home
+            base={base}
+            choose={choose}
+            browse={browse}
+            locate={locate}
+            loading={loading}
+            error={loadError}
+          />
+        ) : meet && meeting ? (
           <section className="meet">
             <div className="meetIntro">
               <span className="eyebrow">
@@ -428,7 +490,7 @@ export function App({ start: initial, meet, base }: Props) {
             </div>
             <div className="mapShell">{renderMap(false)}</div>
             <a className="return" href={isLocal(meet) ? base : base + originPath(meet)}>
-              {meeting.areaLabel}의 다른 카페도 둘러보기
+              {isLocal(meet) ? '다른 카페로 시작하기' : meeting.areaLabel + '의 다른 카페도 둘러보기'}
               <ArrowRight />
             </a>
           </section>
@@ -469,8 +531,10 @@ export function App({ start: initial, meet, base }: Props) {
                       <>
                         AI 6곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
                       </>
+                    ) : left.some((id) => place(id).active) ? (
+                      'AI 언급 기록이 있는 곳을 우선했어요. 카페를 누르면 지도가 이동해요.'
                     ) : (
-                      '가까운 카페를 골라 보세요. 누르면 지도가 바로 이동해요.'
+                      '두 곳 모두 AI 언급 기록이 없어 거리 기준으로 골랐어요.'
                     )}
                   </p>
                 ) : (
@@ -504,7 +568,7 @@ export function App({ start: initial, meet, base }: Props) {
               <section className="choices" aria-label="대안 카페">
                 <div className="rowHead">
                   <h2>
-                    {!step ? '근처 플랜B' : step === 1 ? '다음 플랜B' : '주변 카페'}
+                    {!step ? '근처 플랜 B · C' : step === 1 ? '다음 플랜 C' : '주변 카페'}
                     {step < 2 && <span>{left.length}곳</span>}
                   </h2>
                   {step > 0 ? (
@@ -552,7 +616,9 @@ export function App({ start: initial, meet, base }: Props) {
                           aria-label={v.name + ' 지도에서 보기'}
                           onClick={() => jump(id)}
                         >
-                          <span className="number">{n}</span>
+                          <span className="number" aria-label={'플랜 ' + (n === 1 ? 'B' : 'C')}>
+                            {n === 1 ? 'B' : 'C'}
+                          </span>
                         </button>
                         <div className="cardInfo">
                           <div className="cardTitle">
@@ -704,7 +770,7 @@ export function App({ start: initial, meet, base }: Props) {
                         >
                           {i > 0 && <ChevronRight />}
                           <span className={'dot dot' + (i ? i + step : 0)}>
-                            {i ? i + step : <Coffee />}
+                            {i ? i + step === 1 ? 'B' : 'C' : <Coffee />}
                           </span>
                           {v.short}
                         </button>
@@ -734,7 +800,14 @@ export function App({ start: initial, meet, base }: Props) {
       </main>
       <footer className="frame">
         <span>
-          <a href={questionLink(meeting || spots.find((v) => v.active) || source)} {...ext}>
+          <a
+            href={
+              home
+                ? 'https://www.genrank.com/ko-kr/'
+                : questionLink(meeting || spots.find((v) => v.active) || source)
+            }
+            {...ext}
+          >
             GenRank
             <ExternalLink />
           </a>{' '}
@@ -756,9 +829,11 @@ export function App({ start: initial, meet, base }: Props) {
               ? '직접 복사'
               : typeof modal === 'string'
                 ? headline[modal]
-                : 'info' in modal
-                  ? place(modal.info).name
-                  : '여기서 만나자'
+                : 'region' in modal
+                  ? '가려던 카페 선택'
+                  : 'info' in modal
+                    ? place(modal.info).name
+                    : '여기서 만나자'
           }
           close={close}
           back={stack.length > 1 ? back : undefined}

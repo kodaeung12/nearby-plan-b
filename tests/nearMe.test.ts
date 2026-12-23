@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test, { type TestContext } from 'node:test';
+import { findNearby } from '../src/nearMe';
+import { areaVenues, distance, isOrigin, origins, picks, place } from '../src/places';
+
+function mockGeolocation(t: TestContext, callback: Geolocation['getCurrentPosition']) {
+  const geolocation = { getCurrentPosition: callback };
+  const request = t.mock.method(geolocation, 'getCurrentPosition');
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { navigator: { geolocation } },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  return request;
+}
+
+function mockCoordinates(t: TestContext, latitude: number, longitude: number) {
+  return mockGeolocation(t, (success) => {
+    success({ coords: { latitude, longitude } } as GeolocationPosition);
+  });
+}
+
+function mockAreaFiles(t: TestContext) {
+  const codes: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const match = /^\/plan\/korea\/(\d{5})\.json$/.exec(url);
+    assert(match, '기존 정적 지역 파일만 요청해야 합니다.');
+    const code = match[1];
+    codes.push(code);
+    const json = await readFile(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8');
+    return new Response(json);
+  });
+  return codes;
+}
+
+test('서버에서 위치와 데이터 파일을 요청하지 않는다', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', () =>
+    assert.fail('서버에서 지역 파일을 요청했습니다.'),
+  );
+  await assert.rejects(findNearby('/plan/'), /이 브라우저에서 위치를 확인할 수 없어요/);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('위치 권한 거절 또는 시간 초과시 데이터 파일을 요청하지 않는다', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('지역 파일을 먼저 요청했습니다.'));
+  let code = 1;
+  mockGeolocation(t, (_success, failure) => failure?.({ code } as GeolocationPositionError));
+  await assert.rejects(findNearby('/plan/'), /위치 권한을 허용해 주세요/);
+  code = 3;
+  await assert.rejects(findNearby('/plan/'), /위치 확인 시간이 지났어요/);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('성수 출발지 여덟 곳과 인접 지역 정적 파일을 사용해 가장 가까운 10곳을 반환한다', async (t) => {
+  const codes = mockAreaFiles(t);
+  const home = place('daelim');
+  let here = home;
+  const request = mockGeolocation(t, (success) => {
+    success({ coords: { latitude: here.lat, longitude: here.lon } } as GeolocationPosition);
+  });
+  assert.equal(request.mock.callCount(), 0);
+  const hits = await findNearby('/plan/');
+  assert.equal(request.mock.callCount(), 1);
+  assert.equal(hits.length, 10);
+  assert.deepEqual(hits[0], { id: home.id, name: home.name, label: home.fullAddr, distance: '10m' });
+  assert(codes.includes('11200') && codes.includes('11215'));
+  assert(codes.length < 15);
+  assert(hits.every(({ id }) => isOrigin(id)));
+  const metres = hits.map(({ id }) => distance(home.id, id));
+  assert.deepEqual(
+    metres,
+    [...metres].sort((a, b) => a - b),
+  );
+  assert(metres.every((d) => d <= 3000));
+  assert.deepEqual(areaVenues('50110'), []);
+
+  for (const id of [...origins, ...picks].filter((id) => id !== home.id)) {
+    here = place(id);
+    assert.equal((await findNearby('/plan/'))[0]?.id, id);
+  }
+});
+
+test('해외와 인근 등록 카페가 없는 섬에서는 지역 파일을 요청하지 않는다', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('지역 파일을 요청했습니다.'));
+  let latitude = 35.6762;
+  let longitude = 139.6503;
+  mockGeolocation(t, (success) => success({ coords: { latitude, longitude } } as GeolocationPosition));
+  assert.deepEqual(await findNearby('/plan/'), []);
+  latitude = 37.2411;
+  longitude = 131.8656;
+  assert.deepEqual(await findNearby('/plan/'), []);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('행정 구역 경계에서는 양쪽의 카페를 함께 반환한다', async (t) => {
+  mockCoordinates(t, 37.525, 127.061);
+  mockAreaFiles(t);
+  const hits = await findNearby('/plan/');
+  assert(hits.some(({ id }) => id.startsWith('11215-')));
+  assert(hits.some(({ id }) => id.startsWith('11680-')));
+});
+
+test('제주 지역 파일을 불러오고 실패 후 다시 시도할 수 있다', async (t) => {
+  mockCoordinates(t, 33.4996, 126.5312);
+  const fetch = t.mock.method(globalThis, 'fetch', () =>
+    Promise.resolve(new Response(null, { status: 503 })),
+  );
+  await assert.rejects(findNearby('/plan/'), /주변 카페를 불러오지 못했어요/);
+  fetch.mock.restore();
+
+  const codes = mockAreaFiles(t);
+  const hits = await findNearby('/plan/');
+  assert(codes.includes('50110'));
+  assert(codes.every((code) => code.startsWith('50')));
+  assert(hits.length && hits.every(({ id }) => id.startsWith('50110-')));
+});
+
+test('지역 바운딩박스 안에서도 3km 이내 카페가 없으면 빈 결과를 반환한다', async (t) => {
+  mockCoordinates(t, 33.36, 126.53);
+  mockAreaFiles(t);
+  assert.deepEqual(await findNearby('/plan/'), []);
+});

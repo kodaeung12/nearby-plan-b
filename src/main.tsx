@@ -16,9 +16,15 @@ async function boot() {
   if (kind === 'meet' && !isPick(meet)) throw Error('약속한 카페를 찾을 수 없어요.');
   const start = root.dataset.start || fromUrl(base);
   const app = (
-    <App start={isOrigin(start) ? start : 'daelim'} meet={isPick(meet) ? meet : undefined} base={base} />
+    <App
+      home={!kind || kind === 'index.html'}
+      start={isOrigin(start) ? start : 'daelim'}
+      meet={isPick(meet) ? meet : undefined}
+      base={base}
+    />
   );
-  if (root.dataset.start && root.hasChildNodes()) hydrateRoot(root, app);
+  if ((root.hasAttribute('data-home') || root.dataset.start) && root.hasChildNodes())
+    hydrateRoot(root, app);
   else createRoot(root).render(app);
 }
 boot().catch(() =>

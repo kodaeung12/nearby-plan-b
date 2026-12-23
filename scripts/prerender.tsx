@@ -34,10 +34,9 @@ const metaPlaceholder = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 const pages: Page[] = [
   {
     path: '',
-    start: 'daelim',
-    title: brand + ' | 전국 카페가 만석일 때 갈 곳',
+    title: brand + ' | 가려던 카페가 만석이라면?',
     description:
-      '약속한 카페가 만석이라면? 전국에서 지역을 골라 근처 카페와 직선거리를 지도로 확인하고 새 약속 장소를 공유하세요.',
+      '전국에서 가려던 카페를 고르세요. GenRank의 4주간 AI 추천 기록과 직선거리를 비교해 근처 카페 두 곳을 찾고 새 약속 장소를 공유할 수 있어요.',
   },
   ...origins.map((start) => {
     const venue = place(start);
@@ -140,7 +139,9 @@ function metadata(page: Page) {
   const tags = [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
-    page.start ? `<link rel="canonical" href="${url}" />` : '<meta name="robots" content="noindex" />',
+    page.start || !page.path
+      ? `<link rel="canonical" href="${url}" />`
+      : '<meta name="robots" content="noindex" />',
     '<meta property="og:type" content="website" />',
     '<meta property="og:locale" content="ko_KR" />',
     `<meta property="og:site_name" content="${brand}" />`,
@@ -171,7 +172,10 @@ for (const page of pages) {
     registerArea(page.areaCode, JSON.parse(data));
   }
   let root = rootPlaceholder;
-  if (page.start) {
+  if (!page.path) {
+    const markup = renderToString(<App home start="daelim" base={base} />);
+    root = `<div id="root" data-home>${markup}</div>`;
+  } else if (page.start) {
     const markup = renderToString(<App start={page.start} meet={page.meet} base={base} />);
     const meetAttribute = page.meet ? ` data-meet="${escapeMarkup(page.meet)}"` : '';
     root = `<div id="root" data-start="${escapeMarkup(page.start)}"${meetAttribute}>${markup}</div>`;
@@ -185,7 +189,7 @@ for (const page of pages) {
 }
 
 const sitemapEntries = pages
-  .filter(({ start }) => start !== undefined)
+  .filter(({ path, start }) => !path || start !== undefined)
   .map(({ path }) => `  <url><loc>${escapeMarkup(new URL(path, site).href)}</loc></url>`);
 await writeFile(
   join(output, 'sitemap.xml'),
