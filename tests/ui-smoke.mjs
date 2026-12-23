@@ -516,9 +516,16 @@ async function run(viewport, mobile) {
     await checkStatus(page, nextMeeting);
     await page.getByRole('heading', { level: 1, name: expected, exact: true }).waitFor();
     await assertNoOverflow(page, '전국 약속 페이지');
+    // A slow district fetch used to drop the first click on the prerendered search button.
+    const slowDistrict = '**/korea/11680.json';
+    await page.route(slowDistrict, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1400));
+      await route.continue();
+    });
     await checkStatus(page, new URL('area/11680/', base));
     await page.locator('.findBar').click();
     await page.locator('.searchField input').fill('강릉');
+    await page.unroute(slowDistrict);
     await page.locator('.zones button', { hasText: '강릉시' }).click();
     await dialog.locator('.hitList a').first().click();
     await page.waitForURL(new URL('area/51150/', base).href);

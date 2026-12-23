@@ -167,9 +167,14 @@ if (!template.includes(rootPlaceholder) || !metaPlaceholder.test(template)) {
 }
 
 for (const page of pages) {
+  let areaData = '';
   if (page.areaCode) {
     const data = await readFile(join('public', 'korea', `${page.areaCode}.json`), 'utf8');
-    registerArea(page.areaCode, JSON.parse(data));
+    const rows = JSON.parse(data);
+    registerArea(page.areaCode, rows);
+    // Hydrate a direct district visit without waiting for a second network request.
+    const json = JSON.stringify(rows).replaceAll('<', '\\u003c');
+    areaData = `<script type="application/json" id="area-data" data-code="${page.areaCode}">${json}</script>`;
   }
   let root = rootPlaceholder;
   if (!page.path) {
@@ -182,7 +187,7 @@ for (const page of pages) {
   }
   const html = template
     .replace(metaPlaceholder, () => metadata(page))
-    .replace(rootPlaceholder, () => root);
+    .replace(rootPlaceholder, () => root + areaData);
   const directory = join(output, page.path);
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'index.html'), html);
