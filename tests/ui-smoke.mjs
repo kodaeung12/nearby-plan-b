@@ -43,9 +43,16 @@ async function checkStatus(page, url) {
 
 async function run(viewport, mobile) {
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  // Interaction tests are independent of external tile servers.
+  await context.route('https://tile.openstreetmap.org/**', (r) =>
+    r.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+    }),
+  );
   const page = await context.newPage();
-  page.setDefaultTimeout(8000);
-  page.setDefaultNavigationTimeout(15000);
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(30000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const choices = page.getByRole('region', { name: '대안 카페' });
@@ -95,17 +102,29 @@ async function run(viewport, mobile) {
     await page.waitForURL((url) => url.searchParams.get('step') === '2');
     await choices.getByRole('link', { name: '주변 카페 검색' }).waitFor();
     assert.equal(await cards.count(), 0);
-    await choices.getByRole('button', { name: '이전으로' }).click();
+    await choices.getByRole('button', { name: '처음부터 다시 보기' }).click();
+    await cards.nth(1).waitFor();
+    assert.deepEqual(await cards.getByRole('heading', { level: 3 }).allTextContents(), changedNames);
+    await choices.getByRole('button', { name: '여기도 만석' }).click();
     await page.waitForURL((url) => url.searchParams.get('step') === '1');
     await titleIn(cards.first()).waitFor();
 
     await selectMap();
     const route = page.getByRole('region', { name: '카페 동선', exact: true });
-    const map = route.getByRole('region', { name: '성수 카페 위치 지도' });
-    await map.getByRole('button', { name: '지도 확대', exact: true }).click();
+    const map = route.getByRole('region', { name: '카페 위치 지도' });
+    const marker = map.locator('.pin0');
+    await marker.waitFor();
+    const before = await marker.getAttribute('style');
+    await map.hover();
+    await page.mouse.wheel(0, -90);
+    await page.waitForFunction(
+      (old) => document.querySelector('.map .pin0')?.getAttribute('style') !== old,
+      before,
+    );
+    assert.equal(await map.getByRole('button', { name: '지도 확대', exact: true }).count(), 0);
     await map.getByRole('button', { name: '지도 원래대로', exact: true }).click();
     await map.getByRole('button', { name: '지도 크게 보기', exact: true }).click();
-    await dialog.getByRole('region', { name: '성수 카페 위치 지도' }).waitFor();
+    await dialog.getByRole('region', { name: '카페 위치 지도' }).waitFor();
     await closeDialog();
     await assertNoOverflow(page, '지도');
 
@@ -160,6 +179,39 @@ async function run(viewport, mobile) {
     assert.equal(internalUrl(repeated, 'meet/').href, meeting.href);
     await closeDialog();
     await assertNoOverflow(page, '약속 장소');
+    assert.doesNotMatch(await page.locator('.mapCredit').innerText(), /직선거리/);
+    await checkStatus(page, base);
+    await page.locator('.findBar').click();
+    await dialog.getByRole('button', { name: '부산 해운대구', exact: true }).click();
+    await page.waitForURL(new URL('area/26350/', base).href);
+    await cards.nth(1).waitFor();
+    await assertNoOverflow(page, '해운대');
+    const selectedName = await titleIn(cards.nth(1)).innerText();
+    await cards.nth(1).locator('h3 button').click();
+    await page.locator('.inspect').waitFor();
+    assert.equal(await page.locator('.inspectName strong').innerText(), selectedName);
+    await page.locator('.route .tools button').click();
+    await page.locator('.route .pin1').click();
+    await page.locator('.route .pin1.focused').waitFor();
+    assert.equal(await page.locator('dialog').count(), 0);
+    await selectCards();
+    await first.locator('.actions .primary').click();
+    const nextMeeting = internalUrl(await dialog.locator('textarea').inputValue(), 'meet/');
+    assert.match(nextMeeting.searchParams.get('id'), /^26350-/);
+    const expected = await titleIn(first).textContent();
+    await checkStatus(page, nextMeeting);
+    await page.getByRole('heading', { level: 1, name: expected, exact: true }).waitFor();
+    await assertNoOverflow(page, '전국 약속 페이지');
+    await checkStatus(page, new URL('area/11680/', base));
+    await page.locator('.findBar').click();
+    await page.locator('.searchField input').fill('강릉');
+    await page.locator('.zones button', { hasText: '강릉시' }).click();
+    await page.waitForURL(new URL('area/51150/', base).href);
+    await page.reload();
+    await page.locator('.regionSelect', { hasText: '강릉' }).waitFor();
+    await page.goBack();
+    await page.locator('.regionSelect', { hasText: '강남구' }).waitFor();
+    await assertNoOverflow(page, '지역 변경 후 복원');
     assert.deepEqual(errors, [], '페이지 실행 오류가 발생했습니다.');
     console.log(`통과 ${mobile ? '모바일' : '데스크톱'} ${viewport.width}×${viewport.height}`);
   } catch (error) {

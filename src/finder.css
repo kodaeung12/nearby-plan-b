@@ -1,0 +1,432 @@
+.topbar .findBar {
+  border-radius: 24px;
+  color: #65736e;
+  border: 1px solid #d8ded6;
+  background: #fffefa;
+  padding: 0 18px;
+  min-width: clamp(240px, 28vw, 370px);
+  font-weight: 500;
+  gap: 10px;
+  margin-right: auto;
+  margin-left: clamp(25px, 4vw, 67px);
+}
+.topbar .findBar:hover,
+.searchField:focus-within {
+  box-shadow: 0 0 0 3px #23664e0c;
+  border-color: #5c937c;
+}
+.topbar .findBar svg {
+  color: var(--green);
+}
+.hero .regionSelect {
+  display: inline-flex;
+  border-radius: 20px;
+  background: #eaf1e9;
+  padding: 7px 12px;
+  font-size: 15px;
+  gap: 6px;
+}
+.hero .regionSelect svg {
+  width: 16px;
+  height: 16px;
+}
+.hero .regionSelect:hover {
+  background: #dfece0;
+}
+.intro h1 .origin {
+  max-width: 100%;
+  vertical-align: bottom;
+}
+.origin .change {
+  max-width: 100%;
+}
+.origin .change span {
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet:has(.finder) {
+  padding-bottom: 16px;
+}
+dialog:has(.finder) {
+  width: min(590px, 94vw);
+}
+.finder {
+  padding-bottom: 4px;
+}
+.finder h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 17px;
+  margin: 23px 0 11px;
+  gap: 8px;
+}
+.finder h3 small {
+  color: var(--secondary);
+  font-weight: 520;
+  font-size: 13px;
+}
+.searchField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #ced7ce;
+  border-radius: 13px;
+  min-height: 50px;
+  padding: 0 15px;
+  color: var(--green);
+  background: white;
+}
+.searchField input {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 12px 0;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  width: 100%;
+  min-width: 0;
+  outline: none;
+}
+.cities {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+  margin-top: 15px;
+}
+.cities button {
+  font-size: 15px;
+  min-height: 36px;
+  font-weight: 620;
+  color: #505f57;
+  border-radius: 8px;
+  background: #f6f7f4;
+}
+.cities button[aria-pressed='true'] {
+  color: white;
+  background: var(--green);
+}
+.zones {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-bottom: 4px;
+}
+.zones button,
+.hitList a {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 8px 13px;
+  color: #27433a;
+  font-weight: 640;
+  font-size: 15px;
+}
+.zones button > svg:first-child,
+.hitList a > svg:first-child {
+  color: #41826b;
+}
+.zones button > svg:last-child,
+.hitList a > svg:last-child {
+  margin-left: auto;
+  color: #88958d;
+}
+.zones button:hover,
+.hitList a:hover,
+.cities button:not([aria-pressed='true']):hover,
+.hitList [aria-current] {
+  background: #ecf4ef;
+}
+.hitList a {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  min-height: 62px;
+  border-radius: 0;
+  gap: 13px;
+}
+.hitList small {
+  font-size: 13px;
+  display: block;
+  margin-top: 4px;
+  color: var(--secondary);
+  font-weight: 510;
+}
+.hitList a span,
+.zones button span {
+  overflow-wrap: anywhere;
+}
+.finder .showAll {
+  width: 100%;
+  margin: 13px auto 0;
+}
+.finder [role='status'] {
+  margin: 12px 0;
+  color: var(--green);
+}
+.recover {
+  padding: 10vh 5vw;
+}
+.recover .btn {
+  margin-top: 20px;
+}
+.choices .card {
+  cursor: pointer;
+}
+.choices .card.chosen {
+  box-shadow: 0 0 0 1px var(--accent);
+  border-color: var(--accent);
+}
+.cardTitle h3 {
+  min-width: 0;
+}
+.card .cardTitle h3 button {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.card .meta {
+  flex-wrap: wrap;
+}
+.card .nearBadge {
+  color: #52615d;
+  background: #f0f2ef;
+}
+.inspect {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #f4f8f3;
+  border-block: 1px solid #dce5da;
+}
+.inspectName {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.inspectName strong,
+.inspectMap,
+.inspectShare {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.inspectName strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.inspectName span {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+  color: var(--secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inspectName strong svg {
+  width: 16px;
+  color: var(--green);
+}
+.inspectMap,
+.inspectShare {
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 660;
+  min-height: 38px;
+  flex: none;
+}
+.inspectShare {
+  background: var(--green);
+  border-radius: 9px;
+  color: white;
+  padding: 0 12px;
+}
+.allStops {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 610;
+  color: var(--green);
+}
+.allStops svg {
+  height: 14px;
+  width: 14px;
+}
+.stops button[aria-pressed='true'] {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.mapShell:has(.inspect) .map {
+  min-height: 285px;
+}
+.sheet:has(.inspect) .fullMap {
+  height: 65dvh;
+}
+.wide .inspect {
+  border-radius: 10px;
+  margin-top: 8px;
+}
+@media (min-width: 881px) and (max-width: 1100px) {
+  .inspect {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .inspect .allStops {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .inspect {
+    gap: 5px;
+    padding: 10px;
+  }
+  .inspect .inspectShare {
+    padding: 0 7px;
+  }
+  .inspectMap,
+  .inspectShare {
+    font-size: 12px;
+  }
+  .inspectName strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 880px) {
+  .topbar .findBar {
+    margin: 0 5px 0 auto;
+    min-width: 0;
+    padding: 0 10px;
+    border: none;
+    background: none;
+    color: var(--pine);
+  }
+  .topbar .findBar span {
+    display: none;
+  }
+  .topbar .findBar svg {
+    height: 20px;
+    width: 20px;
+  }
+  .hero .regionSelect {
+    font-size: 13px;
+    gap: 4px;
+    padding: 6px 9px;
+  }
+  .hero .regionSelect svg {
+    width: 14px;
+    height: 14px;
+  }
+  .workspace .mapShell:has(.inspect) .map {
+    min-height: clamp(290px, 44vh, 480px);
+  }
+  .inspect {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 7px 8px;
+  }
+  .inspect .inspectName {
+    grid-column: 1/3;
+    grid-row: 1;
+  }
+  .inspect .allStops {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .inspectMap,
+  .inspectShare {
+    justify-content: center;
+    border-radius: 9px;
+    min-height: 39px;
+  }
+  .inspectShare {
+    grid-column: 2/4;
+  }
+  .inspectMap {
+    background: white;
+    border: 1px solid var(--line);
+  }
+  .inspect:not(:has(.inspectShare)) .inspectMap {
+    grid-column: 1/-1;
+  }
+  .sheet:has(.inspect) .fullMap {
+    height: 55dvh;
+  }
+  footer.frame {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+@media (max-width: 575px) {
+  .topbar .findBar {
+    padding: 0 5px;
+    margin-right: 1px;
+  }
+  .topbar .findBar svg {
+    height: 19px;
+    width: 19px;
+  }
+  .finder h3 small {
+    font-size: 12px;
+  }
+  .finder .zones {
+    gap: 6px;
+  }
+  .zones button {
+    gap: 4px;
+    font-size: 13px;
+    padding: 7px 8px;
+  }
+  .zones button svg {
+    width: 14px;
+  }
+  .cities {
+    gap: 5px;
+  }
+  .cities button {
+    font-size: 13px;
+  }
+  .finder .hitList a {
+    padding-inline: 5px;
+  }
+  .finder .hitList {
+    padding-bottom: 12px;
+  }
+  dialog:has(.finder) .sheet::after {
+    content: '';
+    position: sticky;
+    bottom: -1px;
+    display: block;
+    height: 18px;
+    margin-top: -18px;
+    background: linear-gradient(transparent, white);
+    pointer-events: none;
+  }
+  .hero .intro .origin .change span {
+    max-width: 10.7em;
+  }
+}
+@media (max-width: 355px) {
+  .topbar .brand {
+    font-size: 17px;
+  }
+  .topbar .bookmarks {
+    padding: 0 7px;
+  }
+  .zones button > svg:first-child {
+    display: none;
+  }
+}

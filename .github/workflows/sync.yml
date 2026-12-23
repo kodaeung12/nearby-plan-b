@@ -1,0 +1,45 @@
+name: GenRank review candidates
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 1 * * 3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genrank-review-candidates
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Check collection scripts
+        run: node --test tests/sync.test.mjs tests/regions.test.mjs
+      - name: Collect Seongsu and nationwide candidates
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: |
+          node scripts/sync.mjs
+          week="$(node -p "require('./data/candidates.json').week")"
+          node scripts/regions.mjs "$week"
+      - name: Upload review candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: genrank-review-candidates
+          path: |
+            data/candidates.json
+            tmp/region-results.json
+          if-no-files-found: error
+          retention-days: 14

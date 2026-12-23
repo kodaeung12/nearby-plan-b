@@ -1,14 +1,32 @@
+import catalog from '../data/areas.json';
 import snapshot from '../data/published.json';
 export const dataset = snapshot;
 export const genrank = 'https://www.genrank.com/ko-kr/q/' + dataset.slug;
 export const origins = ['daelim', 'onion', 'brook'] as const;
 export const picks = ['haerye', 'thousand', 'brewing', 'standard', 'farben'] as const;
-export type Origin = (typeof origins)[number];
-export type Pick = (typeof picks)[number];
-export type Key = Origin | Pick;
-export const isOrigin = (s: unknown): s is Origin => origins.some((x) => x === s);
-export const isPick = (s: unknown): s is Pick => picks.some((x) => x === s);
-export const isKey = (s: unknown): s is Key => isOrigin(s) || isPick(s);
+export type Origin = string;
+export type Pick = string;
+export type Key = string;
+export const verifiedDate = '2026.12.23';
+export const storeDate = '2026.09.30';
+export const registerSource = 'https://www.data.go.kr/data/15083033/fileData.do';
+export const areas = catalog.areas;
+export const areaByCode = new Map(areas.map((a) => [a.code, a]));
+export const isLocal = (s: unknown): boolean =>
+  origins.some((x) => x === s) || picks.some((x) => x === s);
+export const areaCode = (id: string) => (isLocal(id) ? '11200' : id.slice(0, 5));
+const registered = new Map<string, Venue>();
+const groups = new Map<string, string[]>();
+const requests = new Map<string, Promise<void>>();
+export const isOrigin = (s: unknown): s is string =>
+  typeof s === 'string' && (origins.some((x) => x === s) || registered.has(s));
+export const isPick = (s: unknown): s is string =>
+  typeof s === 'string' && (picks.some((x) => x === s) || registered.has(s));
+export const isKey = (s: unknown): s is string => isOrigin(s) || isPick(s);
+export const validCode = (s: string) => areaByCode.has(s);
+export const tokenCode = (s: string) =>
+  /^\d{5}-[0-9a-f]{10}$/.test(s) && validCode(areaCode(s)) ? areaCode(s) : '';
+export type Area = (typeof areas)[number];
 type Meta = {
   entity: string;
   name: string;
@@ -33,7 +51,7 @@ const info: Record<Key, Meta> = {
     desc: '붉은 벽돌 창고를 개조한 갤러리 카페',
     feature: '갤러리 카페',
     picture: 3,
-    ref: 'https://korean.visitseoul.net/restaurants/daelimchanggo/KOPf8jiyc',
+    ref: 'https://map.naver.com/p/entry/place/37910590',
     location: '37910590',
   },
   onion: {
@@ -59,7 +77,7 @@ const info: Record<Key, Meta> = {
     desc: '티라미수와 아인슈페너를 맛볼 수 있는 카페',
     feature: '티라미수',
     picture: 0,
-    ref: 'https://www.diningcode.com/profile.php?rid=EP5163KKaXvW',
+    ref: 'https://map.naver.com/p/entry/place/1085945481',
     location: '1085945481',
   },
   haerye: {
@@ -72,7 +90,7 @@ const info: Record<Key, Meta> = {
     desc: '연무장길 안쪽에서 해례 라테 한 잔 어때요?',
     feature: '시그니처 라테',
     picture: 0,
-    ref: 'https://www.tabling.co.kr/place/677cd6ee66de5f069891dd4b',
+    ref: 'https://haeryecoffee.com/location',
     location: '1870682567',
   },
   thousand: {
@@ -98,7 +116,7 @@ const info: Record<Key, Meta> = {
     desc: '커피를 내리는 과정까지 즐길 수 있는 곳이에요.',
     feature: '브루잉 커피',
     picture: 2,
-    ref: 'https://www.diningcode.com/profile.php?rid=6hLq1O7C3j6W',
+    ref: 'https://map.naver.com/p/entry/place/1613470297',
     location: '1613470297',
   },
   standard: {
@@ -124,11 +142,28 @@ const info: Record<Key, Meta> = {
     desc: '파벤치오와 호지차 밀크가 궁금하다면 여기예요.',
     feature: '파벤치오',
     picture: 3,
-    ref: 'https://www.tabling.co.kr/place/677cd76366de5f069892a996',
+    ref: 'https://map.naver.com/p/entry/place/1825800661',
     location: '1825800661',
   },
 };
-export function place(id: Key) {
+export type Venue = Meta & {
+  id: string;
+  item: (typeof dataset.places)[number];
+  active: number;
+  count: number;
+  model: string;
+  qualified: boolean;
+  mapUrl: string;
+  areaLabel: string;
+  fullAddr: string;
+  slug: string;
+  question: string;
+  dong: string;
+};
+export function place(id: Key): Venue {
+  const national = registered.get(id);
+  if (national) return national;
+  if (!isLocal(id)) throw Error('등록되지 않은 장소입니다.');
   const v = info[id];
   const item = dataset.places.find((r) => r.id === v.entity);
   if (!item) throw new Error('등록 장소와 게시본을 대조하세요. ' + id);
@@ -137,12 +172,112 @@ export function place(id: Key) {
   const model = dataset.models[item.counts.indexOf(count)];
   const qualified = active === 1 && count >= 2 && item.extra === 0;
   const mapUrl = 'https://map.naver.com/p/entry/place/' + v.location;
-  return { ...v, id, item, active, count, model, qualified, mapUrl };
+  return {
+    ...v,
+    id,
+    item,
+    active,
+    count,
+    model,
+    qualified,
+    mapUrl,
+    areaLabel: '서울 성수동',
+    fullAddr: '서울 성동구 ' + v.addr,
+    slug: dataset.slug,
+    question: dataset.question,
+    dong: '성수동',
+  };
 }
-export type Venue = ReturnType<typeof place>;
+
+type Evidence = [string, string, string, number[], number, number[][] | null];
+type Row = [string, string, string, number, number, string, string, Evidence?];
+const questions: Record<string, string> = catalog.questions;
+export function registerArea(code: string, rows: Row[]) {
+  if (groups.has(code)) return;
+  const zone = areaByCode.get(code);
+  if (!zone || !Array.isArray(rows) || rows.length !== zone.count)
+    throw Error('지역 정보가 맞지 않아요.');
+  const ids: string[] = [];
+  for (const [token, name, addr, lat, lon, dong, cat, e] of rows) {
+    const id = code + '-' + token;
+    if (!tokenCode(id) || !Number.isFinite(lat) || !Number.isFinite(lon))
+      throw Error('주소를 확인할 수 없어요.');
+    const [slug, entity, sourceName, counts, extra, weekly] = e || ['', '', '', [], 0, null];
+    const active = counts.filter(Boolean).length;
+    const count = active ? Math.max(...counts) : 0;
+    const model = dataset.models[counts.indexOf(count)] || '';
+    const qualified = active === 1 && count >= 2 && !extra;
+    const short = name.length > 8 ? name.slice(0, 7) + '…' : name;
+    const mapUrl = 'https://map.naver.com/p/search/' + encodeURIComponent(name + ' ' + addr);
+    const picture =
+      cat === '빵/도넛' ? 2 : cat === '카페' ? (parseInt(token[0], 16) % 2 === 0 ? 0 : 3) : 1;
+    registered.set(id, {
+      id,
+      name,
+      addr,
+      fullAddr: addr,
+      lat,
+      lon,
+      dong,
+      short,
+      entity,
+      areaLabel: zone.label,
+      item: { id: entity, name: sourceName, counts, extra, weekly: weekly || [] },
+      active,
+      count,
+      model,
+      qualified,
+      mapUrl,
+      picture,
+      location: '',
+      ref: mapUrl,
+      feature: dong || cat,
+      desc: zone.label + ' · ' + cat,
+      slug: slug ? 'places-cafes--' + slug : '',
+      question: questions[slug] || '',
+    });
+    ids.push(id);
+  }
+  groups.set(code, ids);
+}
+export function areaVenues(code: string) {
+  return groups.get(code) || [];
+}
+export function loadArea(base: string, code: string): Promise<void> {
+  if (groups.has(code)) return Promise.resolve();
+  if (!validCode(code)) return Promise.reject(Error('지역을 확인해 주세요.'));
+  const existing = requests.get(code);
+  if (existing) return existing;
+  const request = fetch(base + 'korea/' + code + '.json')
+    .then((r) => {
+      if (!r.ok) throw Error('지역을 불러오지 못했어요.');
+      return r.json();
+    })
+    .then((rows) => registerArea(code, rows))
+    .finally(() => requests.delete(code));
+  requests.set(code, request);
+  return request;
+}
+export const questionLink = (v: Venue) =>
+  v.slug ? 'https://www.genrank.com/ko-kr/q/' + v.slug : 'https://www.genrank.com/ko-kr/';
+export const meetPath = (id: string) => (isLocal(id) ? 'meet/' + id + '/' : 'meet/?id=' + id);
+export const originPath = (id: string) =>
+  isLocal(id)
+    ? 'seongsu/' + id + '/'
+    : 'area/' + areaCode(id) + '/' + (areaByCode.get(areaCode(id))?.start === id ? '' : '?from=' + id);
+export function fromUrl(base: string) {
+  const [kind, part] = location.pathname.slice(base.length).split('/');
+  const params = new URLSearchParams(location.search);
+  const code = kind === 'area' ? part : '';
+  if (code && areaByCode.has(code)) {
+    const from = params.get('from') || '';
+    return tokenCode(from) === code && isOrigin(from) ? from : areaByCode.get(code)!.start;
+  }
+  return kind === 'seongsu' && origins.some((x) => x === part) ? part : 'daelim';
+}
 export function distance(a: Key, b: Key) {
-  const x = info[a],
-    y = info[b],
+  const x = place(a),
+    y = place(b),
     d = Math.PI / 180;
   return (
     12742000 *
@@ -154,17 +289,53 @@ export function distance(a: Key, b: Key) {
     )
   );
 }
-export const metres = (value: number) => Math.round(value / 10) * 10 + 'm';
+export const metres = (value: number) =>
+  value >= 1000 ? (value / 1000).toFixed(1) + 'km' : Math.max(1, Math.round(value / 10)) * 10 + 'm';
 export const span = (a: Key, b: Key) => metres(distance(a, b));
 export const dateLabel = dataset.week.replaceAll('-', '.');
 export const areaMap = (key: Key) =>
-  'https://map.naver.com/p/search/' +
-  encodeURIComponent('서울 성동구 ' + place(key).addr + ' 주변 카페');
+  'https://map.naver.com/p/search/' + encodeURIComponent(place(key).fullAddr + ' 주변 카페');
 export type Plan = { start: Origin; pair: [Pick, Pick]; step: number };
 export function routeTotal(start: Key, pair: Pick[]) {
   return pair.reduce((sum, x, i) => sum + distance(i ? pair[i - 1] : start, x), 0);
 }
+const combinations = new Map<string, [string, string][]>();
+function nearby(start: string) {
+  const prior = combinations.get(start);
+  if (prior) return prior;
+  const v = place(start),
+    pool = areaVenues(areaCode(start));
+  const ordered = pool
+    .filter((id) => id !== start && place(id).fullAddr !== v.fullAddr && place(id).name !== v.name)
+    .map((id) => ({ id, d: distance(start, id), v: place(id) }))
+    .filter((x) => x.d >= 15);
+  // In a rural district retain an alternative even if walking distance is long.
+  // Render the actual straight-line distance and warn before sharing.
+  const nearest = ordered.sort((a, b) => a.d - b.d);
+  const limit = Math.max(1400, nearest[2]?.d || 0);
+  const rank = (x: (typeof ordered)[number]) =>
+    x.d - (x.v.qualified ? 1300 : x.v.active ? 650 : 0) - x.v.count * 20;
+  const shortlist = nearest.filter((x) => x.d <= limit).sort((a, b) => rank(a) - rank(b));
+  const pairs: [string, string][] = [];
+  for (let i = 0; i < Math.min(6, shortlist.length); i++) {
+    for (let j = i + 1; j < Math.min(7, shortlist.length); j++) {
+      let a = shortlist[i],
+        b = shortlist[j];
+      if (a.v.addr === b.v.addr || a.v.name === b.v.name || distance(a.id, b.id) < 15) continue;
+      if (a.d > b.d) [a, b] = [b, a];
+      pairs.push([a.id, b.id]);
+    }
+  }
+  if (!pairs.length && nearest.length > 1) {
+    const first = nearest[0],
+      second = nearest.find((b) => first.v.addr !== b.v.addr && distance(first.id, b.id) > 15);
+    if (second) pairs.push([first.id, second.id]);
+  }
+  combinations.set(start, pairs);
+  return pairs;
+}
 export function options(start: Origin) {
+  if (!isLocal(start)) return nearby(start);
   // Within this radius, a repeat mention matters more than a few metres.
   const venues = picks.filter((id) => place(id).qualified && distance(start, id) <= 680);
   const ranked = venues.sort(
@@ -214,22 +385,16 @@ export function describe(p: Plan) {
   };
 }
 export function sourceUrl(id: Key) {
-  return 'https://daejeon.ferrorium.com/p/cafe/' + info[id].location;
+  return place(id).mapUrl;
 }
 export function shareText(key: Key, url: string) {
   const v = place(key);
   return (
-    v.name +
-    '에서 만날까?\n서울 성동구 ' +
-    v.addr +
-    '\n지도 열기 ' +
-    v.mapUrl +
-    '\n\n여기 옆, 플랜B ' +
-    url
+    v.name + '에서 만날까?\n' + v.fullAddr + '\n지도 열기 ' + v.mapUrl + '\n\n여기 옆, 플랜B ' + url
   );
 }
 export function planUrl(base: string, p: Plan) {
-  const u = new URL('seongsu/' + p.start + '/', base);
+  const u = new URL(originPath(p.start), base);
   u.searchParams.set('pair', p.pair.join());
   if (p.step) u.searchParams.set('step', String(p.step));
   return u.href;

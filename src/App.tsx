@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Search,
   ArrowUpRight,
   Bookmark,
   Check,
@@ -21,6 +22,7 @@ import {
   Send,
   Share2,
 } from 'lucide-react';
+import { Finder } from './Finder';
 import { StreetMap } from './StreetMap';
 import { Dialog, ext, Guide, Method, SaveButton, Saved, Share, VenueInfo } from './Details';
 import {
@@ -28,12 +30,21 @@ import {
   dateLabel,
   describe,
   distance,
-  genrank,
+  loadArea,
+  areaCode,
+  validCode,
+  tokenCode,
+  isLocal,
+  originPath,
+  meetPath,
+  fromUrl,
+  questionLink,
+  registerSource,
+  storeDate,
   isPick,
   metres,
   nextPair,
   options,
-  origins,
   place,
   planFor,
   planUrl,
@@ -46,10 +57,13 @@ import {
   type Key,
 } from './places';
 
-type Popup = 'guide' | 'saved' | 'method' | 'map' | 'route' | { info: Key } | { share: Pick };
+type Popup =
+  'find' | 'local' | 'guide' | 'saved' | 'method' | 'map' | 'route' | { info: Key } | { share: Pick };
 type Props = { start: Origin; meet?: Pick; base: string };
 const storageKey = 'nearby-plan-b:bookmarks';
 const headline: Record<string, string> = {
+  find: '지역과 카페 검색',
+  local: '출발 카페 변경',
   guide: '이용 방법',
   saved: '저장한 카페',
   method: '카페 선정 기준',
@@ -57,67 +71,37 @@ const headline: Record<string, string> = {
   route: '동선 공유하기',
 };
 
-function OriginChooser({ start, base }: { start: Origin; base: string }) {
-  const [open, setOpen] = useState(false);
-  const host = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    function outside(e: PointerEvent) {
-      if (!host.current?.contains(e.target as Node)) setOpen(false);
-    }
-    window.addEventListener('pointerdown', outside);
-    return () => window.removeEventListener('pointerdown', outside);
-  }, [open]);
+function OriginChooser({ start, choose }: { start: Origin; choose: () => void }) {
+  const name = place(start).name;
   return (
-    <span
-      className="origin"
-      ref={host}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          setOpen(false);
-          host.current?.querySelector('button')?.focus();
-        }
-      }}
-      onBlur={(e) => {
-        if (!host.current?.contains(e.relatedTarget)) setOpen(false);
-      }}
-    >
+    <span className="origin">
       <button
         className="change"
-        aria-expanded={open}
-        aria-label={'출발지 변경, 현재 ' + place(start).name}
-        onClick={() => setOpen(!open)}
+        aria-haspopup="dialog"
+        aria-label={'출발지 변경, 현재 ' + name}
+        onClick={choose}
       >
-        {place(start).name}
+        <span>{name}</span>
         <ChevronDown strokeWidth={2.8} />
         <svg className="underline" viewBox="0 0 210 13" preserveAspectRatio="none" aria-hidden>
           <path d="M3 9Q80 -1 206 7Q212 9 203 10Q85 6 8 13Q1 13 3 9Z" fill="currentColor" />
         </svg>
       </button>
-      {open && (
-        <span className="drop">
-          <span>처음 약속한 카페</span>
-          {origins.map((id) => (
-            <a
-              key={id}
-              href={base + 'seongsu/' + id + '/'}
-              aria-current={start === id ? 'page' : undefined}
-            >
-              <span>
-                {place(id).name}
-                <small>{place(id).addr}</small>
-              </span>
-              {start === id && <Check size={18} />}
-            </a>
-          ))}
-        </span>
-      )}
     </span>
   );
 }
 
-export function App({ start, meet, base }: Props) {
-  const [plan, setPlan] = useState(() => planFor(start));
+export function App({ start: initial, meet, base }: Props) {
+  const [plan, setPlan] = useState(() => planFor(initial));
+  const start = plan.start;
+  const source = place(start);
+  const [loading, setLoading] = useState(false);
+  const [focus, setFocus] = useState<{ id: string; seq: number }>();
+  const [loadError, setLoadError] = useState('');
+  const changeId = useRef(0);
+  const focusId = useRef(0);
+  const entryTitle = useRef('');
+  const routeRef = useRef<HTMLElement>(null);
   const [stack, setStack] = useState<Popup[]>([]);
   const [bookmarks, setBookmarks] = useState<Pick[]>([]);
   const [mobileMap, showMap] = useState(false);
@@ -132,12 +116,60 @@ export function App({ start, meet, base }: Props) {
   const step = plan.step;
   const proposed = options(start);
   const other = [...new Set(proposed.flat())].filter((id) => !plan.pair.includes(id));
+  const selected = focus && spots.find((v) => v.id === focus.id);
+  const strict = left.length > 0 && left.every((id) => place(id).qualified);
+  const distant = left.some((id, i) => distance(id, spots[i].id) > 1700);
+  function jump(id: string) {
+    if (meet) {
+      info(meet);
+      return;
+    }
+    setFocus({ id, seq: ++focusId.current });
+    setHover(null);
+    if (window.matchMedia('(max-width:880px)').matches && modal !== 'map') {
+      showMap(true);
+      requestAnimationFrame(() =>
+        routeRef.current?.scrollIntoView({ behavior: 'instant', block: 'nearest' }),
+      );
+    }
+  }
+  async function choose(id: string) {
+    const version = ++changeId.current;
+    setLoading(true);
+    setLoadError('');
+    try {
+      if (!isLocal(id)) await loadArea(base, areaCode(id));
+      if (version !== changeId.current) return;
+      const next = planFor(id);
+      const url = base + originPath(id);
+      if (meet) {
+        location.assign(url);
+        return;
+      }
+      if (location.pathname + location.search !== url) history.pushState(null, '', url);
+      setPlan(next);
+      setHover(null);
+      setFocus(undefined);
+      showMap(false);
+      close();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } catch {
+      if (version === changeId.current)
+        setLoadError('카페 정보를 불러오지 못했어요. 다른 장소를 선택하거나 다시 시도해 주세요.');
+    } finally {
+      if (version === changeId.current) setLoading(false);
+    }
+  }
   const open = (dialog: Popup) => {
+    setLoadError('');
     setManual('');
     setToast('');
     setStack((s) => [...s, dialog]);
   };
   const close = () => {
+    changeId.current++;
+    setLoading(false);
+    setLoadError('');
     setStack([]);
     setManual('');
     setToast('');
@@ -155,24 +187,59 @@ export function App({ start, meet, base }: Props) {
     timer.current = window.setTimeout(() => setToast(''), 2300);
   }
   useEffect(() => {
-    function restore() {
-      setPlan(readPlan(start, location.search));
-      showMap(false);
-      setHover(null);
+    let alive = true;
+    async function restore() {
+      if (meet) return;
+      close();
+      const version = changeId.current;
+      const [kind, code] = location.pathname.slice(base.length).split('/');
+      try {
+        if (kind === 'area' && validCode(code)) await loadArea(base, code);
+        if (!alive || version !== changeId.current) return;
+        const origin = fromUrl(base);
+        setPlan(readPlan(origin, location.search));
+        setFocus(undefined);
+        showMap(false);
+        setHover(null);
+      } catch {
+        if (alive && version === changeId.current) location.reload();
+      }
     }
     restore();
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(storageKey) || '[]');
-      if (Array.isArray(saved)) setBookmarks([...new Set(saved.filter(isPick))]);
+      if (Array.isArray(saved)) {
+        const ids = [
+          ...new Set(
+            saved.filter(
+              (id): id is string => typeof id === 'string' && (isPick(id) || !!tokenCode(id)),
+            ),
+          ),
+        ];
+        setBookmarks(ids);
+        Promise.allSettled(
+          [...new Set(ids.map(tokenCode).filter(Boolean))].map((code) => loadArea(base, code)),
+        ).then(() => {
+          if (alive) setBookmarks((current) => current.slice());
+        });
+      }
     } catch {
       /* Private browsing may not provide storage. */
     }
     window.addEventListener('popstate', restore);
     return () => {
+      alive = false;
       window.removeEventListener('popstate', restore);
       clearTimeout(timer.current);
     };
-  }, [start]);
+  }, [base, meet]);
+  useEffect(() => {
+    if (!entryTitle.current) entryTitle.current = document.title;
+    if (meeting) document.title = meeting.name + '에서 만나요 | 여기 옆, 플랜B';
+    else
+      document.title =
+        start === initial ? entryTitle.current : source.name + ' 근처 카페 | 여기 옆, 플랜B';
+  }, [start, meeting, initial, source.name]);
   function toggle(id: Pick) {
     const saved = bookmarks.includes(id);
     const values = saved ? bookmarks.filter((v) => v !== id) : [id, ...bookmarks];
@@ -186,6 +253,7 @@ export function App({ start, meet, base }: Props) {
   }
   const absolute = () => new URL(base, location.origin).href;
   function update(p: Plan) {
+    setFocus(undefined);
     setPlan(p);
     showMap(false);
     setHover(null);
@@ -207,11 +275,41 @@ export function App({ start, meet, base }: Props) {
         key={spots.map((s) => s.id).join()}
         spots={meeting ? [meeting] : spots}
         step={step}
-        active={hover || current}
-        onSelect={info}
+        active={focus?.id || hover || current}
+        focus={focus}
+        onReset={() => setFocus(undefined)}
+        onSelect={jump}
         full={full}
         onFull={full ? close : () => open('map')}
       />
+    );
+  }
+  function focusBar() {
+    if (!selected || meet) return null;
+    return (
+      <div className="inspect" aria-live="polite">
+        <button className="inspectName" onClick={() => info(selected.id)}>
+          <strong>
+            {selected.name}
+            <ChevronRight />
+          </strong>
+          <span>{selected.fullAddr}</span>
+        </button>
+        <a className="inspectMap" href={selected.mapUrl} {...ext}>
+          네이버 지도
+          <ArrowUpRight />
+        </a>
+        {isPick(selected.id) && (
+          <button className="inspectShare" onClick={() => share(selected.id)}>
+            <Send />
+            여기서 만나자
+          </button>
+        )}
+        <button className="allStops" onClick={() => setFocus(undefined)}>
+          <RotateCcw />
+          전체 동선
+        </button>
+      </div>
     );
   }
   function popupBody(panel: Popup) {
@@ -228,23 +326,43 @@ export function App({ start, meet, base }: Props) {
           />
         </div>
       );
-    if (panel === 'map') return renderMap(true);
-    if (panel === 'saved') return <Saved keys={bookmarks} open={info} toggle={toggle} />;
-    if (panel === 'method') return <Method />;
+    if (panel === 'find' || panel === 'local')
+      return (
+        <>
+          <Finder
+            start={start}
+            base={base}
+            choose={choose}
+            loading={loading}
+            local={panel === 'local'}
+          />
+          {loadError && <p role="alert">{loadError}</p>}
+        </>
+      );
+    if (panel === 'map')
+      return (
+        <>
+          {renderMap(true)}
+          {focusBar()}
+        </>
+      );
+    if (panel === 'saved') return <Saved keys={bookmarks.filter(isPick)} open={info} toggle={toggle} />;
+    if (panel === 'method') return <Method venue={source} />;
     if (panel === 'guide') return <Guide />;
     if (panel === 'route') {
       const url = planUrl(absolute(), plan);
       const title = spots.map((v) => v.short).join(' → ');
       const message =
-        '성수에서 이렇게 가볼까?\n' +
-        spots.map((v) => v.name + ' · ' + v.addr).join('\n') +
+        source.areaLabel +
+        '에서 이렇게 가볼까?\n' +
+        spots.map((v) => v.name + ' · ' + v.fullAddr).join('\n') +
         '\n\n카페 동선 보기 ' +
         url;
       return <Share title={title} content={message} url={url} copy={copy} />;
     }
     if ('info' in panel) return <VenueInfo id={panel.info} share={share} copy={copy} />;
     const id = panel.share;
-    const url = new URL('meet/' + id + '/', absolute()).href;
+    const url = new URL(meetPath(id), absolute()).href;
     return <Share title={place(id).name} content={shareText(id, url)} url={url} copy={copy} />;
   }
   const status = toast && (
@@ -261,6 +379,10 @@ export function App({ start, meet, base }: Props) {
             <img src={base + 'mark.svg'} width="40" height="40" alt="" />
             여기 옆, 플랜<span>B</span>
           </a>
+          <button className="findBar" aria-label="지역과 카페 검색" onClick={() => open('find')}>
+            <Search />
+            <span>지역이나 카페 이름으로 검색</span>
+          </button>
           <nav aria-label="메뉴">
             <button className="guideLink" onClick={() => open('guide')} aria-label="이용 방법">
               <CircleHelp />
@@ -279,15 +401,12 @@ export function App({ start, meet, base }: Props) {
             <div className="meetIntro">
               <span className="eyebrow">
                 <MapPin />
-                성수동 약속 장소
+                {meeting.areaLabel} 약속 장소
               </span>
               <h1>{meeting.name}</h1>
-              <button
-                className="textLink"
-                onClick={() => copy('서울 성동구 ' + meeting.addr, '주소를 복사했어요')}
-              >
+              <button className="textLink" onClick={() => copy(meeting.fullAddr, '주소를 복사했어요')}>
                 <Copy />
-                서울 성동구 {meeting.addr}
+                {meeting.fullAddr}
               </button>
               <p>{meeting.desc}</p>
               <div className="modalActions">
@@ -302,13 +421,13 @@ export function App({ start, meet, base }: Props) {
               </div>
               <button className="detailLink" onClick={() => info(meet)}>
                 <Info />
-                카페 정보와 AI 언급 기록
+                {meeting.active ? '카페 정보와 AI 언급 기록' : '카페 정보와 출처'}
               </button>
               <img className="street" src={base + 'street.webp'} alt="" />
             </div>
             <div className="mapShell">{renderMap(false)}</div>
-            <a className="return" href={base}>
-              성수동의 다른 카페도 둘러보기
+            <a className="return" href={isLocal(meet) ? base : base + originPath(meet)}>
+              {meeting.areaLabel}의 다른 카페도 둘러보기
               <ArrowRight />
             </a>
           </section>
@@ -316,14 +435,20 @@ export function App({ start, meet, base }: Props) {
           <>
             <section className="hero">
               <div className="intro">
-                <span className="eyebrow">
+                <button
+                  className="eyebrow regionSelect"
+                  aria-label={'지역 변경, 현재 ' + source.areaLabel}
+                  onClick={() => open('find')}
+                >
                   <MapPin />
-                  서울 성수동
-                </span>
+                  {source.areaLabel}
+                  <ChevronDown />
+                </button>
                 <h1>
                   {step === 0 ? (
                     <>
-                      <OriginChooser start={start} base={base} />에 <span>자리가 없다면?</span>
+                      <OriginChooser start={start} choose={() => open('local')} />에{' '}
+                      <span>자리가 없다면?</span>
                     </>
                   ) : step === 1 ? (
                     <>
@@ -337,7 +462,15 @@ export function App({ start, meet, base }: Props) {
                 </h1>
                 {step === 0 ? (
                   <p>
-                    AI 6곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
+                    {distant ? (
+                      '거리가 있는 후보도 포함했어요. 이동 전에 실제 경로를 확인하세요.'
+                    ) : strict ? (
+                      <>
+                        AI 6곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
+                      </>
+                    ) : (
+                      '가까운 카페를 골라 보세요. 누르면 지도가 바로 이동해요.'
+                    )}
                   </p>
                 ) : (
                   <p>
@@ -394,7 +527,10 @@ export function App({ start, meet, base }: Props) {
                       from = spots[index];
                     return (
                       <article
-                        className={'card candidate' + n}
+                        className={'card candidate' + n + (selected?.id === id ? ' chosen' : '')}
+                        onClick={(e) => {
+                          if (!(e.target as HTMLElement).closest('a,button')) jump(id);
+                        }}
                         key={id + n}
                         onMouseEnter={() => setHover(id)}
                         onMouseLeave={() => setHover(null)}
@@ -402,16 +538,31 @@ export function App({ start, meet, base }: Props) {
                         onBlur={() => setHover(null)}
                       >
                         <button
-                          className={'photo pic' + v.picture}
-                          aria-label={v.name + ' 상세 정보'}
-                          onClick={() => info(id)}
+                          className={
+                            'photo pic' +
+                            (!isLocal(id) &&
+                            id === plan.pair[1] &&
+                            v.picture === place(plan.pair[0]).picture
+                              ? v.picture === 3
+                                ? 0
+                                : 3
+                              : v.picture)
+                          }
+                          aria-label={v.name + ' 지도에서 보기'}
+                          onClick={() => jump(id)}
                         >
                           <span className="number">{n}</span>
                         </button>
                         <div className="cardInfo">
                           <div className="cardTitle">
                             <h3>
-                              <button onClick={() => info(id)}>{v.name}</button>
+                              <button
+                                aria-pressed={selected?.id === id}
+                                onClick={() => jump(id)}
+                                title={v.name + ' 지도에서 보기'}
+                              >
+                                {v.name}
+                              </button>
                             </h3>
                             <SaveButton id={id} saved={bookmarks.includes(id)} toggle={toggle} />
                           </div>
@@ -421,11 +572,28 @@ export function App({ start, meet, base }: Props) {
                             <i />
                             {v.feature}
                           </div>
-                          <button className="badge" onClick={() => info(id)}>
-                            <span className={v.model.startsWith('네이버') ? 'naver' : 'ai'}>
-                              {v.model.startsWith('네이버') ? 'N' : v.model[0]}
-                            </span>
-                            {v.model} 단독 <b>{v.count}/4주</b>
+                          <button
+                            className={'badge' + (v.active ? '' : ' nearBadge')}
+                            onClick={() => info(id)}
+                          >
+                            {v.qualified ? (
+                              <>
+                                <span className={v.model.startsWith('네이버') ? 'naver' : 'ai'}>
+                                  {v.model.startsWith('네이버') ? 'N' : v.model[0]}
+                                </span>
+                                {v.model} 단독 <b>{v.count}/4주</b>
+                              </>
+                            ) : v.active ? (
+                              <>
+                                <Coffee />
+                                AI {v.active}곳 언급 · 기록 보기
+                              </>
+                            ) : (
+                              <>
+                                <MapPin />
+                                거리 기준 · 매장 정보
+                              </>
+                            )}
                             <Info />
                           </button>
                           <div className="actions">
@@ -496,7 +664,7 @@ export function App({ start, meet, base }: Props) {
                         주변 카페 검색
                         <ArrowUpRight />
                       </a>
-                      <button className="textLink" onClick={() => update(planFor(start))}>
+                      <button className="textLink" onClick={() => update({ ...plan, step: 0 })}>
                         <RotateCcw />
                         처음부터 다시 보기
                       </button>
@@ -504,7 +672,7 @@ export function App({ start, meet, base }: Props) {
                   )}
                 </div>
               </section>
-              <section className="route" aria-label="카페 동선">
+              <section ref={routeRef} className="route" aria-label="카페 동선">
                 <div className="rowHead">
                   <h2>
                     {left.length ? (
@@ -524,10 +692,15 @@ export function App({ start, meet, base }: Props) {
                 </div>
                 <div className="mapShell">
                   {renderMap(false)}
+                  {focusBar()}
                   <div className="legend">
                     <div className="stops">
                       {spots.map((v, i) => (
-                        <button key={v.id} onClick={() => info(v.id)}>
+                        <button
+                          key={v.id}
+                          onClick={() => jump(v.id)}
+                          aria-pressed={selected?.id === v.id}
+                        >
                           {i > 0 && <ChevronRight />}
                           <span className={'dot dot' + (i ? i + step : 0)}>
                             {i ? i + step : <Coffee />}
@@ -560,11 +733,18 @@ export function App({ start, meet, base }: Props) {
       </main>
       <footer className="frame">
         <span>
-          <a href={genrank} {...ext}>
+          <a href={questionLink(meeting || spots.find((v) => v.active) || source)} {...ext}>
             GenRank
             <ExternalLink />
           </a>{' '}
           {dateLabel} 기준 4주간의 AI 답변
+        </span>
+        <span>
+          <a href={registerSource} {...ext}>
+            소상공인시장진흥공단
+            <ExternalLink />
+          </a>
+          {storeDate} 상가 정보
         </span>
         <span>메뉴 이미지는 AI로 만든 예시입니다.</span>
       </footer>

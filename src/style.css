@@ -1,5 +1,6 @@
 @import './map.css';
 @import './dialog.css';
+@import './finder.css';
 
 :root {
   font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -946,6 +947,7 @@ footer svg {
   }
   .brand {
     font-size: 20px;
+    letter-spacing: -0.035em;
   }
   .brand img {
     width: 32px;
@@ -1014,9 +1016,9 @@ footer svg {
     line-height: 1.48;
   }
   .hero .street {
-    width: 102%;
+    width: 94%;
     max-width: none;
-    margin-top: -7px;
+    margin: -10px auto -4px;
   }
   .mobileTabs button {
     height: 36px;

@@ -1,19 +1,29 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const api = 'https://www.genrank.com/api/v2';
 const slug = 'places-cafes--seoul-seongdong';
-const services = new Map([
-  ['anthropic/claude-haiku-5.5', 'Claude'],
-  ['google/gemini-3.5-flash-lite', 'Gemini'],
-  ['openai/gpt-6-luna', 'ChatGPT'],
+export const services = new Map([
+  ['anthropic/claude', 'Claude'],
+  ['google/gemini', 'Gemini'],
+  ['openai/gpt', 'ChatGPT'],
   ['serpapi/google-ai-overview', '구글 AI 개요'],
   ['serpapi/naver-ai-mode', '네이버 AI탭'],
   ['serpapi/naver-ai-overview', '네이버 AI 브리핑'],
 ]);
-const localWeek = '2026-12-20';
+
+export function modelService(model) {
+  if (typeof model !== 'string') return undefined;
+  return [...services.keys()].find(service => model === service || model.startsWith(`${service}-`));
+}
+
+export function hasCurrentServices(models) {
+  const panel = new Set(models?.map(model => modelService(model.model_id)));
+  return models?.length === services.size && [...services.keys()].every(service => panel.has(service));
+}
 
 function expect(condition, message) {
   if (!condition) throw new Error(message);
@@ -44,6 +54,7 @@ function isLabel(value) {
 function responseMentions(result, week, names) {
   expect(Array.isArray(result.responses), '주차별 응답 목록이 없습니다.');
   const mentions = new Map();
+  const byService = new Map();
   for (const response of result.responses) {
     const { model_id: model, week_start: responseWeek, status, entities } = response;
     expect(isLabel(model) && responseWeek === week && !mentions.has(model) &&
@@ -54,11 +65,14 @@ function responseMentions(result, week, names) {
       ids.add(id);
     }
     mentions.set(model, { ids, status });
+    const service = modelService(model);
+    if (service) {
+      expect(!byService.has(service) && status === 'ok', '현재 6개 서비스의 주차별 응답이 필요합니다.');
+      byService.set(service, ids);
+    }
   }
-  for (const model of services.keys()) {
-    expect(mentions.get(model)?.status === 'ok', '현재 6개 서비스의 주차별 응답이 필요합니다.');
-  }
-  return mentions;
+  expect(byService.size === services.size, '현재 6개 서비스의 주차별 응답이 필요합니다.');
+  return { mentions, byService };
 }
 
 export function aggregate(week, results) {
@@ -74,8 +88,7 @@ export function aggregate(week, results) {
       result.question.text === question, '요청한 질문 또는 측정 주가 원자료와 다릅니다.');
     // Historical versions can differ. Only dated mentions reconciled with the latest cells are used.
   }
-  const panel = new Set(current.models?.map(model => model.model_id));
-  expect(current.models?.length === services.size && [...services.keys()].every(id => panel.has(id)),
+  expect(hasCurrentServices(current.models),
     '최신 주의 6개 서비스 구성이 달라졌습니다.');
   const { from_week: from, to_week: to, cells } = current.cells_4w ?? {};
   expect(from === weeks[0] && to === week && Array.isArray(cells), '최신 4주 집계 기간이 다릅니다.');
@@ -93,13 +106,12 @@ export function aggregate(week, results) {
     expect(counts && isLabel(model) && !counts.has(model) && Number.isInteger(trials) &&
       trials >= 0 && trials <= 4 && Number.isInteger(mentions) && mentions >= 0 && mentions <= trials,
     '장소별 4주 집계 형식이 다릅니다.');
-    expect(!panel.has(model) || trials === 4, '현재 6개 서비스의 장소별 측정은 각각 4회여야 합니다.');
-    expect(mentions === history.filter(row => row.get(model)?.ids.has(id)).length,
+    expect(mentions === history.filter(row => row.mentions.get(model)?.ids.has(id)).length,
       '주차별 언급 횟수가 4주 집계와 다릅니다.');
-    counts.set(model, mentions);
+    counts.set(model, { trials, mentions });
   }
   for (const row of history) {
-    for (const [model, { ids }] of row) {
+    for (const [model, { ids }] of row.mentions) {
       for (const id of ids) {
         expect(countsByEntity.get(id).has(model), '주차별 언급에 대응하는 4주 집계가 없습니다.');
       }
@@ -110,12 +122,8 @@ export function aggregate(week, results) {
   const places = [];
   for (const [id, name] of names) {
     const byModel = countsByEntity.get(id);
-    const counts = [...services.keys()].map(model => byModel.get(model));
-    expect(counts.every(Number.isInteger), '장소별 6개 서비스 집계가 누락되었습니다.');
-    const extra = [...byModel.entries()]
-      .filter(([model]) => !panel.has(model))
-      .reduce((sum, [, mentions]) => sum + mentions, 0);
-    const weekly = history.map(row => [...services.keys()].map(model => Number(row.get(model).ids.has(id))));
+    const { counts, extra } = serviceCounts(byModel);
+    const weekly = history.map(row => [...services.keys()].map(service => Number(row.byService.get(service).has(id))));
     const active = counts.filter(count => count > 0).length;
     if (active === 1 && Math.max(...counts) >= 2) {
       stats.solo++;
@@ -128,37 +136,81 @@ export function aggregate(week, results) {
   return { week, weeks, question, slug, models: [...services.values()], stats, places };
 }
 
-async function readLocal(week) {
-  const folder = new URL('../../tmp/rethink/', import.meta.url);
-  const names = windowWeeks(week).map(date => date === week ? 'regional-test.json' : `ss-${date}.json`);
-  const payloads = await Promise.all(names.map(async name =>
-    JSON.parse(await readFile(new URL(name, folder), 'utf8'))));
-  const latest = payloads.at(-1);
-  return [...payloads.slice(0, -1), latest.results.find(result => result.question.slug === slug)];
+export function serviceCounts(byModel) {
+  const grouped = new Map();
+  let extra = 0;
+  for (const [model, { trials, mentions }] of byModel) {
+    const service = modelService(model);
+    if (!service) {
+      extra += mentions;
+      continue;
+    }
+    const group = grouped.get(service) ?? { trials: 0, mentions: 0 };
+    group.trials += trials;
+    group.mentions += mentions;
+    grouped.set(service, group);
+  }
+  expect(grouped.size === services.size, '장소별 6개 서비스 집계가 누락되었습니다.');
+  const counts = [...services.keys()].map(service => {
+    const group = grouped.get(service);
+    expect(group.trials === 4, '현재 6개 서비스의 장소별 측정은 각각 4회여야 합니다.');
+    return group.mentions;
+  });
+  return { counts, extra };
 }
 
-export async function readApi(key, { fetcher = fetch, pause = wait } = {}) {
+export async function readLocal(folder) {
+  const read = async name => JSON.parse(await readFile(resolve(folder, name), 'utf8'));
+  const latest = await read('regional-test.json');
+  const current = latest.results?.find(result => result.question?.slug === slug);
+  expect(current, '오프라인 원자료에 성동구 카페 질문이 없습니다.');
+  const week = current.week_start;
+  const previous = await Promise.all(windowWeeks(week).slice(0, -1).map(date => read(`ss-${date}.json`)));
+  return { week, results: [...previous, current] };
+}
+
+export function createGenRankReader(key, { fetcher = fetch, pause = wait } = {}) {
   expect(key, 'GENRANK_API_KEY 환경 변수가 필요합니다.');
-  let delay = 0;
-  async function get(route, params) {
-    if (delay) await pause(delay);
-    const url = `${api}${route}?${new URLSearchParams({ language: 'ko', ...params })}`;
-    let response;
-    try {
-      response = await fetcher(url, {
+  let notBefore = 0;
+  let gap = 6_100;
+  return async (route, params = {}, cost = 1) => {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      if (notBefore > Date.now()) await pause(notBefore - Date.now());
+      const startedAt = Date.now();
+      const url = `${api}${route}?${new URLSearchParams({ language: 'ko', ...params })}`;
+      const response = await fetcher(url, {
         headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
         redirect: 'error',
-        signal: AbortSignal.timeout(20_000),
-      });
-    } catch {
-      throw new Error('GenRank API에 연결하지 못했습니다.');
+        signal: AbortSignal.timeout(30_000),
+      }).catch(() => undefined);
+      const limit = Number(response?.headers.get('X-RateLimit-Limit'));
+      if (limit > 0) gap = Math.ceil(60_000 / limit) + 150;
+      notBefore = startedAt + gap;
+      if (!response || response.status >= 500) {
+        if (attempt < 3) continue;
+        throw new Error('GenRank API에 연결하지 못했습니다.');
+      }
+      if (response.status === 429 || response.headers.get('X-RateLimit-Remaining') === '0') {
+        const reset = Number(response.headers.get('X-RateLimit-Reset')) * 1_000 || Date.now() + 60_000;
+        const retryAfter = response.headers.get('Retry-After');
+        const retry = Number.isFinite(Number(retryAfter)) ? Date.now() + Number(retryAfter) * 1_000 : Date.parse(retryAfter);
+        notBefore = Math.max(notBefore, reset + 350, (retry || 0) + 350);
+      }
+      if (response.status === 429 && attempt < 3 && ['X-Quota-Remaining', 'X-Quota-Month-Remaining'].every(header => {
+        const remaining = response.headers.get(header);
+        return remaining === null || Number(remaining) >= cost;
+      })) continue;
+      expect(response.ok, `GenRank API 요청이 실패했습니다 (HTTP ${response.status}).`);
+      expect(!response.headers.has('X-GenRank-Stale'), 'GenRank가 이전 캐시 응답을 반환했습니다.');
+      const body = await response.text();
+      expect(!body.includes(key), 'GenRank 응답에 인증 정보가 포함되어 저장을 중단합니다.');
+      return JSON.parse(body);
     }
-    expect(response.ok, `GenRank API 요청 실패 (HTTP ${response.status}).`);
-    expect(!response.headers.has('X-GenRank-Stale'), 'GenRank에서 이전 캐시 응답을 반환했습니다.');
-    const limit = Number(response.headers.get('X-RateLimit-Limit'));
-    delay = limit >= 30 ? 2_150 : 6_100;
-    return response.json().catch(() => { throw new Error('GenRank API 응답이 JSON이 아닙니다.'); });
-  }
+  };
+}
+
+export async function readApi(key, options) {
+  const get = createGenRankReader(key, options);
   const week = latestCompletedWeek(await get('/runs', { scope: 'regional' }));
   const results = [];
   for (const date of windowWeeks(week)) {
@@ -168,10 +220,10 @@ export async function readApi(key, { fetcher = fetch, pause = wait } = {}) {
 }
 
 async function main(args) {
-  const local = args.length === 1 && args[0] === '--local';
-  expect(local || args.length === 0, '사용법: node scripts/sync.mjs [--local]');
+  const local = args.length === 2 && args[0] === '--local' && !args[1].startsWith('--');
+  expect(local || args.length === 0, '사용법은 node scripts/sync.mjs [--local <폴더>] 입니다.');
   const key = process.env.GENRANK_API_KEY?.trim();
-  const { week, results } = local ? { week: localWeek, results: await readLocal(localWeek) } : await readApi(key);
+  const { week, results } = local ? await readLocal(args[1]) : await readApi(key);
   const body = `${JSON.stringify(aggregate(week, results), null, 2)}\n`;
   expect(!key || !body.includes(key), '집계에 인증 정보가 포함되어 저장을 중단했습니다.');
   const target = new URL(`../data/${local ? 'published' : 'candidates'}.json`, import.meta.url);

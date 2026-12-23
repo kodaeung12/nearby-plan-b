@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
-import { aggregate, latestCompletedWeek, readApi, windowWeeks } from '../scripts/sync.mjs';
+import { aggregate, createGenRankReader, latestCompletedWeek, readApi, readLocal, windowWeeks } from '../scripts/sync.mjs';
 
 const week = '2026-12-20';
 const weeks = ['2026-11-29', '2026-12-06', '2026-12-13', week];
@@ -66,6 +68,40 @@ test('잘못된 주차, 측정 횟수, 누락 응답, 집계 불일치를 검출
   }
 });
 
+test('측정 기간 중 모델 버전이 변경되어도 같은 서비스로 집계한다', () => {
+  const original = fixture();
+  const source = fixture();
+  const [oldModel] = modelIds;
+  const newModel = 'anthropic/claude-sonnet-6.1';
+  for (const result of source.slice(2)) {
+    result.models[0].model_id = newModel;
+    result.responses[0].model_id = newModel;
+  }
+  const cells = source.at(-1).cells_4w.cells;
+  const replacementCells = cells.filter(cell => cell.model_id === oldModel).map(cell => {
+    cell.trials = 2;
+    return { ...cell, model_id: newModel, mentions: 0 };
+  });
+  cells.push(...replacementCells);
+  assert.deepEqual(aggregate(week, source), aggregate(week, original));
+
+  source[2].responses.push({ ...source[2].responses[0], model_id: oldModel });
+  assert.throws(() => aggregate(week, source), /6개 서비스의 주차별 응답/);
+});
+
+test('지정한 폴더의 최신 질문에서 오프라인 측정 주차를 읽는다', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'nearby-genrank-'));
+  try {
+    const results = fixture();
+    await Promise.all(results.slice(0, -1).map(result =>
+      writeFile(join(folder, `ss-${result.week_start}.json`), JSON.stringify(result))));
+    await writeFile(join(folder, 'regional-test.json'), JSON.stringify({ results: [results.at(-1)] }));
+    assert.deepEqual(await readLocal(folder), { week, results });
+  } finally {
+    await rm(folder, { recursive: true });
+  }
+});
+
 test('최신 한국 지역 완료 주부터 4주를 요청한다', async () => {
   const run = (week_start, status, scope = 'regional', language = 'ko') =>
     ({ week_start, status, scope, language });
@@ -92,6 +128,19 @@ test('최신 한국 지역 완료 주부터 4주를 요청한다', async () => {
     ...weeks.map(date => `https://www.genrank.com/api/v2/questions/${slug}/results?language=ko&week=${date}`),
   ]);
   assert.deepEqual(actual, { week, results: source });
+});
+
+test('남은 할당량으로 묶음 요청을 처리할 수 없으면 재시도하지 않는다', async () => {
+  let requests = 0;
+  const get = createGenRankReader('test-key', {
+    pause: async () => {},
+    fetcher: async () => {
+      requests++;
+      return Response.json({}, { status: 429, headers: { 'X-Quota-Remaining': '2' } });
+    },
+  });
+  await assert.rejects(get('/questions/results', { slugs: 'first,second,third' }, 3), /HTTP 429/u);
+  assert.equal(requests, 1);
 });
 
 test('게시본의 주차별 수와 4주 집계가 일치한다', async () => {

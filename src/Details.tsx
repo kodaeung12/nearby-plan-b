@@ -15,7 +15,21 @@ import {
   Share2,
   X,
 } from 'lucide-react';
-import { dataset, genrank, isPick, place, sourceUrl, type Key, type Pick, type Venue } from './places';
+import {
+  dataset,
+  isPick,
+  place,
+  sourceUrl,
+  questionLink,
+  verifiedDate,
+  storeDate,
+  registerSource,
+  isLocal,
+  areas,
+  type Key,
+  type Pick,
+  type Venue,
+} from './places';
 
 export const ext = { target: '_blank', rel: 'noopener noreferrer' };
 const fmt = (date: string) => date.slice(5).replace('-', '/');
@@ -91,7 +105,10 @@ export function Guide() {
           <MapPin />
           <div>
             <strong>약속한 카페를 고르세요</strong>
-            <p>첫 화면의 밑줄 친 이름을 누르면 성수동 카페 세 곳 중에서 출발지를 바꿀 수 있어요.</p>
+            <p>
+              상단 검색에서 지역이나 카페를 찾아보세요. 밑줄 친 카페 이름을 누르면 같은 지역에서 출발지를
+              바꿀 수 있어요.
+            </p>
           </div>
         </li>
         <li>
@@ -99,8 +116,8 @@ export function Guide() {
           <div>
             <strong>근처 카페 두 곳을 비교하세요</strong>
             <p>
-              메뉴와 거리를 보고 마음에 드는 곳을 고르세요. 첫 번째 카페도 만석이면 ‘여기도 만석’을
-              누르세요. 거기서 다음 카페까지의 거리가 표시돼요.
+              카페를 누르면 지도가 이동해요. 휠이나 두 손가락으로 확대하고, 지도를 끌어 주변을 보세요. 첫
+              카페도 만석이면 ‘여기도 만석’을 누르세요. 거기서 다음 카페까지의 거리가 표시돼요.
             </p>
           </div>
         </li>
@@ -123,90 +140,115 @@ export function Guide() {
   );
 }
 
-export function Method() {
+export function Method({ venue }: { venue: Venue }) {
   return (
     <div className="method">
       <p className="lead">
-        여러 AI가 아는 카페에서,
-        <br />한 AI만 자주 꼽은 카페로.
-      </p>
-      <blockquote>“{dataset.question}”</blockquote>
-      <p>
-        GenRank에서 같은 질문에 답한 AI 서비스 {dataset.models.length}곳의 4주 기록을 비교했어요. 네이버
-        AI탭과 AI 브리핑은 따로 집계해요.
+        가까운 카페를 먼저 찾고,
+        <br />
+        AI가 언급한 기록을 비교해요.
       </p>
       <dl>
         <div>
-          <dt>처음 만나는 곳</dt>
-          <dd>AI 4곳 이상이 언급한 카페 {dataset.stats.common}곳을 출발지로 골랐어요.</dd>
-        </div>
-        <div>
-          <dt>다음 카페</dt>
+          <dt>선택한 지역에서 가까운 두 곳</dt>
           <dd>
-            한 서비스에서만 2주 이상 등장한 항목 {dataset.stats.solo}개 중 다른 모델에도 나온 항목을 빼면{' '}
-            {dataset.stats.strict}개예요. 그중 지점과 주소를 대조한 5곳을 사용해요.
+            {isLocal(venue.id)
+              ? '성수동의 세 출발지에서는 직선 680m 이내에 있는 카페를 골라요. 두 후보 사이는 최대 800m예요.'
+              : '같은 시군구 안에서 직선 1.4km 이내를 먼저 살펴봐요. 카페가 적으면 범위를 넓히고, 실제 거리를 표시해요.'}{' '}
+            고른 두 곳은 출발지에서 가까운 순서로 보여줘요.
           </dd>
         </div>
         <div>
-          <dt>거리와 순서</dt>
+          <dt>한 AI만 여러 번 언급한 곳</dt>
           <dd>
-            출발지에서 직선 680m 안의 카페 중 언급된 주가 많은 곳을 우선해요. 서로 800m 이내인 두 곳을
-            고른 뒤, 출발지에서 가까운 순서로 보여줘요.
+            GenRank의 지역별 카페 질문 75개에서 4주간의 응답을 비교했어요. 여섯 서비스 중 한 곳에서만 2주
+            이상 나온 카페를 우선하고, 추가 모델에도 나온 곳은 단독 표시에서 제외해요. 네이버 AI탭과 AI
+            브리핑은 따로 세요.
+          </dd>
+        </div>
+        <div>
+          <dt>전국 {areas.length}개 시군구의 거리 기준 후보</dt>
+          <dd>
+            소상공인시장진흥공단 상가 정보에서 위치를 찾고, 지역과 상호가 하나로 연결되는 경우에 AI
+            기록을 붙였어요. 기록을 연결하기 어려운 카페는 ‘거리 기준’으로 표시해요.
           </dd>
         </div>
       </dl>
       <p className="note">
-        같은 가게도 이름이 다르면 기록이 나뉠 수 있어요. 언급 횟수로 실제 인기도, 영업 여부나 빈자리를
-        판단할 수는 없어요.
+        같은 이름의 다른 매장이거나 지점이 바뀌었을 수 있어요. 언급 횟수만으로 인기도나 빈자리를 알 수
+        없어요.
       </p>
-      <Source />
+      <a className="source" {...ext} href={registerSource}>
+        상가 정보 · {storeDate}
+        <ArrowUpRight />
+      </a>
+      <Source venue={venue} />
     </div>
   );
 }
 
-function Source() {
+function Source({ venue }: { venue: Venue }) {
   return (
-    <a className="source" {...ext} href={genrank}>
-      GenRank 원본 질문 보기 <ArrowUpRight size={16} />
+    <a className="source" {...ext} href={questionLink(venue)}>
+      {venue.slug ? 'GenRank 원본 질문 보기' : 'GenRank 둘러보기'}
+      <ArrowUpRight size={16} />
     </a>
   );
 }
 
 export function Evidence({ venue: v }: { venue: Venue }) {
+  if (!v.active)
+    return (
+      <section className="evidence">
+        <h3>거리 기준으로 찾은 카페예요</h3>
+        <p>
+          이 매장에 연결된 AI 언급 기록이 없어 상가 정보의 주소와 좌표로 거리를 계산했어요. 좌석과 영업
+          여부는 직접 확인해 주세요.
+        </p>
+      </section>
+    );
   return (
     <section className="evidence">
       <h3>어떤 AI가 언급했나요?</h3>
       <p>
-        “{dataset.question}” · {dataset.weeks[0].replaceAll('-', '.')} ~ {fmt(dataset.week)}
+        “{v.question}” · {dataset.weeks[0].replaceAll('-', '.')} ~ {fmt(dataset.week)}
       </p>
       <table>
-        <caption className="sr">{v.name} 주차별 언급 여부</caption>
+        <caption className="sr">{v.name} 언급 기록</caption>
         <thead>
           <tr>
             <th scope="col">AI 서비스</th>
-            {dataset.weeks.map((d) => (
-              <th scope="col" key={d}>
-                {fmt(d)}
-              </th>
-            ))}
+            {v.item.weekly.length === 4 ? (
+              dataset.weeks.map((d) => (
+                <th scope="col" key={d}>
+                  {fmt(d)}
+                </th>
+              ))
+            ) : (
+              <th scope="col">4주 합계</th>
+            )}
           </tr>
         </thead>
         <tbody>
           {dataset.models.map((m, i) => (
             <tr key={m} className={v.item.counts[i] ? 'hit' : ''}>
               <th scope="row">{m}</th>
-              {v.item.weekly.map((row, j) => (
-                <td key={j}>
-                  {row[i] ? (
-                    <>
-                      <Check aria-hidden size={15} strokeWidth={3} />
-                      <span className="sr">언급</span>
-                    </>
-                  ) : (
-                    <span aria-label="미언급">–</span>
-                  )}
-                </td>
-              ))}
+              {v.item.weekly.length === 4 ? (
+                v.item.weekly.map((row, j) => (
+                  <td key={j}>
+                    {row[i] ? (
+                      <>
+                        <Check aria-hidden size={15} strokeWidth={3} />
+                        <span className="sr">언급</span>
+                      </>
+                    ) : (
+                      <span aria-label="미언급">–</span>
+                    )}
+                  </td>
+                ))
+              ) : (
+                <td>{v.item.counts[i]}주</td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -214,10 +256,13 @@ export function Evidence({ venue: v }: { venue: Venue }) {
       <p>
         {v.qualified
           ? v.model + '만 4주 중 ' + v.count + '주 언급했어요.'
-          : '6개 서비스 중 ' + v.active + '곳이 언급한 출발지예요.'}{' '}
+          : '6개 서비스 중 ' + v.active + '곳이 언급했어요.'}{' '}
         {v.id === 'thousand' && '지점이 불분명한 ‘따우전드 커피’ 기록은 뺐어요.'}
       </p>
-      <Source />
+      {!isLocal(v.id) && (
+        <p>GenRank 표기 ‘{v.item.name}’와 매장 상호를 지역 안에서 대조했어요. 지점이 다를 수 있어요.</p>
+      )}
+      <Source venue={v} />
     </section>
   );
 }
@@ -236,9 +281,9 @@ export function VenueInfo({
     <>
       <div className="detailIntro">
         <p>{v.desc}</p>
-        <button className="textLink" onClick={() => copy('서울 성동구 ' + v.addr, '주소를 복사했어요')}>
+        <button className="textLink" onClick={() => copy(v.fullAddr, '주소를 복사했어요')}>
           <MapPin size={16} />
-          서울 성동구 {v.addr}
+          {v.fullAddr}
           <Copy size={14} />
         </button>
       </div>
@@ -256,13 +301,22 @@ export function VenueInfo({
       </div>
       <Evidence venue={v} />
       <div className="refLinks">
-        12월 22일 정보 대조{' '}
-        <a {...ext} href={v.ref}>
-          매장 정보
-          <ArrowUpRight />
-        </a>
+        {isLocal(id) ? verifiedDate + ' 링크 확인' : storeDate + ' 상가 자료'}
+        {isLocal(id) ? (
+          v.ref !== v.mapUrl && (
+            <a href={v.ref} {...ext}>
+              공식 안내
+              <ArrowUpRight />
+            </a>
+          )
+        ) : (
+          <a {...ext} href={registerSource}>
+            공공데이터
+            <ArrowUpRight />
+          </a>
+        )}
         <a {...ext} href={sourceUrl(id)}>
-          위치 출처
+          네이버 지도
           <ArrowUpRight />
         </a>
       </div>
@@ -311,7 +365,7 @@ export function Saved({
                 <span className={'photo pic' + v.picture} />
                 <span>
                   {v.name}
-                  <small>서울 성동구 {v.addr}</small>
+                  <small>{v.fullAddr}</small>
                 </span>
                 <ChevronRight size={18} />
               </button>

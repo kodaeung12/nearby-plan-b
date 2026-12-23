@@ -21,7 +21,9 @@
   min-height: 310px;
 }
 .pan,
-.pan canvas {
+.pan canvas,
+.mapTiles,
+.mapLines {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -29,9 +31,44 @@
 }
 .pan {
   cursor: grab;
+  touch-action: none;
+  background:
+    linear-gradient(to right, #e4e3d9 1px, transparent 1px),
+    linear-gradient(to bottom, #e4e3d9 1px, transparent 1px), #f1efe7;
+  background-size: 32px 32px;
 }
-.pan:active {
+.pan[data-dragging],
+.pan[data-dragging] .pin {
   cursor: grabbing;
+}
+.map:focus-visible {
+  outline-offset: -3px;
+}
+.mapTiles,
+.mapLines,
+.pan canvas {
+  pointer-events: none;
+}
+.mapTiles img {
+  position: absolute;
+  max-width: none;
+}
+.mapUnavailable {
+  position: absolute;
+  left: 7px;
+  bottom: 25px;
+  max-width: calc(100% - 70px);
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #fffefc;
+  color: #4c6055;
+  box-shadow: 0 1px 5px #3e3a2a17;
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.mapUnavailable span {
+  display: block;
 }
 .pin {
   display: grid;
@@ -54,6 +91,8 @@
 .pinName {
   position: absolute;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   top: -31px;
   left: 50%;
   transform: translateX(-50%);
@@ -186,9 +225,6 @@
 .tools button:not(:disabled):hover {
   background: #f0f6ef;
 }
-.tools button + button {
-  border-top: 1px solid #e7e9e2;
-}
 .tools button:focus-visible {
   outline-offset: -3px;
 }
@@ -212,6 +248,7 @@
   letter-spacing: 0;
   line-height: 1.15;
   border-top-right-radius: 5px;
+  z-index: 5;
 }
 .mapCredit a:hover {
   text-decoration: underline;

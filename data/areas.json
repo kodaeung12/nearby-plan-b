@@ -1,0 +1,2923 @@
+{
+  "week": "2026-12-20",
+  "questions": {
+    "gg-anyang": "평촌 카페 추천해 줘",
+    "gg-bundang": "분당 카페 추천해 줘",
+    "asan": "아산 카페 추천해 줘",
+    "changwon": "창원 카페 추천해 줘",
+    "cheonan": "천안 카페 추천해 줘",
+    "cheongju": "청주 카페 추천해 줘",
+    "gg-namyangju": "다산 카페 추천해 줘",
+    "gg-uijeongbu": "의정부 카페 추천해 줘",
+    "gimhae": "김해 카페 추천해 줘",
+    "gumi": "구미 카페 추천해 줘",
+    "jinju": "진주 카페 추천해 줘",
+    "mokpo": "목포 카페 추천해 줘",
+    "pohang": "포항 카페 추천해 줘",
+    "suncheon": "순천 카페 추천해 줘",
+    "yangsan": "양산 카페 추천해 줘",
+    "yeosu": "여수 카페 추천해 줘",
+    "busan-haeundae": "해운대 카페 추천해 줘",
+    "busan-seomyeon": "서면 카페 추천해 줘",
+    "gg-ansan": "안산 카페 추천해 줘",
+    "gg-bucheon": "부천 카페 추천해 줘",
+    "gg-dongtan": "동탄 카페 추천해 줘",
+    "gg-gimpo": "김포 카페 추천해 줘",
+    "gg-gunpo": "산본 카페 추천해 줘",
+    "gg-guri": "구리 카페 추천해 줘",
+    "gg-gwangmyeong": "광명 카페 추천해 줘",
+    "gg-hanam": "하남 카페 추천해 줘",
+    "gg-ilsan": "일산 카페 추천해 줘",
+    "gg-paju": "파주 카페 추천해 줘",
+    "gg-pyeongtaek": "평택 카페 추천해 줘",
+    "gg-siheung": "시흥 카페 추천해 줘",
+    "gg-suwon": "수원 카페 추천해 줘",
+    "gg-yongin": "용인 카페 추천해 줘",
+    "seoul-dongdaemun": "청량리 카페 추천해 줘",
+    "seoul-seodaemun": "신촌 카페 추천해 줘",
+    "seoul-yeongdeungpo": "영등포 카페 추천해 줘",
+    "chuncheon": "춘천 카페 추천해 줘",
+    "daegu-suseong": "수성구 카페 추천해 줘",
+    "gangneung": "강릉 카페 추천해 줘",
+    "iksan": "익산 카페 추천해 줘",
+    "incheon-bupyeong": "부평 카페 추천해 줘",
+    "incheon-songdo": "송도 카페 추천해 줘",
+    "jeonju": "전주 카페 추천해 줘",
+    "seoul-dobong": "도봉 카페 추천해 줘",
+    "seoul-dongjak": "사당 카페 추천해 줘",
+    "seoul-eunpyeong": "은평 카페 추천해 줘",
+    "seoul-gangbuk": "수유 카페 추천해 줘",
+    "seoul-gangdong": "강동 카페 추천해 줘",
+    "seoul-gangnam": "강남 카페 추천해 줘",
+    "seoul-gangseo": "강서 카페 추천해 줘",
+    "seoul-geumcheon": "가산 카페 추천해 줘",
+    "seoul-guro": "구로 카페 추천해 줘",
+    "seoul-gwanak": "신림 카페 추천해 줘",
+    "seoul-gwangjin": "건대 카페 추천해 줘",
+    "seoul-jongno": "종로 카페 추천해 줘",
+    "seoul-jungnang": "중랑 카페 추천해 줘",
+    "seoul-mapo": "마포 카페 추천해 줘",
+    "seoul-nowon": "노원 카페 추천해 줘",
+    "seoul-seocho": "서초 카페 추천해 줘",
+    "seoul-seongbuk": "성북 카페 추천해 줘",
+    "seoul-seongdong": "성수 카페 추천해 줘",
+    "seoul-songpa": "송파 카페 추천해 줘",
+    "seoul-yangcheon": "목동 카페 추천해 줘",
+    "seoul-yongsan": "용산 카페 추천해 줘",
+    "wonju": "원주 카페 추천해 줘",
+    "daejeon-dunsan": "둔산 카페 추천해 줘",
+    "gwangju-sangmu": "상무지구 카페 추천해 줘",
+    "seoul-jung": "을지로 카페 추천해 줘",
+    "busan": "부산 카페 추천해 줘",
+    "daegu": "대구 카페 추천해 줘",
+    "daejeon": "대전 카페 추천해 줘",
+    "gwangju": "광주 카페 추천해 줘",
+    "incheon": "인천 카페 추천해 줘",
+    "jeju": "제주 카페 추천해 줘",
+    "sejong": "세종 카페 추천해 줘",
+    "ulsan": "울산 카페 추천해 줘"
+  },
+  "areas": [
+    {
+      "code": "51150",
+      "city": "강원",
+      "label": "강원 강릉시",
+      "aliases": [
+        "강릉"
+      ],
+      "count": 915,
+      "ai": 27,
+      "start": "51150-a143efa1f5",
+      "strict": 6
+    },
+    {
+      "code": "51820",
+      "city": "강원",
+      "label": "강원 고성군",
+      "aliases": [],
+      "count": 140,
+      "ai": 0,
+      "start": "51820-725282ad87",
+      "strict": 0
+    },
+    {
+      "code": "51170",
+      "city": "강원",
+      "label": "강원 동해시",
+      "aliases": [],
+      "count": 270,
+      "ai": 0,
+      "start": "51170-5ae6ce7243",
+      "strict": 0
+    },
+    {
+      "code": "51230",
+      "city": "강원",
+      "label": "강원 삼척시",
+      "aliases": [],
+      "count": 214,
+      "ai": 0,
+      "start": "51230-97cabfe5db",
+      "strict": 0
+    },
+    {
+      "code": "51210",
+      "city": "강원",
+      "label": "강원 속초시",
+      "aliases": [],
+      "count": 322,
+      "ai": 0,
+      "start": "51210-cb970894a4",
+      "strict": 0
+    },
+    {
+      "code": "51800",
+      "city": "강원",
+      "label": "강원 양구군",
+      "aliases": [],
+      "count": 45,
+      "ai": 0,
+      "start": "51800-2656596be1",
+      "strict": 0
+    },
+    {
+      "code": "51830",
+      "city": "강원",
+      "label": "강원 양양군",
+      "aliases": [],
+      "count": 143,
+      "ai": 0,
+      "start": "51830-3cf9439ee1",
+      "strict": 0
+    },
+    {
+      "code": "51750",
+      "city": "강원",
+      "label": "강원 영월군",
+      "aliases": [],
+      "count": 99,
+      "ai": 0,
+      "start": "51750-ad1e77531e",
+      "strict": 0
+    },
+    {
+      "code": "51130",
+      "city": "강원",
+      "label": "강원 원주시",
+      "aliases": [
+        "원주"
+      ],
+      "count": 1063,
+      "ai": 39,
+      "start": "51130-3f8ab0617e",
+      "strict": 11
+    },
+    {
+      "code": "51810",
+      "city": "강원",
+      "label": "강원 인제군",
+      "aliases": [],
+      "count": 105,
+      "ai": 0,
+      "start": "51810-642430bde8",
+      "strict": 0
+    },
+    {
+      "code": "51770",
+      "city": "강원",
+      "label": "강원 정선군",
+      "aliases": [],
+      "count": 133,
+      "ai": 0,
+      "start": "51770-89095e07a4",
+      "strict": 0
+    },
+    {
+      "code": "51780",
+      "city": "강원",
+      "label": "강원 철원군",
+      "aliases": [],
+      "count": 118,
+      "ai": 0,
+      "start": "51780-9e45102da0",
+      "strict": 0
+    },
+    {
+      "code": "51110",
+      "city": "강원",
+      "label": "강원 춘천시",
+      "aliases": [
+        "춘천"
+      ],
+      "count": 812,
+      "ai": 25,
+      "start": "51110-25c59c3437",
+      "strict": 5
+    },
+    {
+      "code": "51190",
+      "city": "강원",
+      "label": "강원 태백시",
+      "aliases": [],
+      "count": 99,
+      "ai": 0,
+      "start": "51190-8ec8660b68",
+      "strict": 0
+    },
+    {
+      "code": "51760",
+      "city": "강원",
+      "label": "강원 평창군",
+      "aliases": [],
+      "count": 166,
+      "ai": 0,
+      "start": "51760-5babc4e1a9",
+      "strict": 0
+    },
+    {
+      "code": "51720",
+      "city": "강원",
+      "label": "강원 홍천군",
+      "aliases": [],
+      "count": 207,
+      "ai": 0,
+      "start": "51720-dc24d08cc9",
+      "strict": 0
+    },
+    {
+      "code": "51790",
+      "city": "강원",
+      "label": "강원 화천군",
+      "aliases": [],
+      "count": 57,
+      "ai": 0,
+      "start": "51790-afcefcc153",
+      "strict": 0
+    },
+    {
+      "code": "51730",
+      "city": "강원",
+      "label": "강원 횡성군",
+      "aliases": [],
+      "count": 141,
+      "ai": 0,
+      "start": "51730-05d0a425b6",
+      "strict": 0
+    },
+    {
+      "code": "41820",
+      "city": "경기",
+      "label": "경기 가평군",
+      "aliases": [],
+      "count": 280,
+      "ai": 0,
+      "start": "41820-3ae763542b",
+      "strict": 0
+    },
+    {
+      "code": "41281",
+      "city": "경기",
+      "label": "경기 고양시 덕양구",
+      "aliases": [
+        "일산"
+      ],
+      "count": 710,
+      "ai": 5,
+      "start": "41281-fc427a2bc4",
+      "strict": 1
+    },
+    {
+      "code": "41285",
+      "city": "경기",
+      "label": "경기 고양시 일산동구",
+      "aliases": [
+        "일산"
+      ],
+      "count": 733,
+      "ai": 20,
+      "start": "41285-f9b33ddec4",
+      "strict": 1
+    },
+    {
+      "code": "41287",
+      "city": "경기",
+      "label": "경기 고양시 일산서구",
+      "aliases": [
+        "일산"
+      ],
+      "count": 394,
+      "ai": 2,
+      "start": "41287-58feee701e",
+      "strict": 1
+    },
+    {
+      "code": "41290",
+      "city": "경기",
+      "label": "경기 과천시",
+      "aliases": [],
+      "count": 178,
+      "ai": 0,
+      "start": "41290-3325da7f94",
+      "strict": 0
+    },
+    {
+      "code": "41210",
+      "city": "경기",
+      "label": "경기 광명시",
+      "aliases": [
+        "광명"
+      ],
+      "count": 412,
+      "ai": 23,
+      "start": "41210-225c822f2e",
+      "strict": 1
+    },
+    {
+      "code": "41610",
+      "city": "경기",
+      "label": "경기 광주시",
+      "aliases": [],
+      "count": 664,
+      "ai": 0,
+      "start": "41610-3e342d3be6",
+      "strict": 0
+    },
+    {
+      "code": "41310",
+      "city": "경기",
+      "label": "경기 구리시",
+      "aliases": [
+        "구리"
+      ],
+      "count": 329,
+      "ai": 23,
+      "start": "41310-3593d53344",
+      "strict": 3
+    },
+    {
+      "code": "41410",
+      "city": "경기",
+      "label": "경기 군포시",
+      "aliases": [
+        "산본"
+      ],
+      "count": 431,
+      "ai": 21,
+      "start": "41410-e1e8b05f73",
+      "strict": 2
+    },
+    {
+      "code": "41570",
+      "city": "경기",
+      "label": "경기 김포시",
+      "aliases": [
+        "김포"
+      ],
+      "count": 879,
+      "ai": 17,
+      "start": "41570-a527e2d919",
+      "strict": 5
+    },
+    {
+      "code": "41360",
+      "city": "경기",
+      "label": "경기 남양주시",
+      "aliases": [
+        "다산"
+      ],
+      "count": 1165,
+      "ai": 22,
+      "start": "41360-7126e1c9d4",
+      "strict": 7
+    },
+    {
+      "code": "41250",
+      "city": "경기",
+      "label": "경기 동두천시",
+      "aliases": [],
+      "count": 177,
+      "ai": 0,
+      "start": "41250-081cdbb758",
+      "strict": 0
+    },
+    {
+      "code": "41194",
+      "city": "경기",
+      "label": "경기 부천시 소사구",
+      "aliases": [
+        "부천"
+      ],
+      "count": 284,
+      "ai": 3,
+      "start": "41194-62848dc9cd",
+      "strict": 0
+    },
+    {
+      "code": "41196",
+      "city": "경기",
+      "label": "경기 부천시 오정구",
+      "aliases": [
+        "부천"
+      ],
+      "count": 212,
+      "ai": 6,
+      "start": "41196-bf6fed6776",
+      "strict": 1
+    },
+    {
+      "code": "41192",
+      "city": "경기",
+      "label": "경기 부천시 원미구",
+      "aliases": [
+        "부천"
+      ],
+      "count": 857,
+      "ai": 25,
+      "start": "41192-68c6b052fd",
+      "strict": 9
+    },
+    {
+      "code": "41135",
+      "city": "경기",
+      "label": "경기 성남시 분당구",
+      "aliases": [
+        "분당"
+      ],
+      "count": 1055,
+      "ai": 27,
+      "start": "41135-cdcf847d0d",
+      "strict": 3
+    },
+    {
+      "code": "41131",
+      "city": "경기",
+      "label": "경기 성남시 수정구",
+      "aliases": [],
+      "count": 458,
+      "ai": 0,
+      "start": "41131-c3ea52ea2c",
+      "strict": 0
+    },
+    {
+      "code": "41133",
+      "city": "경기",
+      "label": "경기 성남시 중원구",
+      "aliases": [],
+      "count": 310,
+      "ai": 0,
+      "start": "41133-8753ca570d",
+      "strict": 0
+    },
+    {
+      "code": "41113",
+      "city": "경기",
+      "label": "경기 수원시 권선구",
+      "aliases": [
+        "수원"
+      ],
+      "count": 518,
+      "ai": 3,
+      "start": "41113-0eaadaefc1",
+      "strict": 0
+    },
+    {
+      "code": "41117",
+      "city": "경기",
+      "label": "경기 수원시 영통구",
+      "aliases": [
+        "수원"
+      ],
+      "count": 782,
+      "ai": 5,
+      "start": "41117-561fb5bf5d",
+      "strict": 1
+    },
+    {
+      "code": "41111",
+      "city": "경기",
+      "label": "경기 수원시 장안구",
+      "aliases": [
+        "수원"
+      ],
+      "count": 505,
+      "ai": 2,
+      "start": "41111-cc2bff8529",
+      "strict": 1
+    },
+    {
+      "code": "41115",
+      "city": "경기",
+      "label": "경기 수원시 팔달구",
+      "aliases": [
+        "수원"
+      ],
+      "count": 733,
+      "ai": 26,
+      "start": "41115-4a6659f650",
+      "strict": 4
+    },
+    {
+      "code": "41390",
+      "city": "경기",
+      "label": "경기 시흥시",
+      "aliases": [
+        "시흥"
+      ],
+      "count": 854,
+      "ai": 29,
+      "start": "41390-42081408e3",
+      "strict": 4
+    },
+    {
+      "code": "41273",
+      "city": "경기",
+      "label": "경기 안산시 단원구",
+      "aliases": [
+        "안산"
+      ],
+      "count": 715,
+      "ai": 24,
+      "start": "41273-7611ea4933",
+      "strict": 7
+    },
+    {
+      "code": "41271",
+      "city": "경기",
+      "label": "경기 안산시 상록구",
+      "aliases": [
+        "안산"
+      ],
+      "count": 430,
+      "ai": 10,
+      "start": "41271-12287b324f",
+      "strict": 1
+    },
+    {
+      "code": "41550",
+      "city": "경기",
+      "label": "경기 안성시",
+      "aliases": [],
+      "count": 447,
+      "ai": 0,
+      "start": "41550-77f1984a2d",
+      "strict": 0
+    },
+    {
+      "code": "41173",
+      "city": "경기",
+      "label": "경기 안양시 동안구",
+      "aliases": [
+        "평촌"
+      ],
+      "count": 666,
+      "ai": 30,
+      "start": "41173-5f966da8dd",
+      "strict": 8
+    },
+    {
+      "code": "41171",
+      "city": "경기",
+      "label": "경기 안양시 만안구",
+      "aliases": [],
+      "count": 473,
+      "ai": 0,
+      "start": "41171-26cf4e2e84",
+      "strict": 0
+    },
+    {
+      "code": "41630",
+      "city": "경기",
+      "label": "경기 양주시",
+      "aliases": [],
+      "count": 470,
+      "ai": 0,
+      "start": "41630-9cd0fbdcc0",
+      "strict": 0
+    },
+    {
+      "code": "41830",
+      "city": "경기",
+      "label": "경기 양평군",
+      "aliases": [],
+      "count": 421,
+      "ai": 0,
+      "start": "41830-ca4639c8dd",
+      "strict": 0
+    },
+    {
+      "code": "41670",
+      "city": "경기",
+      "label": "경기 여주시",
+      "aliases": [],
+      "count": 294,
+      "ai": 0,
+      "start": "41670-05694a244e",
+      "strict": 0
+    },
+    {
+      "code": "41800",
+      "city": "경기",
+      "label": "경기 연천군",
+      "aliases": [],
+      "count": 112,
+      "ai": 0,
+      "start": "41800-dfe64ed6b1",
+      "strict": 0
+    },
+    {
+      "code": "41370",
+      "city": "경기",
+      "label": "경기 오산시",
+      "aliases": [],
+      "count": 425,
+      "ai": 0,
+      "start": "41370-9132e60395",
+      "strict": 0
+    },
+    {
+      "code": "41463",
+      "city": "경기",
+      "label": "경기 용인시 기흥구",
+      "aliases": [
+        "용인"
+      ],
+      "count": 663,
+      "ai": 9,
+      "start": "41463-1c60fe0cd4",
+      "strict": 4
+    },
+    {
+      "code": "41465",
+      "city": "경기",
+      "label": "경기 용인시 수지구",
+      "aliases": [
+        "용인"
+      ],
+      "count": 479,
+      "ai": 4,
+      "start": "41465-e87d00416e",
+      "strict": 2
+    },
+    {
+      "code": "41461",
+      "city": "경기",
+      "label": "경기 용인시 처인구",
+      "aliases": [
+        "용인"
+      ],
+      "count": 677,
+      "ai": 8,
+      "start": "41461-0cdfffa191",
+      "strict": 3
+    },
+    {
+      "code": "41430",
+      "city": "경기",
+      "label": "경기 의왕시",
+      "aliases": [],
+      "count": 295,
+      "ai": 0,
+      "start": "41430-fde8a19f33",
+      "strict": 0
+    },
+    {
+      "code": "41150",
+      "city": "경기",
+      "label": "경기 의정부시",
+      "aliases": [
+        "의정부"
+      ],
+      "count": 750,
+      "ai": 24,
+      "start": "41150-033a9190d1",
+      "strict": 4
+    },
+    {
+      "code": "41500",
+      "city": "경기",
+      "label": "경기 이천시",
+      "aliases": [],
+      "count": 454,
+      "ai": 0,
+      "start": "41500-d626a78dcc",
+      "strict": 0
+    },
+    {
+      "code": "41480",
+      "city": "경기",
+      "label": "경기 파주시",
+      "aliases": [
+        "파주"
+      ],
+      "count": 1095,
+      "ai": 20,
+      "start": "41480-939bd25acb",
+      "strict": 8
+    },
+    {
+      "code": "41220",
+      "city": "경기",
+      "label": "경기 평택시",
+      "aliases": [
+        "평택"
+      ],
+      "count": 1226,
+      "ai": 30,
+      "start": "41220-762fe6ae03",
+      "strict": 6
+    },
+    {
+      "code": "41650",
+      "city": "경기",
+      "label": "경기 포천시",
+      "aliases": [],
+      "count": 430,
+      "ai": 0,
+      "start": "41650-4fba7fa615",
+      "strict": 0
+    },
+    {
+      "code": "41450",
+      "city": "경기",
+      "label": "경기 하남시",
+      "aliases": [
+        "하남"
+      ],
+      "count": 550,
+      "ai": 28,
+      "start": "41450-0bf10c59ce",
+      "strict": 3
+    },
+    {
+      "code": "41597",
+      "city": "경기",
+      "label": "경기 화성시 동탄구",
+      "aliases": [
+        "동탄"
+      ],
+      "count": 807,
+      "ai": 24,
+      "start": "41597-e4e449952f",
+      "strict": 6
+    },
+    {
+      "code": "41591",
+      "city": "경기",
+      "label": "경기 화성시 만세구",
+      "aliases": [
+        "동탄"
+      ],
+      "count": 568,
+      "ai": 0,
+      "start": "41591-0e61ff57d6",
+      "strict": 0
+    },
+    {
+      "code": "41595",
+      "city": "경기",
+      "label": "경기 화성시 병점구",
+      "aliases": [
+        "동탄"
+      ],
+      "count": 200,
+      "ai": 3,
+      "start": "41595-43817393a1",
+      "strict": 0
+    },
+    {
+      "code": "41593",
+      "city": "경기",
+      "label": "경기 화성시 효행구",
+      "aliases": [
+        "동탄"
+      ],
+      "count": 237,
+      "ai": 0,
+      "start": "41593-669bc9ed06",
+      "strict": 0
+    },
+    {
+      "code": "48310",
+      "city": "경남",
+      "label": "경남 거제시",
+      "aliases": [],
+      "count": 519,
+      "ai": 0,
+      "start": "48310-34eaab783a",
+      "strict": 0
+    },
+    {
+      "code": "48880",
+      "city": "경남",
+      "label": "경남 거창군",
+      "aliases": [],
+      "count": 152,
+      "ai": 0,
+      "start": "48880-463e87f3dc",
+      "strict": 0
+    },
+    {
+      "code": "48820",
+      "city": "경남",
+      "label": "경남 고성군",
+      "aliases": [],
+      "count": 135,
+      "ai": 0,
+      "start": "48820-069f441505",
+      "strict": 0
+    },
+    {
+      "code": "48250",
+      "city": "경남",
+      "label": "경남 김해시",
+      "aliases": [
+        "김해"
+      ],
+      "count": 1138,
+      "ai": 34,
+      "start": "48250-dffa8714a0",
+      "strict": 3
+    },
+    {
+      "code": "48840",
+      "city": "경남",
+      "label": "경남 남해군",
+      "aliases": [],
+      "count": 177,
+      "ai": 0,
+      "start": "48840-1bda89b0ef",
+      "strict": 0
+    },
+    {
+      "code": "48270",
+      "city": "경남",
+      "label": "경남 밀양시",
+      "aliases": [],
+      "count": 344,
+      "ai": 0,
+      "start": "48270-2dbf2dd832",
+      "strict": 0
+    },
+    {
+      "code": "48240",
+      "city": "경남",
+      "label": "경남 사천시",
+      "aliases": [],
+      "count": 291,
+      "ai": 0,
+      "start": "48240-7645cebaaa",
+      "strict": 0
+    },
+    {
+      "code": "48860",
+      "city": "경남",
+      "label": "경남 산청군",
+      "aliases": [],
+      "count": 132,
+      "ai": 0,
+      "start": "48860-30ccc9be09",
+      "strict": 0
+    },
+    {
+      "code": "48330",
+      "city": "경남",
+      "label": "경남 양산시",
+      "aliases": [
+        "양산"
+      ],
+      "count": 809,
+      "ai": 29,
+      "start": "48330-cd0e42f0df",
+      "strict": 6
+    },
+    {
+      "code": "48720",
+      "city": "경남",
+      "label": "경남 의령군",
+      "aliases": [],
+      "count": 80,
+      "ai": 0,
+      "start": "48720-ef39071129",
+      "strict": 0
+    },
+    {
+      "code": "48170",
+      "city": "경남",
+      "label": "경남 진주시",
+      "aliases": [
+        "진주"
+      ],
+      "count": 960,
+      "ai": 31,
+      "start": "48170-0fd3acff8a",
+      "strict": 6
+    },
+    {
+      "code": "48740",
+      "city": "경남",
+      "label": "경남 창녕군",
+      "aliases": [],
+      "count": 203,
+      "ai": 0,
+      "start": "48740-b1b2e14655",
+      "strict": 0
+    },
+    {
+      "code": "48125",
+      "city": "경남",
+      "label": "경남 창원시 마산합포구",
+      "aliases": [
+        "창원"
+      ],
+      "count": 446,
+      "ai": 5,
+      "start": "48125-b8205251ea",
+      "strict": 2
+    },
+    {
+      "code": "48127",
+      "city": "경남",
+      "label": "경남 창원시 마산회원구",
+      "aliases": [
+        "창원"
+      ],
+      "count": 339,
+      "ai": 4,
+      "start": "48127-35bca3d9a6",
+      "strict": 0
+    },
+    {
+      "code": "48123",
+      "city": "경남",
+      "label": "경남 창원시 성산구",
+      "aliases": [
+        "창원"
+      ],
+      "count": 600,
+      "ai": 20,
+      "start": "48123-f131701ac7",
+      "strict": 5
+    },
+    {
+      "code": "48121",
+      "city": "경남",
+      "label": "경남 창원시 의창구",
+      "aliases": [
+        "창원"
+      ],
+      "count": 446,
+      "ai": 10,
+      "start": "48121-b509ab89c2",
+      "strict": 2
+    },
+    {
+      "code": "48129",
+      "city": "경남",
+      "label": "경남 창원시 진해구",
+      "aliases": [
+        "창원"
+      ],
+      "count": 439,
+      "ai": 2,
+      "start": "48129-c705c52cdd",
+      "strict": 1
+    },
+    {
+      "code": "48220",
+      "city": "경남",
+      "label": "경남 통영시",
+      "aliases": [],
+      "count": 336,
+      "ai": 0,
+      "start": "48220-896f97b09b",
+      "strict": 0
+    },
+    {
+      "code": "48850",
+      "city": "경남",
+      "label": "경남 하동군",
+      "aliases": [],
+      "count": 148,
+      "ai": 0,
+      "start": "48850-3fe22535cb",
+      "strict": 0
+    },
+    {
+      "code": "48730",
+      "city": "경남",
+      "label": "경남 함안군",
+      "aliases": [],
+      "count": 134,
+      "ai": 0,
+      "start": "48730-9550201ddf",
+      "strict": 0
+    },
+    {
+      "code": "48870",
+      "city": "경남",
+      "label": "경남 함양군",
+      "aliases": [],
+      "count": 96,
+      "ai": 0,
+      "start": "48870-9224e322c4",
+      "strict": 0
+    },
+    {
+      "code": "48890",
+      "city": "경남",
+      "label": "경남 합천군",
+      "aliases": [],
+      "count": 99,
+      "ai": 0,
+      "start": "48890-c3a5e04d07",
+      "strict": 0
+    },
+    {
+      "code": "47290",
+      "city": "경북",
+      "label": "경북 경산시",
+      "aliases": [],
+      "count": 615,
+      "ai": 0,
+      "start": "47290-c1a97f4b5e",
+      "strict": 0
+    },
+    {
+      "code": "47130",
+      "city": "경북",
+      "label": "경북 경주시",
+      "aliases": [],
+      "count": 1046,
+      "ai": 0,
+      "start": "47130-c9a77a43a5",
+      "strict": 0
+    },
+    {
+      "code": "47830",
+      "city": "경북",
+      "label": "경북 고령군",
+      "aliases": [],
+      "count": 78,
+      "ai": 0,
+      "start": "47830-ad537ea271",
+      "strict": 0
+    },
+    {
+      "code": "47190",
+      "city": "경북",
+      "label": "경북 구미시",
+      "aliases": [
+        "구미"
+      ],
+      "count": 861,
+      "ai": 32,
+      "start": "47190-54f684abf9",
+      "strict": 2
+    },
+    {
+      "code": "47150",
+      "city": "경북",
+      "label": "경북 김천시",
+      "aliases": [],
+      "count": 292,
+      "ai": 0,
+      "start": "47150-3ad2b969ed",
+      "strict": 0
+    },
+    {
+      "code": "47280",
+      "city": "경북",
+      "label": "경북 문경시",
+      "aliases": [],
+      "count": 203,
+      "ai": 0,
+      "start": "47280-1743feceab",
+      "strict": 0
+    },
+    {
+      "code": "47920",
+      "city": "경북",
+      "label": "경북 봉화군",
+      "aliases": [],
+      "count": 93,
+      "ai": 0,
+      "start": "47920-091e9b8eaf",
+      "strict": 0
+    },
+    {
+      "code": "47250",
+      "city": "경북",
+      "label": "경북 상주시",
+      "aliases": [],
+      "count": 276,
+      "ai": 0,
+      "start": "47250-4c4bf94e9e",
+      "strict": 0
+    },
+    {
+      "code": "47840",
+      "city": "경북",
+      "label": "경북 성주군",
+      "aliases": [],
+      "count": 166,
+      "ai": 0,
+      "start": "47840-c6aa4e74b5",
+      "strict": 0
+    },
+    {
+      "code": "47170",
+      "city": "경북",
+      "label": "경북 안동시",
+      "aliases": [],
+      "count": 468,
+      "ai": 0,
+      "start": "47170-aca4c36a2e",
+      "strict": 0
+    },
+    {
+      "code": "47770",
+      "city": "경북",
+      "label": "경북 영덕군",
+      "aliases": [],
+      "count": 144,
+      "ai": 0,
+      "start": "47770-530bdf0d61",
+      "strict": 0
+    },
+    {
+      "code": "47760",
+      "city": "경북",
+      "label": "경북 영양군",
+      "aliases": [],
+      "count": 47,
+      "ai": 0,
+      "start": "47760-77c241aeca",
+      "strict": 0
+    },
+    {
+      "code": "47210",
+      "city": "경북",
+      "label": "경북 영주시",
+      "aliases": [],
+      "count": 229,
+      "ai": 0,
+      "start": "47210-c975ec05fd",
+      "strict": 0
+    },
+    {
+      "code": "47230",
+      "city": "경북",
+      "label": "경북 영천시",
+      "aliases": [],
+      "count": 235,
+      "ai": 0,
+      "start": "47230-2c78b28017",
+      "strict": 0
+    },
+    {
+      "code": "47900",
+      "city": "경북",
+      "label": "경북 예천군",
+      "aliases": [],
+      "count": 125,
+      "ai": 0,
+      "start": "47900-bfd2583a52",
+      "strict": 0
+    },
+    {
+      "code": "47940",
+      "city": "경북",
+      "label": "경북 울릉군",
+      "aliases": [],
+      "count": 36,
+      "ai": 0,
+      "start": "47940-01d7238f10",
+      "strict": 0
+    },
+    {
+      "code": "47930",
+      "city": "경북",
+      "label": "경북 울진군",
+      "aliases": [],
+      "count": 175,
+      "ai": 0,
+      "start": "47930-3e3ca202fe",
+      "strict": 0
+    },
+    {
+      "code": "47730",
+      "city": "경북",
+      "label": "경북 의성군",
+      "aliases": [],
+      "count": 154,
+      "ai": 0,
+      "start": "47730-d87b685fd0",
+      "strict": 0
+    },
+    {
+      "code": "47820",
+      "city": "경북",
+      "label": "경북 청도군",
+      "aliases": [],
+      "count": 206,
+      "ai": 0,
+      "start": "47820-201ef87b5f",
+      "strict": 0
+    },
+    {
+      "code": "47750",
+      "city": "경북",
+      "label": "경북 청송군",
+      "aliases": [],
+      "count": 153,
+      "ai": 0,
+      "start": "47750-3958072486",
+      "strict": 0
+    },
+    {
+      "code": "47850",
+      "city": "경북",
+      "label": "경북 칠곡군",
+      "aliases": [],
+      "count": 271,
+      "ai": 0,
+      "start": "47850-3c0fc69130",
+      "strict": 0
+    },
+    {
+      "code": "47111",
+      "city": "경북",
+      "label": "경북 포항시 남구",
+      "aliases": [
+        "포항"
+      ],
+      "count": 653,
+      "ai": 15,
+      "start": "47111-d1dd498b45",
+      "strict": 0
+    },
+    {
+      "code": "47113",
+      "city": "경북",
+      "label": "경북 포항시 북구",
+      "aliases": [
+        "포항"
+      ],
+      "count": 774,
+      "ai": 18,
+      "start": "47113-a9e574ba11",
+      "strict": 4
+    },
+    {
+      "code": "12330",
+      "city": "광주",
+      "label": "광주 광산구",
+      "aliases": [
+        "광주"
+      ],
+      "count": 799,
+      "ai": 5,
+      "start": "12330-d0cd45757e",
+      "strict": 1
+    },
+    {
+      "code": "12270",
+      "city": "광주",
+      "label": "광주 남구",
+      "aliases": [
+        "광주"
+      ],
+      "count": 438,
+      "ai": 9,
+      "start": "12270-4638fe7393",
+      "strict": 3
+    },
+    {
+      "code": "12210",
+      "city": "광주",
+      "label": "광주 동구",
+      "aliases": [
+        "광주"
+      ],
+      "count": 563,
+      "ai": 20,
+      "start": "12210-d5f8355a93",
+      "strict": 3
+    },
+    {
+      "code": "12300",
+      "city": "광주",
+      "label": "광주 북구",
+      "aliases": [
+        "광주"
+      ],
+      "count": 902,
+      "ai": 4,
+      "start": "12300-607f26a7fd",
+      "strict": 0
+    },
+    {
+      "code": "12240",
+      "city": "광주",
+      "label": "광주 서구",
+      "aliases": [
+        "상무지구",
+        "광주"
+      ],
+      "count": 708,
+      "ai": 21,
+      "start": "12240-d470ebba9a",
+      "strict": 5
+    },
+    {
+      "code": "27720",
+      "city": "대구",
+      "label": "대구 군위군",
+      "aliases": [
+        "대구"
+      ],
+      "count": 75,
+      "ai": 0,
+      "start": "27720-dbd3f46dca",
+      "strict": 0
+    },
+    {
+      "code": "27200",
+      "city": "대구",
+      "label": "대구 남구",
+      "aliases": [
+        "대구"
+      ],
+      "count": 402,
+      "ai": 6,
+      "start": "27200-07b98cb772",
+      "strict": 0
+    },
+    {
+      "code": "27290",
+      "city": "대구",
+      "label": "대구 달서구",
+      "aliases": [
+        "대구"
+      ],
+      "count": 903,
+      "ai": 3,
+      "start": "27290-66254ecd0b",
+      "strict": 2
+    },
+    {
+      "code": "27710",
+      "city": "대구",
+      "label": "대구 달성군",
+      "aliases": [
+        "대구"
+      ],
+      "count": 440,
+      "ai": 4,
+      "start": "27710-aa6f94d9a4",
+      "strict": 0
+    },
+    {
+      "code": "27140",
+      "city": "대구",
+      "label": "대구 동구",
+      "aliases": [
+        "대구"
+      ],
+      "count": 723,
+      "ai": 5,
+      "start": "27140-ad7d257374",
+      "strict": 0
+    },
+    {
+      "code": "27230",
+      "city": "대구",
+      "label": "대구 북구",
+      "aliases": [
+        "대구"
+      ],
+      "count": 761,
+      "ai": 2,
+      "start": "27230-21ea965b70",
+      "strict": 1
+    },
+    {
+      "code": "27170",
+      "city": "대구",
+      "label": "대구 서구",
+      "aliases": [
+        "대구"
+      ],
+      "count": 272,
+      "ai": 0,
+      "start": "27170-5d060fd7a9",
+      "strict": 0
+    },
+    {
+      "code": "27260",
+      "city": "대구",
+      "label": "대구 수성구",
+      "aliases": [
+        "수성구",
+        "대구"
+      ],
+      "count": 909,
+      "ai": 37,
+      "start": "27260-8d17610c5a",
+      "strict": 11
+    },
+    {
+      "code": "27110",
+      "city": "대구",
+      "label": "대구 중구",
+      "aliases": [
+        "대구"
+      ],
+      "count": 772,
+      "ai": 19,
+      "start": "27110-029d1fcf1c",
+      "strict": 6
+    },
+    {
+      "code": "30230",
+      "city": "대전",
+      "label": "대전 대덕구",
+      "aliases": [
+        "대전"
+      ],
+      "count": 312,
+      "ai": 1,
+      "start": "30230-59474891fd",
+      "strict": 1
+    },
+    {
+      "code": "30110",
+      "city": "대전",
+      "label": "대전 동구",
+      "aliases": [
+        "대전"
+      ],
+      "count": 543,
+      "ai": 7,
+      "start": "30110-7881dece9a",
+      "strict": 1
+    },
+    {
+      "code": "30170",
+      "city": "대전",
+      "label": "대전 서구",
+      "aliases": [
+        "둔산",
+        "대전"
+      ],
+      "count": 1164,
+      "ai": 32,
+      "start": "30170-f4e54f62d2",
+      "strict": 10
+    },
+    {
+      "code": "30200",
+      "city": "대전",
+      "label": "대전 유성구",
+      "aliases": [
+        "대전"
+      ],
+      "count": 1092,
+      "ai": 10,
+      "start": "30200-9166f06980",
+      "strict": 3
+    },
+    {
+      "code": "30140",
+      "city": "대전",
+      "label": "대전 중구",
+      "aliases": [
+        "대전"
+      ],
+      "count": 596,
+      "ai": 9,
+      "start": "30140-22afa6e0e6",
+      "strict": 1
+    },
+    {
+      "code": "26440",
+      "city": "부산",
+      "label": "부산 강서구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 404,
+      "ai": 0,
+      "start": "26440-676e012ede",
+      "strict": 0
+    },
+    {
+      "code": "26410",
+      "city": "부산",
+      "label": "부산 금정구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 513,
+      "ai": 0,
+      "start": "26410-4e7cc798ef",
+      "strict": 0
+    },
+    {
+      "code": "26710",
+      "city": "부산",
+      "label": "부산 기장군",
+      "aliases": [
+        "부산"
+      ],
+      "count": 484,
+      "ai": 3,
+      "start": "26710-167e82fafa",
+      "strict": 1
+    },
+    {
+      "code": "26290",
+      "city": "부산",
+      "label": "부산 남구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 437,
+      "ai": 0,
+      "start": "26290-33b13c422c",
+      "strict": 0
+    },
+    {
+      "code": "26170",
+      "city": "부산",
+      "label": "부산 동구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 224,
+      "ai": 1,
+      "start": "26170-d3c9ef9578",
+      "strict": 1
+    },
+    {
+      "code": "26260",
+      "city": "부산",
+      "label": "부산 동래구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 501,
+      "ai": 0,
+      "start": "26260-d222bbefa6",
+      "strict": 0
+    },
+    {
+      "code": "26230",
+      "city": "부산",
+      "label": "부산 부산진구",
+      "aliases": [
+        "서면",
+        "부산"
+      ],
+      "count": 902,
+      "ai": 33,
+      "start": "26230-72c12cc261",
+      "strict": 7
+    },
+    {
+      "code": "26320",
+      "city": "부산",
+      "label": "부산 북구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 325,
+      "ai": 0,
+      "start": "26320-28f6c95de6",
+      "strict": 0
+    },
+    {
+      "code": "26530",
+      "city": "부산",
+      "label": "부산 사상구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 378,
+      "ai": 1,
+      "start": "26530-97b8c8823f",
+      "strict": 0
+    },
+    {
+      "code": "26380",
+      "city": "부산",
+      "label": "부산 사하구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 422,
+      "ai": 2,
+      "start": "26380-f8bdb41cd3",
+      "strict": 0
+    },
+    {
+      "code": "26140",
+      "city": "부산",
+      "label": "부산 서구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 240,
+      "ai": 0,
+      "start": "26140-c8e41991f6",
+      "strict": 0
+    },
+    {
+      "code": "26500",
+      "city": "부산",
+      "label": "부산 수영구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 488,
+      "ai": 1,
+      "start": "26500-12d6ab6599",
+      "strict": 1
+    },
+    {
+      "code": "26470",
+      "city": "부산",
+      "label": "부산 연제구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 396,
+      "ai": 1,
+      "start": "26470-c5625b74e9",
+      "strict": 0
+    },
+    {
+      "code": "26200",
+      "city": "부산",
+      "label": "부산 영도구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 220,
+      "ai": 3,
+      "start": "26200-230a9a02ad",
+      "strict": 0
+    },
+    {
+      "code": "26110",
+      "city": "부산",
+      "label": "부산 중구",
+      "aliases": [
+        "부산"
+      ],
+      "count": 323,
+      "ai": 4,
+      "start": "26110-ae4b3a3ce4",
+      "strict": 1
+    },
+    {
+      "code": "26350",
+      "city": "부산",
+      "label": "부산 해운대구",
+      "aliases": [
+        "해운대",
+        "부산"
+      ],
+      "count": 739,
+      "ai": 12,
+      "start": "26350-3263c5bbca",
+      "strict": 4
+    },
+    {
+      "code": "11680",
+      "city": "서울",
+      "label": "서울 강남구",
+      "aliases": [
+        "강남"
+      ],
+      "count": 2054,
+      "ai": 13,
+      "start": "11680-17e1898480",
+      "strict": 2
+    },
+    {
+      "code": "11740",
+      "city": "서울",
+      "label": "서울 강동구",
+      "aliases": [
+        "강동"
+      ],
+      "count": 786,
+      "ai": 37,
+      "start": "11740-879205eb9b",
+      "strict": 8
+    },
+    {
+      "code": "11305",
+      "city": "서울",
+      "label": "서울 강북구",
+      "aliases": [
+        "수유"
+      ],
+      "count": 460,
+      "ai": 13,
+      "start": "11305-f30941e8a8",
+      "strict": 3
+    },
+    {
+      "code": "11500",
+      "city": "서울",
+      "label": "서울 강서구",
+      "aliases": [
+        "강서"
+      ],
+      "count": 1054,
+      "ai": 18,
+      "start": "11500-f3414f5424",
+      "strict": 3
+    },
+    {
+      "code": "11620",
+      "city": "서울",
+      "label": "서울 관악구",
+      "aliases": [
+        "신림"
+      ],
+      "count": 729,
+      "ai": 22,
+      "start": "11620-857776f6ff",
+      "strict": 4
+    },
+    {
+      "code": "11215",
+      "city": "서울",
+      "label": "서울 광진구",
+      "aliases": [
+        "건대"
+      ],
+      "count": 784,
+      "ai": 15,
+      "start": "11215-caf9d0f82d",
+      "strict": 7
+    },
+    {
+      "code": "11530",
+      "city": "서울",
+      "label": "서울 구로구",
+      "aliases": [
+        "구로"
+      ],
+      "count": 624,
+      "ai": 32,
+      "start": "11530-687f3576ae",
+      "strict": 4
+    },
+    {
+      "code": "11545",
+      "city": "서울",
+      "label": "서울 금천구",
+      "aliases": [
+        "가산"
+      ],
+      "count": 547,
+      "ai": 19,
+      "start": "11545-935e88e2d9",
+      "strict": 5
+    },
+    {
+      "code": "11350",
+      "city": "서울",
+      "label": "서울 노원구",
+      "aliases": [
+        "노원"
+      ],
+      "count": 654,
+      "ai": 26,
+      "start": "11350-86f9878831",
+      "strict": 7
+    },
+    {
+      "code": "11320",
+      "city": "서울",
+      "label": "서울 도봉구",
+      "aliases": [
+        "도봉"
+      ],
+      "count": 382,
+      "ai": 29,
+      "start": "11320-17a786c045",
+      "strict": 5
+    },
+    {
+      "code": "11230",
+      "city": "서울",
+      "label": "서울 동대문구",
+      "aliases": [
+        "청량리"
+      ],
+      "count": 686,
+      "ai": 11,
+      "start": "11230-2ec8c6022c",
+      "strict": 3
+    },
+    {
+      "code": "11590",
+      "city": "서울",
+      "label": "서울 동작구",
+      "aliases": [
+        "사당"
+      ],
+      "count": 589,
+      "ai": 16,
+      "start": "11590-8f54dfefc1",
+      "strict": 4
+    },
+    {
+      "code": "11440",
+      "city": "서울",
+      "label": "서울 마포구",
+      "aliases": [
+        "마포"
+      ],
+      "count": 1778,
+      "ai": 25,
+      "start": "11440-09b1a252b2",
+      "strict": 6
+    },
+    {
+      "code": "11410",
+      "city": "서울",
+      "label": "서울 서대문구",
+      "aliases": [
+        "신촌"
+      ],
+      "count": 658,
+      "ai": 12,
+      "start": "11410-d1806b85bc",
+      "strict": 2
+    },
+    {
+      "code": "11650",
+      "city": "서울",
+      "label": "서울 서초구",
+      "aliases": [
+        "서초"
+      ],
+      "count": 1234,
+      "ai": 22,
+      "start": "11650-c4c7edce47",
+      "strict": 4
+    },
+    {
+      "code": "11200",
+      "city": "서울",
+      "label": "서울 성동구",
+      "aliases": [
+        "성수"
+      ],
+      "count": 721,
+      "ai": 19,
+      "start": "daelim",
+      "strict": 7
+    },
+    {
+      "code": "11290",
+      "city": "서울",
+      "label": "서울 성북구",
+      "aliases": [
+        "성북"
+      ],
+      "count": 801,
+      "ai": 36,
+      "start": "11290-f76843433b",
+      "strict": 4
+    },
+    {
+      "code": "11710",
+      "city": "서울",
+      "label": "서울 송파구",
+      "aliases": [
+        "송파"
+      ],
+      "count": 1318,
+      "ai": 34,
+      "start": "11710-eb57153c00",
+      "strict": 8
+    },
+    {
+      "code": "11470",
+      "city": "서울",
+      "label": "서울 양천구",
+      "aliases": [
+        "목동"
+      ],
+      "count": 575,
+      "ai": 26,
+      "start": "11470-f524040027",
+      "strict": 8
+    },
+    {
+      "code": "11560",
+      "city": "서울",
+      "label": "서울 영등포구",
+      "aliases": [
+        "영등포"
+      ],
+      "count": 1164,
+      "ai": 27,
+      "start": "11560-bbd4adebb1",
+      "strict": 9
+    },
+    {
+      "code": "11170",
+      "city": "서울",
+      "label": "서울 용산구",
+      "aliases": [
+        "용산"
+      ],
+      "count": 833,
+      "ai": 17,
+      "start": "11170-bd1cebc082",
+      "strict": 6
+    },
+    {
+      "code": "11380",
+      "city": "서울",
+      "label": "서울 은평구",
+      "aliases": [
+        "은평"
+      ],
+      "count": 609,
+      "ai": 30,
+      "start": "11380-bdec7939bf",
+      "strict": 7
+    },
+    {
+      "code": "11110",
+      "city": "서울",
+      "label": "서울 종로구",
+      "aliases": [
+        "종로"
+      ],
+      "count": 1205,
+      "ai": 25,
+      "start": "11110-ae089da486",
+      "strict": 3
+    },
+    {
+      "code": "11140",
+      "city": "서울",
+      "label": "서울 중구",
+      "aliases": [
+        "을지로"
+      ],
+      "count": 1095,
+      "ai": 28,
+      "start": "11140-21fd0e72f3",
+      "strict": 5
+    },
+    {
+      "code": "11260",
+      "city": "서울",
+      "label": "서울 중랑구",
+      "aliases": [
+        "중랑"
+      ],
+      "count": 507,
+      "ai": 35,
+      "start": "11260-acd919dc3f",
+      "strict": 6
+    },
+    {
+      "code": "36110",
+      "city": "세종",
+      "label": "세종",
+      "aliases": [
+        "세종"
+      ],
+      "count": 843,
+      "ai": 33,
+      "start": "36110-4f92410b54",
+      "strict": 9
+    },
+    {
+      "code": "31140",
+      "city": "울산",
+      "label": "울산 남구",
+      "aliases": [
+        "울산"
+      ],
+      "count": 817,
+      "ai": 9,
+      "start": "31140-ef5b8a17e4",
+      "strict": 0
+    },
+    {
+      "code": "31170",
+      "city": "울산",
+      "label": "울산 동구",
+      "aliases": [
+        "울산"
+      ],
+      "count": 281,
+      "ai": 2,
+      "start": "31170-b69bb0d9ad",
+      "strict": 0
+    },
+    {
+      "code": "31200",
+      "city": "울산",
+      "label": "울산 북구",
+      "aliases": [
+        "울산"
+      ],
+      "count": 371,
+      "ai": 8,
+      "start": "31200-7e5a594b01",
+      "strict": 2
+    },
+    {
+      "code": "31710",
+      "city": "울산",
+      "label": "울산 울주군",
+      "aliases": [
+        "울산"
+      ],
+      "count": 571,
+      "ai": 13,
+      "start": "31710-8ddbf42620",
+      "strict": 5
+    },
+    {
+      "code": "31110",
+      "city": "울산",
+      "label": "울산 중구",
+      "aliases": [
+        "울산"
+      ],
+      "count": 395,
+      "ai": 6,
+      "start": "31110-10a2efdbca",
+      "strict": 2
+    },
+    {
+      "code": "28710",
+      "city": "인천",
+      "label": "인천 강화군",
+      "aliases": [
+        "인천"
+      ],
+      "count": 325,
+      "ai": 4,
+      "start": "28710-38fa679e27",
+      "strict": 0
+    },
+    {
+      "code": "28290",
+      "city": "인천",
+      "label": "인천 검단구",
+      "aliases": [
+        "인천"
+      ],
+      "count": 285,
+      "ai": 1,
+      "start": "28290-fa12113691",
+      "strict": 0
+    },
+    {
+      "code": "28245",
+      "city": "인천",
+      "label": "인천 계양구",
+      "aliases": [
+        "인천"
+      ],
+      "count": 406,
+      "ai": 6,
+      "start": "28245-67182fb338",
+      "strict": 2
+    },
+    {
+      "code": "28200",
+      "city": "인천",
+      "label": "인천 남동구",
+      "aliases": [
+        "인천"
+      ],
+      "count": 921,
+      "ai": 8,
+      "start": "28200-1ac6f4bf01",
+      "strict": 4
+    },
+    {
+      "code": "28177",
+      "city": "인천",
+      "label": "인천 미추홀구",
+      "aliases": [
+        "인천"
+      ],
+      "count": 658,
+      "ai": 2,
+      "start": "28177-0cb144ead1",
+      "strict": 1
+    },
+    {
+      "code": "28237",
+      "city": "인천",
+      "label": "인천 부평구",
+      "aliases": [
+        "부평",
+        "인천"
+      ],
+      "count": 781,
+      "ai": 31,
+      "start": "28237-7d28802133",
+      "strict": 7
+    },
+    {
+      "code": "28275",
+      "city": "인천",
+      "label": "인천 서해구",
+      "aliases": [
+        "인천"
+      ],
+      "count": 732,
+      "ai": 4,
+      "start": "28275-7d2b6deab7",
+      "strict": 1
+    },
+    {
+      "code": "28185",
+      "city": "인천",
+      "label": "인천 연수구",
+      "aliases": [
+        "송도",
+        "인천"
+      ],
+      "count": 699,
+      "ai": 19,
+      "start": "28185-ad7033c494",
+      "strict": 3
+    },
+    {
+      "code": "28155",
+      "city": "인천",
+      "label": "인천 영종구",
+      "aliases": [
+        "인천"
+      ],
+      "count": 332,
+      "ai": 1,
+      "start": "28155-72a70c2776",
+      "strict": 0
+    },
+    {
+      "code": "28720",
+      "city": "인천",
+      "label": "인천 옹진군",
+      "aliases": [
+        "인천"
+      ],
+      "count": 75,
+      "ai": 0,
+      "start": "28720-757634ecef",
+      "strict": 0
+    },
+    {
+      "code": "28125",
+      "city": "인천",
+      "label": "인천 제물포구",
+      "aliases": [
+        "인천"
+      ],
+      "count": 321,
+      "ai": 8,
+      "start": "28125-00038a575d",
+      "strict": 1
+    },
+    {
+      "code": "12780",
+      "city": "전남",
+      "label": "전남 강진군",
+      "aliases": [],
+      "count": 102,
+      "ai": 0,
+      "start": "12780-3e3477b663",
+      "strict": 0
+    },
+    {
+      "code": "12740",
+      "city": "전남",
+      "label": "전남 고흥군",
+      "aliases": [],
+      "count": 116,
+      "ai": 0,
+      "start": "12740-b2e33b007e",
+      "strict": 0
+    },
+    {
+      "code": "12720",
+      "city": "전남",
+      "label": "전남 곡성군",
+      "aliases": [],
+      "count": 73,
+      "ai": 0,
+      "start": "12720-5882fa425b",
+      "strict": 0
+    },
+    {
+      "code": "12190",
+      "city": "전남",
+      "label": "전남 광양시",
+      "aliases": [],
+      "count": 351,
+      "ai": 0,
+      "start": "12190-d466bdf134",
+      "strict": 0
+    },
+    {
+      "code": "12730",
+      "city": "전남",
+      "label": "전남 구례군",
+      "aliases": [],
+      "count": 110,
+      "ai": 0,
+      "start": "12730-b0b7bb995f",
+      "strict": 0
+    },
+    {
+      "code": "12170",
+      "city": "전남",
+      "label": "전남 나주시",
+      "aliases": [],
+      "count": 358,
+      "ai": 0,
+      "start": "12170-256ccbf2fa",
+      "strict": 0
+    },
+    {
+      "code": "12710",
+      "city": "전남",
+      "label": "전남 담양군",
+      "aliases": [],
+      "count": 253,
+      "ai": 0,
+      "start": "12710-238294c154",
+      "strict": 0
+    },
+    {
+      "code": "12110",
+      "city": "전남",
+      "label": "전남 목포시",
+      "aliases": [
+        "목포"
+      ],
+      "count": 566,
+      "ai": 27,
+      "start": "12110-54d7630ed5",
+      "strict": 4
+    },
+    {
+      "code": "12810",
+      "city": "전남",
+      "label": "전남 무안군",
+      "aliases": [],
+      "count": 237,
+      "ai": 0,
+      "start": "12810-c313cfcc0f",
+      "strict": 0
+    },
+    {
+      "code": "12750",
+      "city": "전남",
+      "label": "전남 보성군",
+      "aliases": [],
+      "count": 82,
+      "ai": 0,
+      "start": "12750-4cd68360dc",
+      "strict": 0
+    },
+    {
+      "code": "12150",
+      "city": "전남",
+      "label": "전남 순천시",
+      "aliases": [
+        "순천"
+      ],
+      "count": 765,
+      "ai": 30,
+      "start": "12150-14cb4fd79b",
+      "strict": 7
+    },
+    {
+      "code": "12870",
+      "city": "전남",
+      "label": "전남 신안군",
+      "aliases": [],
+      "count": 53,
+      "ai": 0,
+      "start": "12870-0f2aa86cce",
+      "strict": 0
+    },
+    {
+      "code": "12130",
+      "city": "전남",
+      "label": "전남 여수시",
+      "aliases": [
+        "여수"
+      ],
+      "count": 786,
+      "ai": 19,
+      "start": "12130-2029ae8120",
+      "strict": 5
+    },
+    {
+      "code": "12830",
+      "city": "전남",
+      "label": "전남 영광군",
+      "aliases": [],
+      "count": 107,
+      "ai": 0,
+      "start": "12830-13b14ab01c",
+      "strict": 0
+    },
+    {
+      "code": "12800",
+      "city": "전남",
+      "label": "전남 영암군",
+      "aliases": [],
+      "count": 97,
+      "ai": 0,
+      "start": "12800-b3ded8e33d",
+      "strict": 0
+    },
+    {
+      "code": "12850",
+      "city": "전남",
+      "label": "전남 완도군",
+      "aliases": [],
+      "count": 105,
+      "ai": 0,
+      "start": "12850-3f6d964d21",
+      "strict": 0
+    },
+    {
+      "code": "12840",
+      "city": "전남",
+      "label": "전남 장성군",
+      "aliases": [],
+      "count": 132,
+      "ai": 0,
+      "start": "12840-5368607c86",
+      "strict": 0
+    },
+    {
+      "code": "12770",
+      "city": "전남",
+      "label": "전남 장흥군",
+      "aliases": [],
+      "count": 89,
+      "ai": 0,
+      "start": "12770-79495b1e29",
+      "strict": 0
+    },
+    {
+      "code": "12860",
+      "city": "전남",
+      "label": "전남 진도군",
+      "aliases": [],
+      "count": 94,
+      "ai": 0,
+      "start": "12860-20aac0ef59",
+      "strict": 0
+    },
+    {
+      "code": "12820",
+      "city": "전남",
+      "label": "전남 함평군",
+      "aliases": [],
+      "count": 69,
+      "ai": 0,
+      "start": "12820-e97179968e",
+      "strict": 0
+    },
+    {
+      "code": "12790",
+      "city": "전남",
+      "label": "전남 해남군",
+      "aliases": [],
+      "count": 144,
+      "ai": 0,
+      "start": "12790-9f22b89cfe",
+      "strict": 0
+    },
+    {
+      "code": "12760",
+      "city": "전남",
+      "label": "전남 화순군",
+      "aliases": [],
+      "count": 187,
+      "ai": 0,
+      "start": "12760-3a21bda547",
+      "strict": 0
+    },
+    {
+      "code": "52790",
+      "city": "전북",
+      "label": "전북 고창군",
+      "aliases": [],
+      "count": 112,
+      "ai": 0,
+      "start": "52790-6cb5b5cdbc",
+      "strict": 0
+    },
+    {
+      "code": "52130",
+      "city": "전북",
+      "label": "전북 군산시",
+      "aliases": [],
+      "count": 690,
+      "ai": 0,
+      "start": "52130-aa61bd3a42",
+      "strict": 0
+    },
+    {
+      "code": "52210",
+      "city": "전북",
+      "label": "전북 김제시",
+      "aliases": [],
+      "count": 178,
+      "ai": 0,
+      "start": "52210-5b7d8435f1",
+      "strict": 0
+    },
+    {
+      "code": "52190",
+      "city": "전북",
+      "label": "전북 남원시",
+      "aliases": [],
+      "count": 244,
+      "ai": 0,
+      "start": "52190-e0aeb31116",
+      "strict": 0
+    },
+    {
+      "code": "52730",
+      "city": "전북",
+      "label": "전북 무주군",
+      "aliases": [],
+      "count": 73,
+      "ai": 0,
+      "start": "52730-060663016e",
+      "strict": 0
+    },
+    {
+      "code": "52800",
+      "city": "전북",
+      "label": "전북 부안군",
+      "aliases": [],
+      "count": 140,
+      "ai": 0,
+      "start": "52800-b32aa13d7e",
+      "strict": 0
+    },
+    {
+      "code": "52770",
+      "city": "전북",
+      "label": "전북 순창군",
+      "aliases": [],
+      "count": 63,
+      "ai": 0,
+      "start": "52770-a61f43e69e",
+      "strict": 0
+    },
+    {
+      "code": "52710",
+      "city": "전북",
+      "label": "전북 완주군",
+      "aliases": [],
+      "count": 299,
+      "ai": 0,
+      "start": "52710-a2ed26335d",
+      "strict": 0
+    },
+    {
+      "code": "52140",
+      "city": "전북",
+      "label": "전북 익산시",
+      "aliases": [
+        "익산"
+      ],
+      "count": 643,
+      "ai": 27,
+      "start": "52140-dff9b83a7f",
+      "strict": 6
+    },
+    {
+      "code": "52750",
+      "city": "전북",
+      "label": "전북 임실군",
+      "aliases": [],
+      "count": 67,
+      "ai": 0,
+      "start": "52750-25f48828d3",
+      "strict": 0
+    },
+    {
+      "code": "52740",
+      "city": "전북",
+      "label": "전북 장수군",
+      "aliases": [],
+      "count": 44,
+      "ai": 0,
+      "start": "52740-2318a34238",
+      "strict": 0
+    },
+    {
+      "code": "52113",
+      "city": "전북",
+      "label": "전북 전주시 덕진구",
+      "aliases": [
+        "전주"
+      ],
+      "count": 791,
+      "ai": 11,
+      "start": "52113-2a458c3e1a",
+      "strict": 1
+    },
+    {
+      "code": "52111",
+      "city": "전북",
+      "label": "전북 전주시 완산구",
+      "aliases": [
+        "전주"
+      ],
+      "count": 1069,
+      "ai": 35,
+      "start": "52111-3edd900ec9",
+      "strict": 8
+    },
+    {
+      "code": "52180",
+      "city": "전북",
+      "label": "전북 정읍시",
+      "aliases": [],
+      "count": 253,
+      "ai": 0,
+      "start": "52180-29ba163c8f",
+      "strict": 0
+    },
+    {
+      "code": "52720",
+      "city": "전북",
+      "label": "전북 진안군",
+      "aliases": [],
+      "count": 60,
+      "ai": 0,
+      "start": "52720-c77e88c01d",
+      "strict": 0
+    },
+    {
+      "code": "50130",
+      "city": "제주",
+      "label": "제주 서귀포시",
+      "aliases": [
+        "제주"
+      ],
+      "count": 939,
+      "ai": 11,
+      "start": "50130-37733ad6ec",
+      "strict": 4
+    },
+    {
+      "code": "50110",
+      "city": "제주",
+      "label": "제주 제주시",
+      "aliases": [
+        "제주"
+      ],
+      "count": 2006,
+      "ai": 36,
+      "start": "50110-82f2130bfb",
+      "strict": 10
+    },
+    {
+      "code": "44250",
+      "city": "충남",
+      "label": "충남 계룡시",
+      "aliases": [],
+      "count": 84,
+      "ai": 0,
+      "start": "44250-c66e29a20b",
+      "strict": 0
+    },
+    {
+      "code": "44150",
+      "city": "충남",
+      "label": "충남 공주시",
+      "aliases": [],
+      "count": 401,
+      "ai": 0,
+      "start": "44150-f08774d119",
+      "strict": 0
+    },
+    {
+      "code": "44710",
+      "city": "충남",
+      "label": "충남 금산군",
+      "aliases": [],
+      "count": 119,
+      "ai": 0,
+      "start": "44710-a25dd34f32",
+      "strict": 0
+    },
+    {
+      "code": "44230",
+      "city": "충남",
+      "label": "충남 논산시",
+      "aliases": [],
+      "count": 299,
+      "ai": 0,
+      "start": "44230-8b4680d656",
+      "strict": 0
+    },
+    {
+      "code": "44270",
+      "city": "충남",
+      "label": "충남 당진시",
+      "aliases": [],
+      "count": 369,
+      "ai": 0,
+      "start": "44270-9862840b57",
+      "strict": 0
+    },
+    {
+      "code": "44180",
+      "city": "충남",
+      "label": "충남 보령시",
+      "aliases": [],
+      "count": 278,
+      "ai": 0,
+      "start": "44180-b5f7cbcfe6",
+      "strict": 0
+    },
+    {
+      "code": "44760",
+      "city": "충남",
+      "label": "충남 부여군",
+      "aliases": [],
+      "count": 151,
+      "ai": 0,
+      "start": "44760-367ae5ef3d",
+      "strict": 0
+    },
+    {
+      "code": "44210",
+      "city": "충남",
+      "label": "충남 서산시",
+      "aliases": [],
+      "count": 402,
+      "ai": 0,
+      "start": "44210-b8c1db97fe",
+      "strict": 0
+    },
+    {
+      "code": "44770",
+      "city": "충남",
+      "label": "충남 서천군",
+      "aliases": [],
+      "count": 120,
+      "ai": 0,
+      "start": "44770-989cd03e99",
+      "strict": 0
+    },
+    {
+      "code": "44200",
+      "city": "충남",
+      "label": "충남 아산시",
+      "aliases": [
+        "아산"
+      ],
+      "count": 718,
+      "ai": 28,
+      "start": "44200-8b78e72e76",
+      "strict": 4
+    },
+    {
+      "code": "44810",
+      "city": "충남",
+      "label": "충남 예산군",
+      "aliases": [],
+      "count": 258,
+      "ai": 0,
+      "start": "44810-b04a9aa1af",
+      "strict": 0
+    },
+    {
+      "code": "44131",
+      "city": "충남",
+      "label": "충남 천안시 동남구",
+      "aliases": [
+        "천안"
+      ],
+      "count": 649,
+      "ai": 18,
+      "start": "44131-fe670a7909",
+      "strict": 2
+    },
+    {
+      "code": "44133",
+      "city": "충남",
+      "label": "충남 천안시 서북구",
+      "aliases": [
+        "천안"
+      ],
+      "count": 748,
+      "ai": 17,
+      "start": "44133-dd93f5790b",
+      "strict": 6
+    },
+    {
+      "code": "44790",
+      "city": "충남",
+      "label": "충남 청양군",
+      "aliases": [],
+      "count": 77,
+      "ai": 0,
+      "start": "44790-72b884e929",
+      "strict": 0
+    },
+    {
+      "code": "44825",
+      "city": "충남",
+      "label": "충남 태안군",
+      "aliases": [],
+      "count": 181,
+      "ai": 0,
+      "start": "44825-838195009f",
+      "strict": 0
+    },
+    {
+      "code": "44800",
+      "city": "충남",
+      "label": "충남 홍성군",
+      "aliases": [],
+      "count": 258,
+      "ai": 0,
+      "start": "44800-5c795ee517",
+      "strict": 0
+    },
+    {
+      "code": "43760",
+      "city": "충북",
+      "label": "충북 괴산군",
+      "aliases": [],
+      "count": 103,
+      "ai": 0,
+      "start": "43760-70ee4ab709",
+      "strict": 0
+    },
+    {
+      "code": "43800",
+      "city": "충북",
+      "label": "충북 단양군",
+      "aliases": [],
+      "count": 107,
+      "ai": 0,
+      "start": "43800-40dcba4b6e",
+      "strict": 0
+    },
+    {
+      "code": "43720",
+      "city": "충북",
+      "label": "충북 보은군",
+      "aliases": [],
+      "count": 81,
+      "ai": 0,
+      "start": "43720-97fdb7338c",
+      "strict": 0
+    },
+    {
+      "code": "43740",
+      "city": "충북",
+      "label": "충북 영동군",
+      "aliases": [],
+      "count": 154,
+      "ai": 0,
+      "start": "43740-f8e92e8360",
+      "strict": 0
+    },
+    {
+      "code": "43730",
+      "city": "충북",
+      "label": "충북 옥천군",
+      "aliases": [],
+      "count": 140,
+      "ai": 0,
+      "start": "43730-84c9a18798",
+      "strict": 0
+    },
+    {
+      "code": "43770",
+      "city": "충북",
+      "label": "충북 음성군",
+      "aliases": [],
+      "count": 255,
+      "ai": 0,
+      "start": "43770-933358ff6d",
+      "strict": 0
+    },
+    {
+      "code": "43150",
+      "city": "충북",
+      "label": "충북 제천시",
+      "aliases": [],
+      "count": 386,
+      "ai": 0,
+      "start": "43150-8d0680708a",
+      "strict": 0
+    },
+    {
+      "code": "43745",
+      "city": "충북",
+      "label": "충북 증평군",
+      "aliases": [],
+      "count": 88,
+      "ai": 0,
+      "start": "43745-7465d816e8",
+      "strict": 0
+    },
+    {
+      "code": "43750",
+      "city": "충북",
+      "label": "충북 진천군",
+      "aliases": [],
+      "count": 232,
+      "ai": 0,
+      "start": "43750-dfa00a8c76",
+      "strict": 0
+    },
+    {
+      "code": "43111",
+      "city": "충북",
+      "label": "충북 청주시 상당구",
+      "aliases": [
+        "청주"
+      ],
+      "count": 501,
+      "ai": 19,
+      "start": "43111-9d5e036a95",
+      "strict": 3
+    },
+    {
+      "code": "43112",
+      "city": "충북",
+      "label": "충북 청주시 서원구",
+      "aliases": [
+        "청주"
+      ],
+      "count": 394,
+      "ai": 6,
+      "start": "43112-c961b4ee2a",
+      "strict": 1
+    },
+    {
+      "code": "43114",
+      "city": "충북",
+      "label": "충북 청주시 청원구",
+      "aliases": [
+        "청주"
+      ],
+      "count": 406,
+      "ai": 6,
+      "start": "43114-0bd534146b",
+      "strict": 2
+    },
+    {
+      "code": "43113",
+      "city": "충북",
+      "label": "충북 청주시 흥덕구",
+      "aliases": [
+        "청주"
+      ],
+      "count": 585,
+      "ai": 15,
+      "start": "43113-f423ef178e",
+      "strict": 3
+    },
+    {
+      "code": "43130",
+      "city": "충북",
+      "label": "충북 충주시",
+      "aliases": [],
+      "count": 568,
+      "ai": 0,
+      "start": "43130-789dd0a57f",
+      "strict": 0
+    }
+  ]
+}

@@ -2,15 +2,36 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './style.css';
 import { App } from './App';
-import { isOrigin, isPick } from './places';
+import { isPick, isOrigin, tokenCode, loadArea, areaByCode, fromUrl } from './places';
 
 const root = document.getElementById('root')!;
 const base = import.meta.env.BASE_URL;
-const [kind, id] = location.pathname.slice(base.length).split('/');
-const start = root.dataset.start ?? (kind === 'seongsu' ? id : undefined);
-const meet = root.dataset.meet ?? (kind === 'meet' ? id : undefined);
-const app = (
-  <App start={isOrigin(start) ? start : 'daelim'} meet={isPick(meet) ? meet : undefined} base={base} />
+async function boot() {
+  const [kind, id] = location.pathname.slice(base.length).split('/');
+  const meet =
+    root.dataset.meet ??
+    (kind === 'meet' ? id || new URLSearchParams(location.search).get('id') : undefined);
+  const zone = kind === 'area' ? id : meet ? tokenCode(meet) : '';
+  if (zone && areaByCode.has(zone)) await loadArea(base, zone);
+  if (kind === 'meet' && !isPick(meet)) throw Error('약속한 카페를 찾을 수 없어요.');
+  const start = root.dataset.start || fromUrl(base);
+  const app = (
+    <App start={isOrigin(start) ? start : 'daelim'} meet={isPick(meet) ? meet : undefined} base={base} />
+  );
+  if (root.dataset.start && root.hasChildNodes()) hydrateRoot(root, app);
+  else createRoot(root).render(app);
+}
+boot().catch(() =>
+  createRoot(root).render(
+    <main className="frame recover">
+      <h1>카페 정보를 열지 못했어요.</h1>
+      <p>연결 상태나 공유 링크를 확인해 주세요.</p>
+      <button className="btn primary" onClick={() => location.reload()}>
+        다시 시도
+      </button>
+      <a className="textLink" href={base}>
+        홈으로 돌아가기
+      </a>
+    </main>,
+  ),
 );
-if (root.hasChildNodes()) hydrateRoot(root, app);
-else createRoot(root).render(app);

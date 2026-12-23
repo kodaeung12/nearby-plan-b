@@ -2,12 +2,24 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { App } from '../src/App';
-import { origins, picks, place, type Origin, type Pick } from '../src/places';
+import {
+  areas,
+  origins,
+  picks,
+  place,
+  planFor,
+  meetPath,
+  registerArea,
+  type Origin,
+  type Pick,
+} from '../src/places';
 
 type Page = {
   path: string;
-  start: Origin;
+  start?: Origin;
   meet?: Pick;
+  areaCode?: string;
+  listName?: string;
   title: string;
   description: string;
 };
@@ -23,17 +35,18 @@ const pages: Page[] = [
   {
     path: '',
     start: 'daelim',
-    title: brand + ' | 성수 카페가 만석일 때 갈 곳',
+    title: brand + ' | 전국 카페가 만석일 때 갈 곳',
     description:
-      '대림창고, 어니언 성수, 브루크 성수가 만석이라면? AI 한 곳만 반복해 언급한 근처 카페 두 곳을 지도로 보고 새 약속 장소를 공유하세요.',
+      '약속한 카페가 만석이라면? 전국에서 지역을 골라 근처 카페와 직선거리를 지도로 확인하고 새 약속 장소를 공유하세요.',
   },
   ...origins.map((start) => {
     const venue = place(start);
     return {
       path: `seongsu/${start}/`,
       start,
+      listName: `${venue.name} 근처 대안 카페`,
       title: `${venue.name} 근처 대안 카페 | ${brand}`,
-      description: `${venue.name}에서 자리를 찾기 어렵다면, 근처의 대안 카페 두 곳을 지도에서 살펴보세요.`,
+      description: `${venue.name}에서 자리를 찾기 어렵다면, AI 한 곳이 반복해 언급한 근처 대안 카페와 직선거리를 지도에서 살펴보세요.`,
     };
   }),
   ...picks.map((meet) => {
@@ -43,9 +56,22 @@ const pages: Page[] = [
       start: 'daelim' as const,
       meet,
       title: `${venue.name}에서 만나요 | ${brand}`,
-      description: `서울 성동구 ${venue.addr}. ${venue.desc}`,
+      description: `${venue.fullAddr}. ${venue.desc}`,
     };
   }),
+  ...areas.map(({ code, label, start }) => ({
+    path: `area/${code}/`,
+    start,
+    areaCode: code,
+    listName: `${label} 근처 대안 카페`,
+    title: `${label} 카페가 만석일 때 갈 곳 | ${brand}`,
+    description: `${label}에서 약속한 카페가 만석이라면, 근처 카페 후보와 직선거리를 확인하고 새 약속 장소를 공유하세요.`,
+  })),
+  {
+    path: 'meet/',
+    title: `전국 카페 약속 장소 공유 | ${brand}`,
+    description: '친구가 공유한 전국 카페의 이름과 주소를 확인하고 지도에서 약속 장소를 찾아보세요.',
+  },
 ];
 
 function escapeMarkup(value: string) {
@@ -57,15 +83,64 @@ function escapeMarkup(value: string) {
     .replaceAll("'", '&#39;');
 }
 
+function cafe(id: Pick, url: URL) {
+  const venue = place(id);
+  return {
+    '@type': 'CafeOrCoffeeShop',
+    name: venue.name,
+    url: url.href,
+    address: venue.fullAddr,
+    geo: { '@type': 'GeoCoordinates', latitude: venue.lat, longitude: venue.lon },
+    hasMap: venue.mapUrl,
+  };
+}
+
+function structuredData(page: Page, url: URL) {
+  const context = 'https://schema.org';
+  if (page.meet) return { '@context': context, ...cafe(page.meet, url) };
+
+  if (page.start && page.listName) {
+    const items = planFor(page.start).pair;
+    return {
+      '@context': context,
+      '@type': 'ItemList',
+      name: page.listName,
+      description: page.description,
+      url: url.href,
+      numberOfItems: items.length,
+      itemListElement: items.map((id, index) => {
+        const meeting = new URL(meetPath(id), site);
+        return { '@type': 'ListItem', position: index + 1, item: cafe(id, meeting) };
+      }),
+    };
+  }
+
+  if (page.path === '') {
+    return {
+      '@context': context,
+      '@type': 'WebApplication',
+      name: brand,
+      description: page.description,
+      url: url.href,
+      inLanguage: 'ko',
+      applicationCategory: 'LifestyleApplication',
+      operatingSystem: 'Web',
+      isAccessibleForFree: true,
+    };
+  }
+}
+
 function metadata(page: Page) {
   const title = escapeMarkup(page.title);
   const description = escapeMarkup(page.description);
-  const url = escapeMarkup(new URL(page.path, site).href);
+  const canonical = new URL(page.path, site);
+  const url = escapeMarkup(canonical.href);
   const image = escapeMarkup(new URL('share.jpg', site).href);
-  return [
+  const schema = structuredData(page, canonical);
+  const tags = [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
-    `<link rel="canonical" href="${url}" />`,
+    page.start ? `<link rel="canonical" href="${url}" />` : '<meta name="robots" content="noindex" />',
     '<meta property="og:type" content="website" />',
     '<meta property="og:locale" content="ko_KR" />',
     `<meta property="og:site_name" content="${brand}" />`,
@@ -75,9 +150,14 @@ function metadata(page: Page) {
     `<meta property="og:image" content="${image}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="여기 옆, 플랜B 성수 카페 안내" />',
+    '<meta property="og:image:alt" content="여기 옆, 플랜B 전국 카페 안내" />',
     '<meta name="twitter:card" content="summary_large_image" />',
-  ].join('\n    ');
+  ];
+  if (schema) {
+    const json = JSON.stringify(schema).replaceAll('<', '\\u003c');
+    tags.push(`<script type="application/ld+json">${json}</script>`);
+  }
+  return tags.join('\n    ');
 }
 
 const template = await readFile(join(output, 'index.html'), 'utf8');
@@ -86,9 +166,16 @@ if (!template.includes(rootPlaceholder) || !metaPlaceholder.test(template)) {
 }
 
 for (const page of pages) {
-  const markup = renderToString(<App start={page.start} meet={page.meet} base={base} />);
-  const meetAttribute = page.meet ? ` data-meet="${page.meet}"` : '';
-  const root = `<div id="root" data-start="${page.start}"${meetAttribute}>${markup}</div>`;
+  if (page.areaCode) {
+    const data = await readFile(join('public', 'korea', `${page.areaCode}.json`), 'utf8');
+    registerArea(page.areaCode, JSON.parse(data));
+  }
+  let root = rootPlaceholder;
+  if (page.start) {
+    const markup = renderToString(<App start={page.start} meet={page.meet} base={base} />);
+    const meetAttribute = page.meet ? ` data-meet="${escapeMarkup(page.meet)}"` : '';
+    root = `<div id="root" data-start="${escapeMarkup(page.start)}"${meetAttribute}>${markup}</div>`;
+  }
   const html = template
     .replace(metaPlaceholder, () => metadata(page))
     .replace(rootPlaceholder, () => root);
@@ -97,9 +184,9 @@ for (const page of pages) {
   await writeFile(join(directory, 'index.html'), html);
 }
 
-const sitemapEntries = pages.map(
-  ({ path }) => `  <url><loc>${escapeMarkup(new URL(path, site).href)}</loc></url>`,
-);
+const sitemapEntries = pages
+  .filter(({ start }) => start !== undefined)
+  .map(({ path }) => `  <url><loc>${escapeMarkup(new URL(path, site).href)}</loc></url>`);
 await writeFile(
   join(output, 'sitemap.xml'),
   [
@@ -141,7 +228,7 @@ await writeFile(
     <main>
       <a href="${home}">${brand}</a>
       <h1>페이지를 찾을 수 없어요</h1>
-      <p>홈으로 돌아가거나 성수의 출발지를 골라주세요.</p>
+      <p><a href="${home}">홈에서 전국 지역을 다시 선택</a>하거나 성수의 출발지에서 시작해 보세요.</p>
       <ul>
 ${returnLinks.join('\n')}
       </ul>
