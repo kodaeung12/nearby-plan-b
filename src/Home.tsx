@@ -100,6 +100,9 @@ export function Home({
           <button className="fromHere" onClick={locate} aria-haspopup="dialog">
             <LocateFixed />내 주변 카페 찾기
           </button>
+          <a href={base+'together/'} className="groupEntry">
+            <Route size={21}/> 성수동에서 친구와 만날 곳 찾기 <ArrowRight size={18}/>
+          </a>
         </div>
       </section>
       <section className="routeDemo" aria-labelledby="demoTitle">
