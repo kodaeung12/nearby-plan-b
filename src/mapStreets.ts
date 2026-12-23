@@ -53,6 +53,7 @@ export function drawLocalStreets(
   camera: Camera,
   size: MapSize,
   reserved: Bounds[],
+  journal = false,
 ) {
   const context = canvas.getContext('2d');
   if (!context) return;
@@ -66,7 +67,7 @@ export function drawLocalStreets(
     canvas.height = height;
   }
   ctx.setTransform(dp, 0, 0, dp, 0, 0);
-  ctx.fillStyle = '#f1efe7';
+  ctx.fillStyle = journal ? '#f4f0e6' : '#f2f3ee';
   ctx.fillRect(0, 0, w, h);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -80,7 +81,11 @@ export function drawLocalStreets(
   }
 
   polygons.forEach((rows, index) => {
-    ctx.fillStyle = ['#e6e2d8', '#c8dfbb', '#b6dce9'][index];
+    ctx.fillStyle = [
+      journal ? '#e8e1d4' : '#e5e8e2',
+      journal ? '#cbd9c1' : '#c1e2cc',
+      journal ? '#c8dce3' : '#badff3',
+    ][index];
     ctx.beginPath();
     for (const row of rows) {
       draw(row);
@@ -97,16 +102,16 @@ export function drawLocalStreets(
     rows.forEach(({ points }) => draw(points));
     ctx.stroke();
   }
-  stroke(paths, 2, '#fffef9');
-  stroke(services, 3.8, '#fffefb');
-  stroke(residential, 7, '#fffefb');
-  stroke(main, 14, '#e5dfd1');
-  stroke(main, 12.5, '#fffcf2');
-  stroke(rail, 4.6, '#84c998');
+  stroke(paths, 2, journal ? '#fffdf7' : '#ffffff');
+  stroke(services, 3.8, journal ? '#fffdf7' : '#ffffff');
+  stroke(residential, 7, journal ? '#fffdf7' : '#ffffff');
+  stroke(main, 14, journal ? '#dbd1c1' : '#dee0d7');
+  stroke(main, 12.5, journal ? '#fffdf7' : '#ffffff');
+  stroke(rail, 4.6, journal ? '#92baa0' : '#88c8a5');
 
   const taken = [...reserved];
   for (const [lon, lat, label, type] of labels) {
-    if (!type && camera.zoom < 16.55) continue;
+    if (!type && camera.zoom < (journal ? 15.7 : 16.55)) continue;
     const [x, y] = screenPoint(mercator({ lon, lat }), camera, size);
     ctx.font =
       (type === 3 ? '700 15px' : type ? '700 13px' : '500 11px') + ' "Pretendard Variable",sans-serif';
@@ -130,7 +135,7 @@ export function drawLocalStreets(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (station) {
-      ctx.fillStyle = type === 1 ? '#37a357' : '#dbaa38';
+      ctx.fillStyle = type === 1 ? '#37a357' : '#94b0d2';
       ctx.beginPath();
       ctx.arc(-22, 0, 9, 0, Math.PI * 2);
       ctx.fill();
@@ -138,10 +143,21 @@ export function drawLocalStreets(
       ctx.fillText(type === 1 ? '2' : '숲', -22, 1);
       ctx.translate(9, 0);
     }
-    ctx.strokeStyle = '#faf9ef';
+    ctx.strokeStyle = journal ? '#fffcf5' : '#f7f9f5';
     ctx.lineWidth = 3;
     ctx.strokeText(label, 0, 0);
-    ctx.fillStyle = type === 3 ? '#a7a293' : type ? '#41824e' : '#77786f';
+    ctx.fillStyle =
+      type === 3
+        ? journal
+          ? '#a89c88'
+          : '#95a69b'
+        : type
+          ? journal
+            ? '#628574'
+            : '#679c8e'
+          : journal
+            ? '#998b78'
+            : '#808e84';
     ctx.fillText(label, 0, 0);
     ctx.restore();
     taken.push([left, top, right, bottom]);

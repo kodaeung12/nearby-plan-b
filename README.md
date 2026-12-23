@@ -1,5 +1,19 @@
 # 여기 옆, 플랜B
 
+## 성수동에서 친구와 만날 곳 찾기
+
+**[Plan B. 성수 커피 산책 열기](https://kodaeung12.github.io/nearby-plan-b/together/)**
+
+왼쪽에서 화살표로 다음 카페를 고르면 오른쪽 지도에 일행별 직선거리가 표시됩니다. 휴대폰에서는 사진을 좌우로 밀어도 돼요. 사진은 분위기를 보여주는 연출 이미지입니다. 매장과 메뉴, 좌석 상태와 영업 여부는 방문 전에 확인하세요.
+
+지도와 출발지 목록의 번호를 눌러 2~5명의 위치를 정하세요. 카페 아래 거리 문구를 누르면 내게 가장 가까운 후보와 다른 AI 그룹의 후보를 각각 비교할 수 있어요. ‘여기도 만석’에서 현재 이동 상황을 고르면 다음 카페를 다시 계산합니다.
+
+먼저 도착한 사람의 이동 한도 안에서 일행의 최장 거리와 총거리를 비교합니다. GenRank.com에서 한 AI만 언급한 카페와 여러 AI가 함께 언급한 카페의 결과를 직접 전환할 수 있습니다.
+
+Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/together/index.html`을 여세요. `npm run build`와 `npm run dev`도 이 화면을 자동 생성합니다. 빌드한 사이트에서는 홈의 **성수동에서 친구와 만날 곳 찾기**로 이동합니다.
+
+## 기존 전국 카페 지도
+
 [전국 카페 찾기](https://kodaeung12.github.io/nearby-plan-b/) · [서울 마포구](https://kodaeung12.github.io/nearby-plan-b/area/11440/) · [부산 해운대구](https://kodaeung12.github.io/nearby-plan-b/area/26350/) · [제주 제주시](https://kodaeung12.github.io/nearby-plan-b/area/50110/)
 
 약속한 카페에 자리가 없을 때 다음 카페를 고르고 친구에게 바로 공유할 수 있는 지도입니다.
