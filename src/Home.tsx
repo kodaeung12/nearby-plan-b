@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, LocateFixed, MapPin, Route } from 'lucide-react';
-import { Finder } from './Finder';
+import { Finder, type FinderSnapshot } from './Finder';
 import { areas, planFor, place, span, originPath } from './places';
 
 const neighborhoods = [
@@ -11,6 +11,7 @@ const neighborhoods = [
 ];
 
 type HomeProps = {
+  snapshot?: FinderSnapshot;
   base: string;
   choose: (id: string) => void;
   browse: (area: string) => void;
@@ -19,7 +20,7 @@ type HomeProps = {
   error: string;
 };
 
-export function Home({ base, choose, browse, locate, loading, error }: HomeProps) {
+export function Home({ base, choose, browse, locate, loading, error, snapshot }: HomeProps) {
   const demo = planFor('daelim');
   const cafes = [demo.start, ...demo.pair].map(place);
   return (
@@ -56,7 +57,15 @@ export function Home({ base, choose, browse, locate, loading, error }: HomeProps
           fetchPriority="high"
         />
         <div className="searchDock">
-          <Finder home base={base} loading={loading} choose={choose} browse={browse} error={error} />
+          <Finder
+            home
+            base={base}
+            loading={loading}
+            choose={choose}
+            browse={browse}
+            error={error}
+            snapshot={snapshot}
+          />
           {error && (
             <p className="findError" role="alert">
               {error}

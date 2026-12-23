@@ -22,7 +22,7 @@ import {
   Send,
   Share2,
 } from 'lucide-react';
-import { Finder, NearbyFinder, type NearbyState } from './Finder';
+import { Finder, NearbyFinder, type NearbyState, type FinderSnapshot } from './Finder';
 import { findNearby } from './nearMe';
 import { Home } from './Home';
 import { StreetMap } from './StreetMap';
@@ -111,6 +111,10 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const start = plan.start;
   const source = place(start);
   const [around, setAround] = useState<NearbyState>({});
+  const locationId = useRef(0);
+  // A single in-memory return path. History gets an opaque key, never GPS coordinates.
+  const lastNearby = useRef<{ key: string; state: NearbyState } | null>(null);
+  const [restored, setRestored] = useState<{ key: number; form?: FinderSnapshot }>({ key: 0 });
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState<{ id: string; seq: number }>();
   const [loadError, setLoadError] = useState('');
@@ -163,13 +167,17 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
         location.assign(url);
         return;
       }
+      if (location.pathname + location.search === url && history.state?.searchPanels?.length) {
+        close();
+        return;
+      }
       if (location.pathname + location.search !== url) history.pushState(null, '', url);
       setHome(false);
       setPlan(next);
       setHover(null);
       setFocus(undefined);
       showMap(false);
-      close();
+      clearPopup();
       window.scrollTo({ top: 0, behavior: 'instant' });
     } catch {
       if (version === changeId.current)
@@ -179,6 +187,18 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     }
   }
   const open = (dialog: Popup) => {
+    if (
+      dialog === 'find' ||
+      dialog === 'local' ||
+      dialog === 'nearby' ||
+      (typeof dialog === 'object' && 'region' in dialog)
+    ) {
+      // One entry per search layer so the phone Back gesture closes the current list first.
+      const nearbyKey = dialog === 'nearby' ? String(Date.now()) : history.state?.nearbyKey;
+      if (dialog === 'nearby') lastNearby.current = null;
+      history.pushState({ searchPanels: [...stack, dialog], nearbyKey }, '');
+      setRestored((prev) => ({ key: prev.key + 1 }));
+    }
     setLoadError('');
     setManual('');
     setToast('');
@@ -186,27 +206,44 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   };
   const browse = (region: string) => open(region ? { region } : 'find');
   const locate = () => {
-    const version = ++changeId.current;
+    const version = ++locationId.current;
+    const retry = around.result?.retry;
     if (modal !== 'nearby') open('nearby');
-    setAround({});
-    findNearby(base)
-      .then((items) => {
-        if (version === changeId.current) setAround({ items });
+    const key: string = history.state.nearbyKey;
+    setAround({ result: around.result, pending: true });
+    (retry ? retry() : findNearby(base))
+      .then((result) => {
+        if (version !== locationId.current) return;
+        lastNearby.current = { key, state: { result } };
+        setAround({ result });
       })
       .catch((err) => {
-        if (version === changeId.current) setAround({ error: err.message });
+        if (version === locationId.current) setAround({ error: err.message });
       });
   };
-  const close = () => {
+  const clearPopup = (keepLocation = false) => {
     changeId.current++;
     setLoading(false);
     setLoadError('');
     setStack([]);
-    setAround({});
+    if (!keepLocation) {
+      locationId.current++;
+      setAround({});
+    }
     setManual('');
     setToast('');
   };
+  const close = () => {
+    const depth = history.state?.searchPanels?.length;
+    if (history.state?.nearbyKey) lastNearby.current = null;
+    if (depth) history.go(-depth);
+    else clearPopup();
+  };
   const back = () => {
+    if (history.state?.searchPanels?.length) {
+      history.back();
+      return;
+    }
     setManual('');
     setToast('');
     setStack((s) => s.slice(0, -1));
@@ -221,8 +258,17 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   useEffect(() => {
     let alive = true;
     async function restore() {
+      const panels: Popup[] = history.state?.searchPanels || [];
+      const form: FinderSnapshot | undefined = history.state?.form;
+      const nearby = panels.includes('nearby');
+      clearPopup(nearby);
+      const saved = lastNearby.current;
+      if (nearby && saved && saved.key === history.state?.nearbyKey) {
+        setAround((current) => (current.pending ? current : saved.state));
+      }
+      setRestored((prev) => ({ key: prev.key + 1, form }));
+      setStack(panels);
       if (meet) return;
-      close();
       const version = changeId.current;
       const [kind, code] = location.pathname.slice(base.length).split('/');
       try {
@@ -380,7 +426,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       return (
         <>
           <Finder
-            key={typeof panel === 'string' ? panel : panel.region}
+            key={restored.key}
+            snapshot={restored.form}
             start={home ? undefined : start}
             base={base}
             browse={browse}
@@ -452,6 +499,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       <main className="frame">
         {home ? (
           <Home
+            key={restored.key}
+            snapshot={!stack.length ? restored.form : undefined}
             base={base}
             choose={choose}
             browse={browse}

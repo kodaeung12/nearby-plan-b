@@ -222,6 +222,20 @@
 .aroundMe p {
   line-height: 1.6;
 }
+.aroundMe .nearWarning {
+  padding: 13px 15px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  border-radius: 12px;
+  background: #fff4e7;
+  color: #804623;
+}
+.nearWarning .textLink {
+  margin-top: 7px;
+  min-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .aroundMe .hitList {
   margin-top: 12px;
 }

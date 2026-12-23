@@ -12,7 +12,19 @@ import {
   originPath,
   type Area,
 } from './places';
-import { buildSearchIndex, normalize, searchIndex, type SearchIndex } from './searchIndex';
+import { hasCafeName } from './cafeName';
+import type { NearbyResult } from './nearMe';
+import {
+  buildSearchIndex,
+  normalize,
+  searchIndex,
+  createCafeSearchFields,
+  matchCafeQuery,
+  matchesRegion,
+  regionAreaCode,
+  parseCafeQuery,
+  type SearchIndex,
+} from './searchIndex';
 
 const cities = [
   '서울',
@@ -41,7 +53,7 @@ const featuredCafes = [...origins, ...picks].map((id) => {
     id,
     name: v.name,
     label: v.fullAddr,
-    key: normalize('서울 성수동' + v.name + v.addr + v.fullAddr),
+    search: createCafeSearchFields(areaByCode.get('11200')!, v.name, v.dong, v.fullAddr),
   };
 });
 const regions = areas.map((area) => ({
@@ -55,7 +67,9 @@ type Selection = {
   loading: boolean;
   choose: (id: string) => void;
 };
+export type FinderSnapshot = { input: string; city: string; page: number; scroll: number };
 type FinderProps = Selection & {
+  snapshot?: FinderSnapshot;
   start?: string;
   region?: string;
   home?: boolean;
@@ -66,10 +80,6 @@ type FinderProps = Selection & {
 const quick = ['11200', '11440', '11680', '26350', '50110', '51150', '28185', '41135']
   .map((code) => areaByCode.get(code))
   .filter((area): area is Area => !!area);
-const hongdae = ['서교동', '동교동', '연남동', '상수동'];
-const neighborhood = (code: string, dong: string) =>
-  code === '성수' ? dong.startsWith('성수동') : code !== '홍대' || hongdae.includes(dong);
-
 function CafeLinks({
   hits,
   start,
@@ -154,19 +164,40 @@ function CafeLinks({
   );
 }
 
-export type NearbyState = { items?: CafeHit[]; error?: string };
+export type NearbyState = { result?: NearbyResult; pending?: boolean; error?: string };
 export function NearbyFinder({
   browse,
-  items,
+  result,
+  pending,
   error,
   retry,
   ...props
 }: FinderProps & NearbyState & { retry: () => void }) {
+  const items = result?.hits;
+  const missing = result?.failedAreaCodes.length ?? 0;
   return (
     <div className="finder aroundMe">
-      {!items && !error && <p role="status">현재 위치에서 가까운 카페를 찾고 있어요…</p>}
+      {pending && (
+        <p role="status">
+          {result
+            ? '불러오지 못한 지역을 다시 확인하고 있어요…'
+            : '현재 위치에서 가까운 카페를 찾고 있어요…'}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
-      {items?.length === 0 && <p>직선 3km 안에 등록된 카페가 없어요.</p>}
+      {!!missing && !pending && (
+        <div className="nearWarning">
+          <p role="status">
+            {result?.allAreasFailed
+              ? '주변 지역 정보를 불러오지 못했어요.'
+              : '주변 ' + missing + '개 지역을 불러오지 못해 일부 카페가 빠질 수 있어요.'}
+          </p>
+          <button className="textLink" onClick={retry} disabled={props.loading}>
+            실패한 지역만 다시 불러오기
+          </button>
+        </div>
+      )}
+      {items?.length === 0 && !missing && <p>직선 3km 안에 등록된 카페가 없어요.</p>}
       {!!items?.length && (
         <>
           <p>
@@ -179,9 +210,9 @@ export function NearbyFinder({
       )}
       {props.loading && <p role="status">근처 카페를 찾고 있어요…</p>}
       <div className="nearLinks">
-        {error && (
+        {!result && !pending && (
           <button className="btn" onClick={retry}>
-            다시 시도
+            {error ? '다시 시도' : '내 위치 확인'}
           </button>
         )}
         <button className="btn primary" onClick={() => browse('')}>
@@ -197,31 +228,33 @@ export function Finder({
   start,
   region = '',
   home = false,
+  snapshot,
   error,
   browse,
   base,
   choose,
   loading,
 }: FinderProps) {
-  const [input, setInput] = useState('');
-  const [city, setCity] = useState(cities.includes(region) ? region : '');
+  const [input, setInput] = useState(snapshot?.input ?? '');
+  const [city, setCity] = useState(snapshot?.city ?? (cities.includes(region) ? region : ''));
   const [directory, setDirectory] = useState(index);
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(0);
-  const [page, setPage] = useState(1);
-  const [expanded, setExpanded] = useState(false);
+  const [page, setPage] = useState(snapshot?.page ?? 1);
+  const [expanded, setExpanded] = useState(!!snapshot?.input);
+  const restoreScroll = useRef(snapshot?.scroll || 0);
   const delayed = useDeferredValue(input);
   const q = normalize(delayed);
   const ref = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const code = region === '홍대' ? '11440' : region === '성수' ? '11200' : region;
+  const code = regionAreaCode(region);
   const zone = areaByCode.get(code);
   const local = !!zone;
   const areaName = region === '홍대' || region === '성수' ? region : zone?.label;
   const wantIndex = !local && (!!input || expanded);
   useEffect(() => {
-    if (home || !window.matchMedia('(pointer:fine)').matches) return;
+    if (home || snapshot || !window.matchMedia('(pointer:fine)').matches) return;
     const id = window.setTimeout(() => ref.current?.focus(), 0);
     return () => clearTimeout(id);
   }, [home]);
@@ -274,30 +307,32 @@ export function Finder({
     () =>
       local
         ? areaVenues(code)
-            .filter((id) => neighborhood(region, place(id).dong))
+            .filter((id) => hasCafeName(place(id).name) && matchesRegion(region, code, place(id).dong))
             .map((id) => {
               const v = place(id);
               return {
                 id,
                 name: v.name,
                 label: v.fullAddr,
-                key: normalize(v.name + v.fullAddr + v.dong),
+                search: createCafeSearchFields(zone!, v.name, v.dong, v.fullAddr),
               };
             })
         : [],
     [local, code, region, loaded],
   );
-  const parts = delayed.trim().split(/\s+/).map(normalize).filter(Boolean);
+  const query = useMemo(() => parseCafeQuery(delayed), [delayed]);
   const featured = featuredCafes.filter(
     (v) =>
       (!local || code === '11200') &&
       (!city || city === '서울') &&
-      (!q || parts.every((part) => v.key.includes(part))),
+      matchCafeQuery(query, v.search) !== null,
   );
   const scoped = useMemo(
     () =>
-      local ? localCafes.filter((v) => !q || v.key.includes(q)) : searchIndex(delayed, city, directory),
-    [local, localCafes, delayed, city, directory, q],
+      local
+        ? localCafes.filter((v) => matchCafeQuery(query, v.search) !== null)
+        : searchIndex(delayed, city, directory),
+    [local, localCafes, query, delayed, city, directory],
   );
   const hits = local || q ? [...featured, ...scoped] : [];
   const zones = local
@@ -312,8 +347,43 @@ export function Finder({
           .map(({ area }) => area);
   const hongdaeQuery = !local && q === '홍대' && (!city || city === '서울');
   const busy = local ? !areaVenues(code).length : !!q && !directory;
+  // Keep the search on its own navigation entry. No queries or coordinates go into share URLs.
+  function listElement() {
+    return home ? root.current?.querySelector('.suggestions') : root.current?.closest('dialog');
+  }
+  const remember = () => {
+    const form: FinderSnapshot = { input, city, page, scroll: listElement()?.scrollTop ?? 0 };
+    history.replaceState({ ...history.state, form }, '');
+  };
+  // Give the inline list one Back step, regardless of how many characters were typed.
+  function editQuery(value: string) {
+    if (home && value.trim() && !history.state?.inlineSearch) {
+      history.pushState({ inlineSearch: true }, '');
+    }
+    if (history.state?.form || history.state?.inlineSearch) {
+      const { form, ...entry } = history.state;
+      if (home && value.trim()) entry.form = { input: value, city, page: 1, scroll: 0 };
+      history.replaceState(entry, '');
+    }
+    setInput(value);
+    setPage(1);
+  }
+  useEffect(() => {
+    if (!restoreScroll.current || busy || !hits.length) return;
+    const frame = requestAnimationFrame(() => {
+      const list = listElement();
+      if (list) list.scrollTop = restoreScroll.current;
+      restoreScroll.current = 0;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [busy, hits.length, home]);
+  const selectCafe = (id: string) => {
+    remember();
+    choose(id);
+  };
   const goArea = (region: string) => {
     if (loading) return;
+    remember();
     setExpanded(false);
     browse(region);
   };
@@ -327,7 +397,7 @@ export function Finder({
     if (!q || normalize(input) !== q) return;
     if (hongdaeQuery) return goArea('홍대');
     if (zones.length === 1) return goArea(q === '성수' ? '성수' : zones[0].code);
-    if (!busy && !zones.length && hits.length === 1) choose(hits[0].id);
+    if (!busy && !zones.length && hits.length === 1) selectCafe(hits[0].id);
     else ref.current?.focus();
   };
 
@@ -390,9 +460,8 @@ export function Finder({
             if (input) setExpanded(true);
           }}
           onChange={(e) => {
-            setInput(e.target.value);
+            editQuery(e.target.value);
             setExpanded(true);
-            setPage(1);
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) search();
@@ -402,8 +471,7 @@ export function Finder({
           <button
             className="clearField"
             onClick={() => {
-              setInput('');
-              setPage(1);
+              editQuery('');
               ref.current?.focus();
             }}
             aria-label="검색어 지우기"
@@ -427,8 +495,7 @@ export function Finder({
                   aria-pressed={city === name}
                   onClick={() => {
                     setCity(name);
-                    setInput('');
-                    setPage(1);
+                    editQuery('');
                   }}
                 >
                   {name || '전국'}
@@ -488,7 +555,13 @@ export function Finder({
                 {local ? areaName + ' 카페' : '카페 검색 결과'}
                 <small>가려던 카페를 고르세요</small>
               </h3>
-              <CafeLinks hits={displayed} base={base} start={start} choose={choose} loading={loading} />
+              <CafeLinks
+                hits={displayed}
+                base={base}
+                start={start}
+                choose={selectCafe}
+                loading={loading}
+              />
               {hits.length > displayed.length && (
                 <button className="btn showAll" onClick={() => setPage((n) => n + 1)}>
                   더 보기

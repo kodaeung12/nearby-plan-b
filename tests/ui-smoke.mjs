@@ -124,19 +124,54 @@ async function run(viewport, mobile) {
     assert.equal(await cards.count(), 0, '첫 화면에서는 출발지를 대신 고르지 않습니다.');
     await assertNoOverflow(page, '첫 카페 검색');
     const input = page.locator('.homeFinder input');
+    await input.fill('홍대');
+    await page.locator('.suggestions .hitList a').first().waitFor();
+    await page.goBack();
+    await page.locator('.suggestions').waitFor({ state: 'hidden' });
+    assert.equal(page.url(), base.href, '자동완성 목록에서 뒤로 가면 홈에 머물러야 합니다.');
+    await home.waitFor();
     await input.fill('부산 비비비당');
     await page.locator('.suggestions .hitList a', { hasText: '비비비당' }).first().click();
     await page.getByRole('button', { name: /출발지 변경, 현재 비비비당/ }).waitFor();
     await cards.nth(1).waitFor();
     await page.goBack();
     await home.waitFor();
+    assert.equal(await input.inputValue(), '부산 비비비당');
+    await page.locator('.suggestions .hitList a', { hasText: '비비비당' }).first().waitFor();
 
+    await input.fill('업소명없음');
+    await page.locator('.suggestions .note', { hasText: '검색 결과가 없어요' }).waitFor();
+    await input.fill('성수 투썸플레이스');
+    await page.locator('.suggestions .hitList a', { hasText: '투썸플레이스' }).first().waitFor();
+    const seongsu = await page.locator('.suggestions .hitList a small').allTextContents();
+    assert.ok(
+      seongsu.length > 0 && seongsu.every((label) => label.includes('성수동')),
+      '성수 검색에 다른 동네가 섞였습니다.',
+    );
+    await input.fill('홍대 아지트');
+    const linkIds = (links) =>
+      links.evaluateAll((nodes) => nodes.map((a) => a.getAttribute('href')).sort());
+    const hongdaeLinks = page.locator('.suggestions .hitList a');
+    await hongdaeLinks.filter({ hasText: '잔다리로 99' }).waitFor();
+    const nationalResult = await linkIds(hongdaeLinks);
+    assert.equal(nationalResult.length, 3);
+    await page.getByRole('button', { name: '검색어 지우기' }).click();
     await page.locator('.areaJumps').getByRole('button', { name: '홍대' }).click();
     await dialog.locator('input').fill('아지트');
     await dialog.locator('.hitList a', { hasText: '와우산로19길 18' }).first().waitFor();
     await dialog.locator('.hitList a', { hasText: '잔다리로 99' }).first().waitFor();
     assert.equal(page.url(), base.href);
-    await closeDialog();
+    assert.deepEqual(await linkIds(dialog.locator('.hitList a')), nationalResult);
+    await dialog.locator('.hitList a', { hasText: '잔다리로 99' }).click();
+    await page.getByRole('button', { name: /출발지 변경, 현재 아지트/ }).waitFor();
+    await page.goBack();
+    await dialog.locator('.hitList a', { hasText: '잔다리로 99' }).waitFor();
+    assert.equal(await dialog.locator('input').inputValue(), '아지트');
+    await page.goBack();
+    await dialog.waitFor({ state: 'hidden' });
+    await home.waitFor();
+    assert.equal(page.url(), base.href);
+    assert.equal(await input.inputValue(), '', '목록에서 돌아올 때 지운 검색어가 다시 나타났습니다.');
 
     // Fake location in this browser context only. No real GPS or OS permission prompt.
     await page.evaluate(() => {
@@ -157,10 +192,46 @@ async function run(viewport, mobile) {
     await dialog.getByRole('button', { name: '이전 화면' }).click();
     await dialog.getByRole('alert').waitFor();
     assert.equal(await page.evaluate(() => window.locationRequests), 1);
+    let districtRequests = 0;
+    await page.route('**/korea/11215.json', (r) =>
+      ++districtRequests === 1 ? r.abort() : r.continue(),
+    );
     await dialog.getByRole('button', { name: '다시 시도' }).click();
     const nearest = dialog.locator('.hitList a');
     await nearest.nth(9).waitFor();
     assert.match(await nearest.first().innerText(), /대림창고/);
+    const warning = dialog.locator('.nearWarning');
+    await warning.waitFor();
+    assert.match(await warning.innerText(), /1개 지역/);
+    await nearest.first().click();
+    await cards.nth(1).waitFor();
+    await page.goBack();
+    await nearest.nth(9).waitFor();
+    await warning.waitFor();
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify(history.state)), /37\.5417|127\.0564/);
+    assert.equal(await page.evaluate(() => window.locationRequests), 2);
+    await warning.getByRole('button', { name: '실패한 지역만 다시 불러오기' }).click();
+    await warning.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => !document.querySelector('.aroundMe [role="status"]'));
+    assert.equal(districtRequests, 2);
+    assert.equal(
+      await page.evaluate(() => window.locationRequests),
+      2,
+      '부분 실패 복구 중 위치를 다시 요청했습니다.',
+    );
+    assert.equal(await nearest.count(), 10);
+    await page.unroute('**/korea/11215.json');
+    await nearest.first().click();
+    await cards.nth(1).waitFor();
+    await page.goBack();
+    await nearest.nth(9).waitFor();
+    assert.equal(await warning.count(), 0);
+    await page.goForward();
+    await cards.nth(1).waitFor();
+    await page.goBack();
+    await nearest.nth(9).waitFor();
+    assert.equal(await warning.count(), 0);
+    assert.equal(await page.evaluate(() => window.locationRequests), 2);
     await closeDialog();
     await page.getByRole('link', { name: '성수동 예시로 체험하기' }).click();
     await page.getByRole('heading', { level: 1, name: /자리가 없다면/ }).waitFor();
@@ -337,6 +408,20 @@ async function run(viewport, mobile) {
     await page.goBack();
     await page.locator('.regionSelect', { hasText: '강남구' }).waitFor();
     await assertNoOverflow(page, '지역 변경 후 복원');
+    await dialog.locator('.hitList a').first().waitFor();
+    await dialog.getByRole('button', { name: '이전 화면' }).click();
+    await dialog.locator('.zones button', { hasText: '강릉시' }).waitFor();
+    assert.equal(await dialog.locator('input').inputValue(), '강릉');
+    await closeDialog();
+
+    await checkStatus(page, new URL('area/51150/?from=51150-0c9b98c573', base));
+    await page.getByRole('button', { name: /출발지 변경, 현재 세이렌의별다방/ }).waitFor();
+    assert.deepEqual(await cards.locator('h3').allTextContents(), ['쎄라비', '카페프랑']);
+    assert.match(await cards.nth(1).locator('.meta').innerText(), /240m/);
+    await checkStatus(page, new URL('area/51130/?from=51130-9e15e92aa5', base));
+    await page.getByRole('button', { name: /출발지 변경, 현재 티키타카/ }).waitFor();
+    assert.equal(await cards.count(), 2);
+    assert.doesNotMatch(await choices.innerText(), /업소명없음/);
     const savedIds = ['haerye', nextMeeting.searchParams.get('id')];
     await page.evaluate(
       (ids) => localStorage.setItem('nearby-plan-b:bookmarks', JSON.stringify(ids)),

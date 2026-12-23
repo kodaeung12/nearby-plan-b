@@ -1,4 +1,5 @@
 import areaBounds from './areaBounds.json';
+import { hasCafeName } from './cafeName';
 import { areaVenues, loadArea, metres, origins, picks, place, type Venue } from './places';
 
 const radius = 3000;
@@ -6,6 +7,13 @@ const earthRadius = 6371000;
 const radians = Math.PI / 180;
 
 type NearbyCafe = { id: string; name: string; label: string; distance: string };
+
+export type NearbyResult = {
+  hits: NearbyCafe[];
+  failedAreaCodes: string[];
+  allAreasFailed: boolean;
+  retry?: () => Promise<NearbyResult>;
+};
 
 function currentPosition(): Promise<GeolocationCoordinates> {
   const geolocation = typeof window === 'undefined' ? undefined : window.navigator.geolocation;
@@ -33,7 +41,7 @@ function straightLineDistance(lat: number, lon: number, venue: Venue) {
   return 2 * earthRadius * Math.asin(Math.sqrt(Math.min(1, half)));
 }
 
-export async function findNearby(base: string): Promise<NearbyCafe[]> {
+export async function findNearby(base: string): Promise<NearbyResult> {
   const { latitude: lat, longitude: lon } = await currentPosition();
   if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
     throw new Error('현재 위치를 확인할 수 없어요.');
@@ -57,25 +65,33 @@ export async function findNearby(base: string): Promise<NearbyCafe[]> {
     })
     .map(([code]) => code);
 
-  try {
-    // Requests use the existing static regional files. Coordinates stay in this function.
-    await Promise.all(codes.map((code) => loadArea(base, code)));
-  } catch {
-    throw new Error('주변 카페를 불러오지 못했어요. 다시 시도해 주세요.');
+  async function search(pendingCodes: string[]): Promise<NearbyResult> {
+    // Coordinates stay in this search session. Requests contain only static file paths.
+    const results = await Promise.allSettled(pendingCodes.map(async (code) => loadArea(base, code)));
+    const failedAreaCodes = pendingCodes.filter((_, index) => results[index].status === 'rejected');
+    const failedAreas = new Set(failedAreaCodes);
+    const loadedCodes = codes.filter((code) => !failedAreas.has(code));
+    const hits = [...origins, ...picks, ...loadedCodes.flatMap(areaVenues)]
+      .map((id) => place(id))
+      .filter((venue) => hasCafeName(venue.name))
+      .map((venue) => ({ venue, distance: straightLineDistance(lat, lon, venue) }))
+      .filter((entry) => entry.distance <= radius)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 10)
+      .map(({ venue, distance }) => ({
+        id: venue.id,
+        name: venue.name,
+        label: venue.fullAddr,
+        distance: metres(distance),
+      }));
+
+    return {
+      hits,
+      failedAreaCodes: [...failedAreaCodes],
+      allAreasFailed: codes.length > 0 && loadedCodes.length === 0,
+      retry: failedAreaCodes.length ? () => search(failedAreaCodes) : undefined,
+    };
   }
 
-  return [...origins, ...picks, ...codes.flatMap(areaVenues)]
-    .map((id) => {
-      const venue = place(id);
-      return { venue, distance: straightLineDistance(lat, lon, venue) };
-    })
-    .filter((entry) => entry.distance <= radius)
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, 10)
-    .map(({ venue, distance }) => ({
-      id: venue.id,
-      name: venue.name,
-      label: venue.fullAddr,
-      distance: metres(distance),
-    }));
+  return search(codes);
 }

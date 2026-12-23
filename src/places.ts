@@ -1,6 +1,7 @@
 import catalog from '../data/areas.json';
 import snapshot from '../data/published.json';
 import neighborCafes from './neighborCafes.json';
+import { hasCafeName } from './cafeName';
 export const dataset = snapshot;
 export const genrank = 'https://www.genrank.com/ko-kr/q/' + dataset.slug;
 export const origins = ['daelim', 'onion', 'brook'] as const;
@@ -14,16 +15,19 @@ export const registerSource = 'https://www.data.go.kr/data/15083033/fileData.do'
 export const areas = catalog.areas;
 export const areaByCode = new Map(areas.map((a) => [a.code, a]));
 const isPresetOrigin = (s: unknown): boolean => origins.some((x) => x === s);
-export const isLocal = (s: unknown): boolean =>
-  isPresetOrigin(s) || picks.some((x) => x === s);
+export const isLocal = (s: unknown): boolean => isPresetOrigin(s) || picks.some((x) => x === s);
 export const areaCode = (id: string) => (isLocal(id) ? '11200' : id.slice(0, 5));
 const registered = new Map<string, Venue>();
 const groups = new Map<string, string[]>();
 const requests = new Map<string, Promise<void>>();
+function isNamedVenue(id: string) {
+  const venue = registered.get(id);
+  return !!venue && hasCafeName(venue.name);
+}
 export const isOrigin = (s: unknown): s is string =>
-  typeof s === 'string' && (isLocal(s) || registered.has(s));
+  typeof s === 'string' && (isLocal(s) || isNamedVenue(s));
 export const isPick = (s: unknown): s is string =>
-  typeof s === 'string' && (picks.some((x) => x === s) || registered.has(s));
+  typeof s === 'string' && (picks.some((x) => x === s) || isNamedVenue(s));
 export const isKey = (s: unknown): s is string => isOrigin(s) || isPick(s);
 export const validCode = (s: string) => areaByCode.has(s);
 export const tokenCode = (s: string) =>
@@ -252,7 +256,10 @@ export function registerArea(code: string, rows: Row[]) {
   const zone = areaByCode.get(code);
   if (!zone || !Array.isArray(rows) || rows.length !== zone.count)
     throw Error('지역 정보가 맞지 않아요.');
-  groups.set(code, rows.map((row) => registerVenue(zone, row)));
+  groups.set(
+    code,
+    rows.map((row) => registerVenue(zone, row)),
+  );
 }
 export function areaVenues(code: string) {
   return groups.get(code) || [];
@@ -286,7 +293,7 @@ export function fromUrl(base: string) {
   if (code && areaByCode.has(code)) {
     const from = params.get('from') || '';
     const manual = code === '11200' && picks.some((id) => id === from);
-    const national = tokenCode(from) === code && areaVenues(code).includes(from);
+    const national = tokenCode(from) === code && isOrigin(from) && areaVenues(code).includes(from);
     return manual || national ? from : areaByCode.get(code)!.start;
   }
   return kind === 'seongsu' && isPresetOrigin(part) ? part : 'daelim';
@@ -318,10 +325,10 @@ export function routeTotal(start: Key, pair: Pick[]) {
 const combinations = new Map<string, [string, string][]>();
 const nearbyRadius = 1400;
 
-function nearbyVenues(start: string, pool: readonly string[]) {
+function nearbyVenues(start: string, pool: readonly string[], includeIneligible = false) {
   const origin = place(start);
   return pool
-    .filter((id) => id !== start)
+    .filter((id) => id !== start && (includeIneligible || isOrigin(id)))
     .map((id) => ({ id, d: distance(start, id), v: place(id) }))
     .filter(({ v, d }) => d >= 15 && v.fullAddr !== origin.fullAddr && v.name !== origin.name)
     .sort((a, b) => a.d - b.d);
@@ -329,6 +336,12 @@ function nearbyVenues(start: string, pool: readonly string[]) {
 
 type NearbyVenue = ReturnType<typeof nearbyVenues>[number];
 const evidenceRank = (v: Venue) => (v.qualified ? 0 : v.active ? 1 : 2);
+const comparePriority = (a: NearbyVenue, b: NearbyVenue) =>
+  Number(a.d > nearbyRadius) - Number(b.d > nearbyRadius) || evidenceRank(a.v) - evidenceRank(b.v);
+
+function canPair(a: NearbyVenue, b: NearbyVenue, leg: number) {
+  return a.v.addr !== b.v.addr && a.v.name !== b.v.name && leg >= 15;
+}
 
 function candidatePairs(shortlist: NearbyVenue[], distanceOrder = false) {
   const pairs: [string, string][] = [];
@@ -336,45 +349,82 @@ function candidatePairs(shortlist: NearbyVenue[], distanceOrder = false) {
     const a = shortlist[i];
     for (let j = i + 1; j < shortlist.length; j++) {
       const b = shortlist[j];
-      if (a.v.addr === b.v.addr || a.v.name === b.v.name || distance(a.id, b.id) < 15) continue;
+      if (!canPair(a, b, distance(a.id, b.id))) continue;
       pairs.push(distanceOrder && a.d > b.d ? [b.id, a.id] : [a.id, b.id]);
     }
   }
   return pairs;
 }
 
-function nearby(start: string) {
-  const prior = combinations.get(start);
-  if (prior) return prior;
+function nearbyCandidates(start: string, includeIneligible = false) {
   const code = areaCode(start);
-  if (!groups.has(code)) return [];
   const pool = areaVenues(code);
   const adjacent = [...picks, ...(neighborhood.get(code) || [])].filter(
     (id) => distance(start, id) <= nearbyRadius,
   );
-  const nearest = nearbyVenues(start, [...pool, ...adjacent]);
-  const compare = (a: NearbyVenue, b: NearbyVenue) =>
-    Number(a.d > nearbyRadius) - Number(b.d > nearbyRadius) ||
-    evidenceRank(a.v) - evidenceRank(b.v) ||
-    a.d - b.d;
+  const nearest = nearbyVenues(start, [...pool, ...adjacent], includeIneligible);
   // Rural areas may need more distance to show two alternatives.
   const limit = Math.max(nearbyRadius, nearest[2]?.d || 0);
-  const shortlist = nearest.filter((x) => x.d <= limit).sort(compare).slice(0, 7);
-  const pairs = candidatePairs(shortlist);
-  if (!pairs.length && shortlist.length) {
-    const first = shortlist[0];
-    const second = nearest.find(
-      (b) => first.v.addr !== b.v.addr && first.v.name !== b.v.name && distance(first.id, b.id) >= 15,
+  const ranked = nearest.filter((x) => x.d <= limit).sort((a, b) => comparePriority(a, b) || a.d - b.d);
+  return { nearest, ranked };
+}
+
+function shortlistPairs(ranked: NearbyVenue[], nearest: NearbyVenue[]) {
+  const pairs = candidatePairs(ranked.slice(0, 7));
+  if (!pairs.length && ranked.length) {
+    const first = ranked[0];
+    const second = nearest.find((candidate) =>
+      canPair(first, candidate, distance(first.id, candidate.id)),
     );
     if (second) pairs.push([first.id, second.id]);
+  }
+  return pairs;
+}
+
+function preferredPair(ranked: NearbyVenue[]): [string, string] | undefined {
+  for (const first of ranked) {
+    let second: NearbyVenue | undefined;
+    let shortestLeg = Infinity;
+    for (const candidate of ranked) {
+      if (second && comparePriority(candidate, second) > 0) break;
+      const leg = distance(first.id, candidate.id);
+      if (leg < shortestLeg && canPair(first, candidate, leg)) {
+        second = candidate;
+        shortestLeg = leg;
+      }
+    }
+    if (second) return [first.id, second.id];
+  }
+}
+
+function nearby(start: string) {
+  const prior = combinations.get(start);
+  if (prior) return prior;
+  if (!isOrigin(start) || !groups.has(areaCode(start))) return [];
+  const { ranked, nearest } = nearbyCandidates(start);
+  const pairs = shortlistPairs(ranked, nearest);
+  const preferred = preferredPair(ranked);
+  if (preferred) {
+    const index = pairs.findIndex(([a, b]) => a === preferred[0] && b === preferred[1]);
+    if (index >= 0) pairs.splice(index, 1);
+    pairs.unshift(preferred);
   }
   combinations.set(start, pairs);
   return pairs;
 }
 
 function legacyNearbyPair(start: string, pair: string) {
+  const [first, second, ...rest] = pair.split(',');
+  if (!first || !second || rest.length || !isOrigin(first) || !isOrigin(second)) return;
+  // Retain the exact shortlist used by shared routes before the distance from B was used.
+  const previousCandidates = nearbyCandidates(start, true);
+  const previous = shortlistPairs(previousCandidates.ranked, previousCandidates.nearest).find(
+    (choice) => choice.join() === pair,
+  );
+  if (previous || isLocal(start)) return previous;
+
   // Previously shared routes saved the nearer venue first and used distance discounts.
-  const nearest = nearbyVenues(start, areaVenues(areaCode(start)));
+  const nearest = nearbyVenues(start, areaVenues(areaCode(start)), true);
   const limit = Math.max(nearbyRadius, nearest[2]?.d || 0);
   const score = ({ d, v }: NearbyVenue) => d - (v.qualified ? 1300 : v.active ? 650 : 0) - v.count * 20;
   const shortlist = nearest.filter((x) => x.d <= limit).sort((a, b) => score(a) - score(b));
@@ -415,7 +465,7 @@ export function readPlan(start: Origin, search: string): Plan {
   const requested = q.get('pair');
   const pair =
     choices.find((r) => r.join() === requested) ||
-    (requested && !isLocal(start) ? legacyNearbyPair(start, requested) : undefined);
+    (requested && !isPresetOrigin(start) ? legacyNearbyPair(start, requested) : undefined);
   if (requested !== null && !pair) return planFor(start);
   return {
     start,

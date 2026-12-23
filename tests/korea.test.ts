@@ -13,6 +13,8 @@ import {
   isOrigin,
   isPick,
   meetPath,
+  nextPair,
+  options,
   originPath,
   picks,
   place,
@@ -137,11 +139,65 @@ test('단독 반복, 다른 AI 언급, 일반 카페 순으로 가까운 대안�
   const [first, second] = mentioned.pair.map(place);
   assert.ok(first.active && !first.qualified);
   assert.equal(second.active, 0);
-  assert.ok(distance(mentioned.start, first.id) > distance(mentioned.start, second.id));
+  assert.equal(second.id, '12330-a47f947148');
+  assert.ok(distance(first.id, second.id) < 20);
 
   const ordinary = planFor('51820-725282ad87');
   assert.ok(ordinary.pair.every((id) => place(id).active === 0));
   assert.ok(distance(ordinary.start, ordinary.pair[0]) <= distance(ordinary.start, ordinary.pair[1]));
+});
+
+test('강릉 세이렌의별다방에서 출발하면 쎄라비와 가까운 카페프랑을 추천한다', () => {
+  const start = '51150-0c9b98c573';
+  const first = '51150-637dd98624';
+  const second = '51150-54d090943b';
+  const previous = '51150-b3c3bf7600';
+  assert.deepEqual(planFor(start).pair, [first, second]);
+  assert.ok(distance(start, first) <= 1400 && distance(start, second) <= 1400);
+  assert.equal(Math.round(distance(first, second)), 241);
+  assert.equal(Math.round(distance(first, previous)), 2428);
+  assert.deepEqual(nextPair({ ...planFor(start), step: 1 }), {
+    start,
+    pair: [first, previous],
+    step: 0,
+  });
+  const query = new URLSearchParams({ pair: [first, previous].join(), step: '2' });
+  assert.deepEqual(readPlan(start, query.toString()), { start, pair: [first, previous], step: 2 });
+});
+
+test('업소명없음은 등록 자료에 남고 티키타카는 정상 출발지로 복원된다', () => {
+  const placeholders = areas.flatMap(({ code }) =>
+    areaVenues(code).filter((id) => place(id).name === '업소명없음'),
+  );
+  assert.equal(placeholders.length, 90);
+  for (const id of placeholders) {
+    const code = areaCode(id);
+    assert.equal(isOrigin(id), false);
+    assert.equal(isPick(id), false);
+    assert.deepEqual(options(id), []);
+    assert.equal(
+      readStart(new URL(originPath(id), base)),
+      areas.find((area) => area.code === code)!.start,
+    );
+  }
+
+  const tikitaka = '51130-9e15e92aa5';
+  assert.equal(place(tikitaka).name, '티키타카');
+  assert.equal(readStart(new URL(originPath(tikitaka), base)), tikitaka);
+  assert.ok(options('51130-0dd691056e').some((pair) => pair.includes(tikitaka)));
+  assert.ok(planFor(tikitaka).pair.every((id) => place(id).name !== '업소명없음'));
+  const start = '51130-0ac69b5d49';
+  const first = '51130-d27544e01f',
+    second = '51130-34b462d4d8';
+  assert.equal(place(second).name, '업소명없음');
+  assert.ok(options(start).every((pair) => !pair.includes(second)));
+  for (const pair of [
+    [first, second],
+    [second, first],
+  ]) {
+    const query = new URLSearchParams({ pair: pair.join(), step: '2' });
+    assert.deepEqual(readPlan(start, query.toString()), planFor(start));
+  }
 });
 
 test('전국 추천 순서가 바뀌어도 기존 공유 링크의 동선과 진행 단계를 복원한다', () => {
@@ -158,11 +214,14 @@ test('전국 추천 순서가 바뀌어도 기존 공유 링크의 동선과 진
 test('성동구의 전국 자료 출발지에서 수동 확인한 성수 추천을 공유할 수 있다', () => {
   const start = '11200-2ec026aab1';
   const plan = planFor(start);
-  assert.deepEqual(plan.pair, ['haerye', 'brewing']);
+  assert.deepEqual(plan.pair, ['haerye', 'thousand']);
   assert.ok(plan.pair.every((id) => isPick(id) && distance(start, id) <= 1400));
   const url = new URL(planUrl(base.href, plan));
   assert.equal(readStart(url), start);
   assert.deepEqual(readPlan(start, url.search), plan);
+  url.searchParams.set('pair', 'haerye,brewing');
+  url.searchParams.set('step', '1');
+  assert.deepEqual(readPlan(start, url.search), { start, pair: ['haerye', 'brewing'], step: 1 });
 });
 
 test('성수 수동 추천 다섯 곳도 지역 출발지와 공유 링크로 복원된다', () => {
