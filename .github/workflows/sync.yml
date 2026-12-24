@@ -52,10 +52,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Stops here if either week is not a date. The candidate week becomes the branch name below.
+          newer="$(node scripts/review-note.mjs --newer)"
           week="$(node -p "require('./data/candidates.json').week")"
           published="$(node -p "require('./data/published.json').week")"
-          if [ "$week" = "$published" ]; then
-            echo "후보가 게시본과 같은 주($week)라 PR을 열지 않습니다."
+          if [ "$newer" != "yes" ]; then
+            echo "후보($week)가 게시본($published)보다 새롭지 않아 PR을 열지 않습니다."
             exit 0
           fi
           branch="review/genrank-$week"

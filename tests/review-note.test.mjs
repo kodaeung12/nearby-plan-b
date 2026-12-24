@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { reviewNote } from '../scripts/review-note.mjs';
+import { isNewer, reviewNote } from '../scripts/review-note.mjs';
 
 const place = (id, name, counts) => ({ id, name, counts, extra: 0, weekly: [] });
 
@@ -30,6 +30,17 @@ test('달라진 매장이 없으면 없음이라고 적는다', () => {
   assert.match(note, /빠진 매장 0곳\n- 없음\n/);
 });
 
+test('후보의 주가 게시본보다 뒤일 때만 새롭다고 본다', () => {
+  assert.equal(isNewer('2026-12-20', '2026-12-27'), true);
+  assert.equal(isNewer('2026-12-27', '2027-01-03'), true, '해가 바뀌어도');
+  assert.equal(isNewer('2026-12-20', '2026-12-20'), false, '같은 주');
+  assert.equal(isNewer('2026-12-20', '2026-12-13'), false, '게시본보다 앞선 주');
+  // 날짜 꼴이 아니면 견주지 않고 멈춘다. 이 값이 브랜치 이름이 된다.
+  for (const week of ['', '2026-12-7', '20261227', '2026-12-27; rm -rf .', undefined])
+    assert.throws(() => isNewer('2026-12-20', week), /주/, String(week));
+  assert.throws(() => isNewer('main', '2026-12-27'), /주/);
+});
+
 test('주간 워크플로는 후보를 올린 뒤 검토 PR을 열고 게시본을 직접 고치지 않는다', () => {
   const workflow = readFileSync(new URL('../.github/workflows/sync.yml', import.meta.url), 'utf8');
   const upload = workflow.indexOf('Upload review candidates');
@@ -38,6 +49,9 @@ test('주간 워크플로는 후보를 올린 뒤 검토 PR을 열고 게시본�
   assert.match(workflow, /pull-requests: write/);
   assert.match(workflow, /gh pr create --draft/);
   assert.match(workflow, /node scripts\/review-note\.mjs/);
+  // Only a newer week opens a pull request. An older or equal one does not.
+  assert.match(workflow, /node scripts\/review-note\.mjs --newer/);
+  assert.doesNotMatch(workflow, /"\$week" != "\$published"|"\$week" = "\$published"/);
   // The published data is only read to compare weeks. No step writes or stages it.
   assert.doesNotMatch(workflow, /(cp|mv|git add)[^\n]*published\.json/);
   assert.doesNotMatch(workflow, /uses: (?!actions\/)/, '새 외부 액션을 쓰지 않습니다.');
