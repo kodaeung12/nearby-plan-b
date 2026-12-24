@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, weekNews, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -371,4 +371,18 @@ test('주별 변화 문장은 새로 언급, 빠짐, 그대로, 언급 없음을
     gained: ['ChatGPT'],
     lost: ['Gemini'],
   });
+});
+
+test('성수 질문의 가장 최근 주에서 한 주 전에 없던 곳과 빠진 곳을 센다', () => {
+  const named = (row: number[]) => row.some(Boolean);
+  const [before, latest] = [2, 3].map((week) =>
+    dataset.places.filter((item) => named(item.weekly[week])).map((item) => item.id),
+  );
+  const news = weekNews();
+  assert.equal(news.now, latest.length);
+  assert.equal(news.fresh, latest.filter((id) => !before.includes(id)).length);
+  assert.equal(news.gone, before.filter((id) => !latest.includes(id)).length);
+  assert.equal(news.now - news.fresh, before.length - news.gone, '두 주 모두 나온 곳의 수가 같아야 한다');
+  // 2026-12-20 게시본
+  if (dataset.week === '2026-12-20') assert.deepEqual(news, { now: 37, fresh: 25, gone: 19 });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, CalendarCheck, ChevronDown, ChevronRight, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarCheck, ChevronDown, ChevronRight, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
 import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
@@ -7,7 +7,7 @@ import study from './splitStudy.json';
 import { ext } from './Details';
 import {
   areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, areaCode, changeText, isLocal,
-  isOrigin, loadArea, questionLink, sinceChange, weekChange, weekLabel, type LastStart, type Venue,
+  isOrigin, loadArea, questionLink, sinceChange, weekChange, weekLabel, weekNews, type LastStart, type Venue,
 } from './places';
 
 const neighborhoods = [
@@ -113,6 +113,7 @@ export function Home({
   const cafes = [demo.start, ...demo.pair].map(place);
   const fork = splitPlan(demo.start);
   const team = fork?.pair.map(place) || [];
+  const news = weekNews();
   // Storage is read after the first paint so the prerendered home page hydrates unchanged.
   const [last, setLast] = useState<LastStart>();
   const [seen, setSeen] = useState<Venue>();
@@ -230,6 +231,45 @@ export function Home({
           </div>
         </div>
       </section>
+      {study.week === dataset.week && study.splitOutside > 0 && (
+        <section className="finding" aria-labelledby="findingTitle">
+          <div className="findingCopy">
+            <h2 id="findingTitle">
+              둘이 나눠 찾으면 전국 {study.splitOutside.toLocaleString('ko-KR')}곳에서
+              <br />
+              AI 답에 없던 두 곳이 나와요
+            </h2>
+            <p>
+              AI 기록이 있는 출발지 {study.paired.toLocaleString('ko-KR')}곳의 첫 조합을 견줬어요. 그 카페를
+              언급한 AI의 답엔 두 후보가 모두 없던 출발지 수예요. 지역을 고르면 그 출발지부터 보여요.
+            </p>
+            <p>
+              {weekLabel()}에 AI {dataset.models.length}곳이 말한 성수 카페 {news.now}곳 중 {news.fresh}곳은
+              한 주 전 답에 없던 곳이에요. 한 주 전에 있던 {news.gone}곳은 빠졌어요. 그래서 4주 기록을 함께
+              봐요.
+            </p>
+          </div>
+          <div className="findingSheet">
+            <dl>
+              {(['serialOutside', 'splitOutside'] as const).map((k, i) => (
+                <div key={k}>
+                  <dt>{i ? '둘이 나눠 찾기' : '차례로 가기'}</dt>
+                  <dd>
+                    <meter value={study[k]} max={study.paired} aria-label={i ? '둘이 나눠 찾기' : '차례로 가기'} />
+                    <b>{study[k].toLocaleString('ko-KR')}곳</b>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="findingLinks">
+              <SourceStamp venue={cafes[0]} />
+              <a href="https://github.com/kodaeung12/nearby-plan-b/blob/main/scripts/split-study.ts" {...ext}>
+                집계 방법 보기 <ArrowUpRight size={14} />
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
       <section className="routeDemo" aria-labelledby="demoTitle">
         <div className="demoIntro">
           <h2 id="demoTitle">
@@ -273,13 +313,6 @@ export function Home({
         </a>
         <p className="demoNote">
           한 AI만 4주 중 2주 이상 언급한 카페를 우선해요. 빈자리는 직접 확인해 주세요.
-          {study.week === dataset.week && study.splitOutside > 0 && (
-            <>
-              {' '}
-              전국 {study.splitOutside.toLocaleString('ko-KR')}곳의 출발지에서는 둘이 나눠 찾을 때 그 카페를
-              언급한 AI의 답엔 없던 두 곳이 나와요. 지역을 고르면 그 출발지부터 보여요.
-            </>
-          )}
           <SourceStamp venue={cafes[0]}/>
         </p>
       </section>

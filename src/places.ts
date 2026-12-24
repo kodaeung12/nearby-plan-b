@@ -302,6 +302,18 @@ export function changeText({ now, gained, lost }: WeekChange, before = '한 주 
   if (lost.length) return lost.join(', ') + ' 답에서 빠졌어요 · ' + count;
   return (now.length ? now.join(', ') + ' 언급' : count) + ' · ' + same;
 }
+// The Seongsu question as a whole: cafes named in the latest week, and how many of them the week before lacked.
+export function weekNews() {
+  const named = (row: number[]) => row.some((count) => count > 0);
+  const last = dataset.weeks.length - 1;
+  const latest = dataset.places.filter((item) => named(item.weekly[last]));
+  const before = dataset.places.filter((item) => named(item.weekly[last - 1]));
+  return {
+    now: latest.length,
+    fresh: latest.filter((item) => !before.includes(item)).length,
+    gone: before.filter((item) => !latest.includes(item)).length,
+  };
+}
 export const weekLabel = (week: string = dataset.week) => week.slice(5).replace('-', '.') + ' 주';
 // The home page offers the last start again. Only the place ID, its public name and area,
 // and which AI services named it in the week on screen are kept.

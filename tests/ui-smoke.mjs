@@ -627,7 +627,10 @@ async function checkDiscoveries(viewport, mobile) {
   page.setDefaultTimeout(15000);
   try {
     await page.goto(base.href);
-    assert.match(await page.locator('.demoNote').innerText(), /전국 [\d,]+곳의 출발지[^]*지역을 고르면 그 출발지부터 보여요/);
+    const finding = page.locator('.finding');
+    assert.match(await finding.getByRole('heading').innerText(), /둘이 나눠 찾으면 전국 [\d,]+곳에서\s*AI 답에 없던 두 곳이 나와요/);
+    assert.match(await finding.innerText(), /출발지 [\d,]+곳의 첫 조합[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
+    assert.match(await finding.locator('.sourceStamp').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
     await page.locator('.areaJumps').getByRole('button', { name: '강남' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('heading', { name: /나눠 찾을 출발 카페/ }).waitFor();
