@@ -163,20 +163,8 @@ export function Home({
           <p className="pitch">
             친구와 약속한 카페 앞, 자리가 없을 때 열어요.
             <br />
-            AI의 4주 추천 기록과 거리로 두 곳을 골라, 같이 가거나 한 곳씩 나눠 확인해요.
+            AI 추천 기록과 거리로 근처 두 곳을 골라 줘요.
           </p>
-        </div>
-        <div className="illustratedFork">
-          <img className="cafeScene" src={base+'alleys.webp'} width="1536" height="1024" alt="" fetchPriority="high"/>
-          {fork && (
-            <a className="forkDemo" aria-label="대림창고에서 둘이 나눠 찾기 체험"
-              href={base + scoutPath(fork)}>
-              {team.map((v,i) => <span key={v.id} className={'forkCallout flag'+i}>
-                <b>{i ? '친구' : '나'}</b>{span(fork.start,v.id)}
-              </span>)}
-              <span className="forkLaunch"><Split size={18} /> 둘이 나눠 찾기 <small>성수 예시</small><ArrowRight size={17}/></span>
-            </a>
-          )}
         </div>
         <div className="searchDock">
           <Finder
@@ -226,12 +214,61 @@ export function Home({
             <button className="fromHere" onClick={locate} aria-haspopup="dialog">
               <LocateFixed />내 주변 카페 찾기
             </button>
-            <a href={base+'together/'} className="groupEntry">
-              <Users size={18}/> 성수 모임 장소 찾기 <ArrowRight size={16}/>
-            </a>
           </div>
         </div>
+        <div className="illustratedFork">
+          <img className="cafeScene" src={base+'alleys.webp'} width="1536" height="1024" alt="" fetchPriority="high"/>
+          {fork && (
+            <a className="forkDemo" aria-label="대림창고에서 둘이 나눠 찾기 체험"
+              href={base + scoutPath(fork)}>
+              {team.map((v,i) => <span key={v.id} className={'forkCallout flag'+i}>
+                <b>{i ? '친구' : '나'}</b>{span(fork.start,v.id)}
+              </span>)}
+            </a>
+          )}
+        </div>
       </section>
+      <nav className="ways" aria-labelledby="waysTitle">
+        <h2 id="waysTitle">
+          누구와 있는지에 따라 골라요 <span>성수 예시</span>
+        </h2>
+        <a
+          href={base + originPath(demo.start)}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            if (!loading) choose(demo.start);
+          }}
+        >
+          <Route size={20} />
+          <span>
+            <small>같이 움직일 때</small>
+            <b>차례로 가기</b>
+            <i>플랜 B가 만석이면 C로 이어 가요</i>
+          </span>
+          <ChevronRight size={17} />
+        </a>
+        {fork && (
+          <a href={base + scoutPath(fork)}>
+            <Split size={20} />
+            <span>
+              <small>둘이 왔을 때</small>
+              <b>둘이 나눠 찾기</b>
+              <i>한 곳씩 맡아 확인하고 자리 난 곳에서 만나요</i>
+            </span>
+            <ChevronRight size={17} />
+          </a>
+        )}
+        <a href={base + 'together/'}>
+          <Users size={20} />
+          <span>
+            <small>서로 다른 곳에서 올 때</small>
+            <b>모임 장소 찾기</b>
+            <i>2~5명 출발지에서 거리를 견줘요</i>
+          </span>
+          <ChevronRight size={17} />
+        </a>
+      </nav>
       {study.week === dataset.week && study.splitOutside > 0 && (
         <section className="finding" aria-labelledby="findingTitle">
           <div className="findingCopy">

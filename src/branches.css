@@ -5,7 +5,7 @@
 }
 .landing .illustratedFork .cafeScene { width: 100%; margin: 0; }
 .forkDemo { position:absolute; inset:0; display:block; border-radius:32px }
-.forkCallout,.forkLaunch,.quickStarts,.groupEntry,.sourceStamp,.branchLinks,.branchMap,.branchMeta,.branchMeta button,
+.forkCallout,.quickStarts,.groupEntry,.sourceStamp,.branchLinks,.branchMap,.branchMeta,.branchMeta button,
 .routeModes,.routeModes>*,.routeModes button,.legNote,.swapWho,.pairSend,.proofHead,.proofCopy>span,.proofCopy a,.proofSheet button {
   display:flex; align-items:center;
 }
@@ -18,13 +18,6 @@
 .forkCallout:after {content:''; position:absolute; left:44%; bottom:-7px; border:8px solid transparent; border-bottom:0; border-top-color:#fffefa}
 .forkCallout b { border-radius:20px; background:var(--pin); padding:5px 9px; color:white; font-size:14px }
 .forkCallout.flag1 {--pin:var(--green); top:8%; left:68%}
-.forkLaunch {
-  position:absolute; bottom:-19px; left:50%; transform:translateX(-50%); white-space:nowrap;
-  padding:15px 22px; gap:9px; border-radius:30px; background:var(--pine); color:#fffdf5; font-weight:730; font-size:17px;
-  box-shadow:0 4px 17px #1d4e3829; transition:background .2s;
-}
-.forkLaunch small { color:#d5e7df; font-size:13px; font-weight:540; margin:0 2px; }
-.forkDemo:hover .forkLaunch { background:var(--green) }
 .forkDemo:hover .forkCallout { transform:translateY(-4px) }
 .quickStarts { margin-top:13px; gap:23px; flex-wrap:wrap }
 .quickStarts .fromHere { margin:0 }
@@ -125,12 +118,10 @@
   .routeModes button { padding:0 15px }
 }
 @media(max-width:880px) {
-  .illustratedFork { width:min(82%,360px); margin:17px auto 24px }
+  .illustratedFork { width:min(82%,360px); margin:20px auto 4px }
   .forkCallout { padding:4px 8px 4px 4px; font-size:13px; gap:4px; left:6%; top:16% }
   .forkCallout b { font-size:12px; padding:3px 7px }
   .forkCallout.flag1 { top:2%; left:68% }
-  .forkLaunch { padding:11px 17px; font-size:15px; gap:7px; bottom:-17px }
-  .forkLaunch small { font-size:12px }
   .quickStarts { gap:18px; justify-content:center; margin-top:7px }
   .quickStarts .fromHere,.groupEntry { font-size:14px; gap:5px }
   .routeModes { flex-direction:column; gap:7px; margin-bottom:13px; }
@@ -196,7 +187,6 @@
   .quickStarts { gap:7px }
   .groupEntry,.quickStarts .fromHere { font-size:12px }
   .routeModes > a { font-size:11.5px }
-  .forkLaunch { padding:11px 14px }
   .planProof { padding:15px 9px }
   .branchMeta { margin-top:4px }
   .proofSheet th,.proofSheet td { font-size:11px; }
@@ -257,6 +247,22 @@
 }
 
 /* Home: what the nationwide count found, with the two ways side by side. */
+/* The three ways to look, one row each, named by who the visitor is with. */
+.ways { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 14px; padding:0 0 32px }
+.ways h2 { grid-column:1/-1; display:flex; align-items:baseline; gap:10px; font-size:18px; font-weight:780; letter-spacing:-.035em }
+.ways h2 span { font-size:13px; font-weight:560; color:#566d64; letter-spacing:-.01em }
+.ways a { display:flex; align-items:center; gap:12px; min-height:68px; padding:10px 10px 10px 15px; border:1px solid var(--line); border-radius:14px; background:#fffefa; color:var(--pine); text-align:left }
+.ways a:hover { border-color:#9fb9ab; background:#f1f6ee }
+.ways a > svg { flex:none; color:var(--green) }
+.ways a > svg:last-child { margin-left:auto; color:#82908a }
+.ways a > span { display:grid; gap:1px; min-width:0 }
+.ways small { font-size:12.5px; font-weight:640; color:#566d64 }
+.ways b { font-size:16px; font-weight:760; letter-spacing:-.03em }
+.ways i { font-style:normal; font-size:13px; line-height:1.4; color:#4b5d56 }
+@media(max-width:880px) {
+  .ways { grid-template-columns:minmax(0,1fr); gap:8px; padding-bottom:24px }
+  .ways h2 { font-size:16px; justify-content:center }
+}
 .finding { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px 44px; align-items:center; padding:30px 0 34px; border-top:1px solid var(--line) }
 .finding h2 { font-size:clamp(21px,2.1vw,28px); line-height:1.34; font-weight:800; letter-spacing:-.045em }
 .finding p { margin-top:10px; font-size:15px; line-height:1.62; color:#4b5d56 }

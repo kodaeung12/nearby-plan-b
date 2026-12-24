@@ -72,7 +72,7 @@ AI마다 답이 얼마나 다른지도 셉니다. [게시본](data/published.jso
 
 먼저 도착한 사람의 이동 한도 안에서 일행의 최장 거리와 총거리를 비교합니다. GenRank.com에서 한 AI만 언급한 카페와 여러 AI가 함께 언급한 카페의 결과를 직접 전환할 수 있습니다.
 
-Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/together/index.html`을 여세요. 독립 실행 파일에서 복사한 약속 주소도 공개 사이트로 연결됩니다. 배포판은 모임 화면의 글꼴, CSS, 자바스크립트를 별도 파일로 만들며 홈의 **성수 모임 장소 찾기**에서 열 수 있습니다.
+Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/together/index.html`을 여세요. 독립 실행 파일에서 복사한 약속 주소도 공개 사이트로 연결됩니다. 배포판은 모임 화면의 글꼴, CSS, 자바스크립트를 별도 파일로 만들며 홈의 **모임 장소 찾기**에서 열 수 있습니다.
 
 ## 전국에서 차례로 가기
 
@@ -110,7 +110,7 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 | 카페 목록을 받는 중일 때 | 카페 목록을 불러오고 있어요. | [src/Finder.tsx:682](src/Finder.tsx#L682) |
 | 검색 색인이나 지역 목록을 못 받았을 때(다시 불러오기 버튼과 함께) | 카페 목록을 불러오지 못했어요. 연결을 확인한 뒤 다시 불러와 주세요. | [src/Finder.tsx:595](src/Finder.tsx#L595) |
 | 고른 출발지의 지역 자료를 못 받았을 때 | 카페 정보를 불러오지 못했어요. 다른 장소를 선택하거나 다시 시도해 주세요. | [src/App.tsx:215](src/App.tsx#L215) |
-| 출발지를 여는 중일 때 | 근처 카페를 찾고 있어요… | [src/Home.tsx:199](src/Home.tsx#L199) |
+| 출발지를 여는 중일 때 | 근처 카페를 찾고 있어요… | [src/Home.tsx:187](src/Home.tsx#L187) |
 | 고른 출발지에서 가장 가까운 후보도 직선 1km를 넘을 때(앞에 ‘직선 1km’가 붙음) | 안에 등록된 다른 카페가 없어요. | [src/App.tsx:670](src/App.tsx#L670) |
 | 위치 권한을 거절했을 때 | 브라우저에서 위치 권한을 허용해 주세요. | [src/nearMe.ts:29](src/nearMe.ts#L29) |
 | 위치 확인이 늦을 때 | 위치 확인 시간이 지났어요. 다시 시도해 주세요. | [src/nearMe.ts:30](src/nearMe.ts#L30) |

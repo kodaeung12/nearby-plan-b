@@ -628,6 +628,12 @@ async function checkDiscoveries(viewport, mobile) {
   page.setDefaultTimeout(15000);
   try {
     await page.goto(base.href);
+    // On a phone the search field comes before the illustration, and the three ways to look are listed once.
+    const field = await page.locator('.homeFinder .searchField').boundingBox();
+    const scene = await page.locator('.illustratedFork').boundingBox();
+    assert.ok(field.y + field.height <= scene.y, '검색 칸이 삽화보다 위에 있어야 합니다.');
+    assert.deepEqual(await page.locator('.ways a b').allInnerTexts(), ['차례로 가기', '둘이 나눠 찾기', '모임 장소 찾기']);
+    assert.match(await page.locator('.ways a').nth(2).getAttribute('href'), /together\/$/);
     const finding = page.locator('.finding');
     assert.match(await finding.getByRole('heading', { level: 2 }).innerText(), /성수 카페 \d+곳 중 \d+곳은\s*AI 한 곳만 말했어요/);
     assert.match(await finding.innerText(), /AI 하나에만 물으면 나머지 \d+곳은 나오지 않아요[^]*전국 출발지 [\d,]+곳 중 [\d,]+곳에서는[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
