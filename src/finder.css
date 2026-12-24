@@ -68,6 +68,13 @@ dialog:has(.finder) {
   font-weight: 520;
   font-size: 13px;
 }
+.finder .leadNote {
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: -5px 0 4px;
+  word-break: keep-all;
+}
 .searchField {
   display: flex;
   align-items: center;
