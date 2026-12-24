@@ -2045,6 +2045,26 @@ dialog input {
   }
 }
 
+/* Shown when the latest measured week is more than three weeks old. */
+.staleNote {
+  margin: 12px 0 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--white);
+  color: #934628;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.staleNote a {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Touch widths: the GenRank source link, the tabs and the text buttons get a box that is itself 44px tall. */
 @media (max-width: 880px) {
   .sourceNote {

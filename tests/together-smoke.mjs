@@ -181,6 +181,19 @@ try {
       console.log(width, '지도, 거리, 추천, 저장, 만석 처리 확인');
     }
   }
+  // Three days after the measured week there is no notice. A month later with no update there is one.
+  const published = Date.parse(week + 'T00:00:00+09:00');
+  await page.clock.setFixedTime(published + 3 * 86400000);
+  await page.reload();
+  await page.locator('.destination').waitFor();
+  assert.equal(await page.locator('.staleNote').count(), 0, '새 자료에는 오래됐다는 안내가 없어야 합니다.');
+  await page.clock.setFixedTime(published + 30 * 86400000);
+  await page.reload();
+  const note = page.locator('.staleNote');
+  await note.waitFor();
+  assert.match(await note.innerText(), new RegExp('AI 언급 기록이 ' + week.replaceAll('-', '\\.') + ' 주에서 멈춰 있어요'));
+  assert.match(await note.getByRole('link').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   assert.deepEqual(errors, []);
   console.log('플랜B 화면과 주요 동작 확인 완료', week);
 } finally {

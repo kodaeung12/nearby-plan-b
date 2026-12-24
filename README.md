@@ -102,7 +102,7 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 
 ## 오류와 빈 결과 안내
 
-자료를 못 받거나 결과가 없을 때, 응답이 늦을 때 화면에 나오는 문구와 그 문구가 적힌 줄입니다. [테스트](tests/readme.test.ts)가 표의 줄에 그 문구가 있는지 확인합니다. 지역 자료와 검색 색인을 못 받는 경우, 오래된 자료 안내는 [본 화면 검사](tests/ui-smoke.mjs)가 요청을 막거나 시계를 옮겨 실제로 띄워 봅니다.
+자료를 못 받거나 결과가 없을 때, 응답이 늦을 때 화면에 나오는 문구와 그 문구가 적힌 줄입니다. [테스트](tests/readme.test.ts)가 표의 줄에 그 문구가 있는지 확인합니다. 지역 자료와 검색 색인을 못 받는 경우, 찾지 못한 출발지와 오래된 자료 안내는 [본 화면 검사](tests/ui-smoke.mjs)와 [모임 화면 검사](tests/together-smoke.mjs)가 요청을 막거나 시계를 옮겨 실제로 띄워 봅니다.
 
 | 상황 | 화면에 나오는 문구 | 코드 |
 | --- | --- | --- |
@@ -124,8 +124,9 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 | 저장한 카페가 없을 때 | 아직 저장한 카페가 없어요 | [src/Details.tsx:405](src/Details.tsx#L405) |
 | 브라우저가 저장을 막았을 때 | 현재 화면에서만 저장돼요 | [src/App.tsx:404](src/App.tsx#L404) |
 | 마지막 측정 주에서 21일이 넘게 지났을 때 | AI 언급 기록이 … 주에서 멈춰 있어요. 그 뒤의 답은 GenRank.com에서 확인해 주세요. | [src/App.tsx:582](src/App.tsx#L582) |
-| 모임 화면에서 조건에 맞는 카페가 없을 때 | 조건에 맞는 카페가 없어요. | [src/together/Together.tsx:707](src/together/Together.tsx#L707) |
-| 모임 화면에서 이동 한도 안에 후보가 없을 때 | 이 조건에 맞는 후보가 없어요. 내 이동 한도를 늘려 보세요. | [src/together/Together.tsx:815](src/together/Together.tsx#L815) |
+| 모임 화면에서 마지막 측정 주에서 21일이 넘게 지났을 때 | AI 언급 기록이 … 주에서 멈춰 있어요. 그 뒤의 답은 GenRank.com에서 확인해 주세요. | [src/together/Together.tsx:686](src/together/Together.tsx#L686) |
+| 모임 화면에서 조건에 맞는 카페가 없을 때 | 조건에 맞는 카페가 없어요. | [src/together/Together.tsx:720](src/together/Together.tsx#L720) |
+| 모임 화면에서 이동 한도 안에 후보가 없을 때 | 이 조건에 맞는 후보가 없어요. 내 이동 한도를 늘려 보세요. | [src/together/Together.tsx:828](src/together/Together.tsx#L828) |
 
 화면은 GenRank API를 직접 부르지 않고 저장소에 든 게시본만 읽으므로, API가 멈춰도 화면은 마지막 게시본으로 열립니다.
 
@@ -168,7 +169,7 @@ node tests/together-smoke.mjs http://127.0.0.1:4173/together/
 | `/questions/results?slugs={slugs}` | 여러 질문의 답, 매장 ID, 모델별 4주 집계로 주변 후보 구성 |
 | `/questions/{slug}/results?week={YYYY-MM-DD}` | 주별 언급과 4주 합계 대조, 매장 상세 근거 |
 
-API 장애나 주차 누락으로 수집이 실패하면 공개 중인 검토본을 유지합니다. 서비스에서 지역 자료를 못 읽으면 재시도 안내를 표시합니다. 게시본의 마지막 측정 주에서 21일이 넘게 지나면 홈과 결과 화면, 약속 장소 화면 위쪽에 기록이 어느 주에서 멈춰 있는지와 GenRank 원본 질문 링크를 보여줍니다. 모임 화면에는 이 안내가 없습니다.
+API 장애나 주차 누락으로 수집이 실패하면 공개 중인 검토본을 유지합니다. 서비스에서 지역 자료를 못 읽으면 재시도 안내를 표시합니다. 게시본의 마지막 측정 주에서 21일이 넘게 지나면 홈과 결과 화면, 약속 장소 화면, 모임 화면 위쪽에 기록이 어느 주에서 멈춰 있는지와 GenRank 원본 질문 링크를 보여줍니다.
 
 [주간 워크플로](.github/workflows/sync.yml)는 수요일 오전 10시 17분(한국 시간) 또는 수동 실행 시 GitHub Secret `GENRANK_API_KEY`로 성동구와 전국 검토 후보만 수집합니다. 산출물은 14일 보관합니다. 공개 데이터는 검토 후 별도 커밋으로 갱신합니다. 빌드는 이 워크플로의 cron에서 요일과 시각을 읽어 매주 되풀이되는 달력 파일 `weekly.ics`를 [만들고](scripts/calendar.ts), 홈의 **달력에 넣기**가 이 파일을 엽니다. 달력의 날은 자료를 받는 날이고, 화면은 검토가 끝난 뒤에 바뀝니다.
 
