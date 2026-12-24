@@ -315,15 +315,18 @@ export function weekNews() {
   };
 }
 // How little the services agree on the Seongsu question over the four weeks:
-// cafes any of them named, cafes only one of them named, and the longest single list.
+// cafes any of the six named, cafes only one of the six named, how many of those a service
+// outside the six also named, and the longest single list.
 export function answerSpread() {
   const services = (counts: number[]) => counts.filter((count) => count > 0).length;
   const named = dataset.places.filter((item) => services(item.counts) > 0);
   const perService = dataset.models.map((_, index) => named.filter((item) => item.counts[index] > 0).length);
   const widest = Math.max(...perService);
+  const solo = named.filter((item) => services(item.counts) === 1);
   return {
     named: named.length,
-    solo: named.filter((item) => services(item.counts) === 1).length,
+    solo: solo.length,
+    soloOutside: solo.filter((item) => item.extra > 0).length,
     widest,
     widestModel: dataset.models[perService.indexOf(widest)],
   };

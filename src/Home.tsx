@@ -276,9 +276,9 @@ export function Home({
         <section className="finding" aria-labelledby="findingTitle">
           <div className="findingCopy">
             <h2 id="findingTitle">
-              성수 카페 {spread.named}곳 중 {spread.solo}곳은
+              AI {dataset.models.length}곳이 말한 성수 카페 {spread.named}곳 중
               <br />
-              AI 한 곳만 말했어요
+              {spread.solo}곳은 그중 한 곳만 말했어요
             </h2>
             <p>
               AI {dataset.models.length}곳이 4주 동안 답한 기록이에요. 가장 많이 말한 {spread.widestModel}의 답에도{' '}
