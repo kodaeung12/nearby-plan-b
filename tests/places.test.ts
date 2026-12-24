@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, nextPair,
+  areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
   sourceUrl, span, type Plan,
 } from '../src/places';
@@ -23,6 +23,13 @@ test('분담 초대는 두 역할을 뒤집고 합류 요청은 발신자의 약
       assert.equal(joinHere(base, plan).url, base + 'meet/' + mine.mine.id + '/');
     }
   }
+});
+
+test('10m 단위로 올림해 1km가 되는 거리는 km로 적는다', () => {
+  assert.deepEqual(
+    [4, 994, 995, 999.9, 1000, 1049].map(metres),
+    ['10m', '990m', '1.0km', '1.0km', '1.0km', '1.0km'],
+  );
 });
 
 test('잘못된 역할, 다른 지역과 중복 매장, 진행 단계가 섞인 링크는 분담으로 해석하지 않는다', () => {

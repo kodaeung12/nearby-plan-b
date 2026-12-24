@@ -313,8 +313,11 @@ export function distance(a: Key, b: Key) {
     )
   );
 }
-export const metres = (value: number) =>
-  value >= 1000 ? (value / 1000).toFixed(1) + 'km' : Math.max(1, Math.round(value / 10)) * 10 + 'm';
+export const metres = (value: number) => {
+  // 995 m rounds up to a full kilometre, so it uses the same unit as 1,000 m.
+  const rounded = Math.max(1, Math.round(value / 10)) * 10;
+  return rounded >= 1000 ? (value / 1000).toFixed(1) + 'km' : rounded + 'm';
+};
 export const span = (a: Key, b: Key) => metres(distance(a, b));
 export const dateLabel = dataset.week.replaceAll('-', '.');
 export const areaMap = (key: Key) =>
