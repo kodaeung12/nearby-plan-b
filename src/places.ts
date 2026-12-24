@@ -280,6 +280,24 @@ export function loadArea(base: string, code: string): Promise<void> {
   requests.set(code, request);
   return request;
 }
+// The home page offers the last start again. Only the place ID and its public name and area are kept.
+export const lastStartKey = 'nearby-plan-b:last-start';
+export type LastStart = { id: string; name: string; label: string };
+export function lastStart(id: Origin): LastStart {
+  const { name, areaLabel } = place(id);
+  return { id, name, label: areaLabel };
+}
+export function readLastStart(raw: string | null): LastStart | undefined {
+  try {
+    const { id, name, label } = JSON.parse(raw || 'null') ?? {};
+    const text = (value: unknown): value is string =>
+      typeof value === 'string' && value.length > 0 && value.length <= 80;
+    if (typeof id !== 'string' || !(isPresetOrigin(id) || tokenCode(id)) || !text(name) || !text(label)) return;
+    return { id, name, label };
+  } catch {
+    return;
+  }
+}
 export const questionLink = (v: Venue) =>
   v.slug ? 'https://www.genrank.com/ko-kr/q/' + v.slug : 'https://www.genrank.com/ko-kr/';
 export const meetPath = (id: string) =>
@@ -327,6 +345,15 @@ export type Plan = { start: Origin; pair: [Pick, Pick]; step: number };
 export function routeTotal(start: Key, pair: Pick[]) {
   return pair.reduce((sum, x, i) => sum + distance(i ? pair[i - 1] : start, x), 0);
 }
+// A stop farther than this in a straight line is not called "nearby" on screen.
+// The 1.4 km below is how far the search looks, not how far counts as close.
+export const nearLimit = 500;
+export function farLegs(current: Key, left: readonly Pick[]) {
+  return left
+    .map((to, i) => ({ from: i ? left[i - 1] : current, to }))
+    .map((leg) => ({ ...leg, metres: distance(leg.from, leg.to) }))
+    .filter((leg) => leg.metres > nearLimit);
+}
 const combinations = new Map<string, [string, string][]>();
 const nearbyRadius = 1400;
 
@@ -372,6 +399,17 @@ function nearbyCandidates(start: string, includeIneligible = false) {
   const limit = Math.max(nearbyRadius, nearest[2]?.d || 0);
   const ranked = nearest.filter((x) => x.d <= limit).sort((a, b) => comparePriority(a, b) || a.d - b.d);
   return { nearest, ranked };
+}
+
+const closest = new Map<string, { id: string; metres: number } | undefined>();
+// The closest cafe in a straight line, whatever its AI record. The plan B and C rule does not use this.
+export function nearestCafe(start: Origin) {
+  if (!isOrigin(start) || !groups.has(areaCode(start))) return;
+  if (!closest.has(start)) {
+    const [first] = nearbyCandidates(start).nearest;
+    closest.set(start, first && { id: first.id, metres: first.d });
+  }
+  return closest.get(start);
 }
 
 function shortlistPairs(ranked: NearbyVenue[], nearest: NearbyVenue[]) {

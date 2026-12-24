@@ -39,12 +39,15 @@ import {
   dateLabel,
   describe,
   distance,
+  farLegs,
   loadArea,
   areaCode,
   validCode,
   tokenCode,
   isKey,
   isLocal,
+  lastStart,
+  lastStartKey,
   origins,
   originPath,
   meetPath,
@@ -53,6 +56,7 @@ import {
   registerSource,
   storeDate,
   metres,
+  nearestCafe,
   nextPair,
   options,
   place,
@@ -156,6 +160,11 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const selected = focus && spots.find((v) => v.id === focus.id);
   const strict = left.length > 0 && left.every((id) => place(id).qualified);
   const distant = left.some((id, i) => distance(id, spots[i].id) > 1700);
+  // Past the limit the copy gives the straight-line distance instead of calling the stop nearby.
+  const far = split ? [] : farLegs(current, left);
+  const farText = far
+    .map((leg) => (leg.from === start ? '플랜 B까지' : '플랜 B에서 C까지') + ' 직선 ' + metres(leg.metres))
+    .join(', ');
   function jump(id: string) {
     if (meet) {
       info(meet);
@@ -170,14 +179,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       );
     }
   }
-  async function choose(id: string) {
+  async function choose(id: string, asSplit = false) {
     const version = ++changeId.current;
     setLoading(true);
     setLoadError('');
     try {
       if (!origins.some((key) => key === id)) await loadArea(base, areaCode(id));
       if (version !== changeId.current) return;
-      const next: RoutePlan = (split && splitPlan(id)) || planFor(id);
+      const next: RoutePlan = ((split || asSplit) && splitPlan(id)) || planFor(id);
       const url = next.scout ? routeUrl(absolute(), next) : base + originPath(id);
       if (meet) {
         location.assign(url);
@@ -334,6 +343,32 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       clearTimeout(timer.current);
     };
   }, [base, meet]);
+  const farStart = farLegs(start, plan.pair).length > 0;
+  // Looked up after the first paint. The preset Seongsu starts need the district list for it.
+  const [closest, setClosest] = useState<{ start: string; id: string; metres: number }>();
+  useEffect(() => {
+    if (home || meet) return;
+    let alive = true;
+    loadArea(base, areaCode(start)).then(
+      () => {
+        const found = nearestCafe(start);
+        if (alive && found) setClosest({ start, ...found });
+      },
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, [base, home, meet, start]);
+  const nearest = closest?.start === start ? closest : undefined;
+  useEffect(() => {
+    if (home || meet) return;
+    try {
+      localStorage.setItem(lastStartKey, JSON.stringify(lastStart(start)));
+    } catch {
+      /* Private browsing may not provide storage. */
+    }
+  }, [home, meet, start]);
   useEffect(() => {
     if (!entryTitle.current) entryTitle.current = document.title;
     if (home) document.title = '가려던 카페가 만석이라면? | 여기 옆, 플랜B';
@@ -343,8 +378,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       document.title =
         !initialHome && start === initial
           ? entryTitle.current
-          : source.name + ' 근처 카페 | 여기 옆, 플랜B';
-  }, [home, initialHome, start, meeting, initial, source.name, plan.scout, mine.name]);
+          : source.name + (farStart ? ' 대신 갈 카페' : ' 근처 카페') + ' | 여기 옆, 플랜B';
+  }, [home, initialHome, start, meeting, initial, source.name, plan.scout, mine.name, farStart]);
   function toggle(id: Pick) {
     if (!isKey(id)) return;
     const saved = bookmarks.includes(id);
@@ -458,6 +493,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
             base={base}
             browse={browse}
             region={panel === 'local' ? areaCode(start) : typeof panel === 'object' ? panel.region : ''}
+            discover={home && typeof panel === 'object'}
             choose={choose}
             loading={loading}
           />
@@ -621,13 +657,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       <>{source.short} 언급 AI {source.active}곳의 답에 없던 <strong>두 곳</strong>을 찾았어요.</>
                     ) : strict ? (
                       <>
-                        AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
+                        AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 {far.length ? '' : '근처 '}카페를 찾아봤어요.
                       </>
                     ) : left.some((id) => place(id).active) ? (
                       'AI 언급 기록이 있는 곳을 우선했어요. 카페를 누르면 지도가 이동해요.'
                     ) : (
                       '두 곳 모두 AI 언급 기록이 없어 거리 기준으로 골랐어요.'
                     )}
+                    {far.length > 0 && ' ' + farText + '예요.'}
                   </p>
                 ) : (
                   <p>
@@ -683,7 +720,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
               <section className="choices" aria-label="대안 카페">
                 <div className="rowHead">
                   <h2>
-                    {!step ? '근처 플랜 B · C' : step === 1 ? '다음 플랜 C' : '주변 카페'}
+                    {!step ? (far.length ? '플랜 B · C' : '근처 플랜 B · C') : step === 1 ? '다음 플랜 C' : '주변 카페'}
                     {step < 2 && <span>{left.length}곳</span>}
                   </h2>
                   {step > 0 ? (
@@ -813,6 +850,21 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       </article>
                     );
                   })}
+                  {step === 0 &&
+                    nearest &&
+                    (plan.pair.includes(nearest.id) ? (
+                      <p className="nearest">
+                        직선거리로는 플랜 {plan.pair[0] === nearest.id ? 'B' : 'C'}가 가장 가까워요.
+                      </p>
+                    ) : (
+                      <button className="extra nearest" onClick={() => info(nearest.id)}>
+                        <span>
+                          가장 가까운 곳 <b>{place(nearest.id).name}</b>
+                        </span>
+                        <small>직선 {metres(nearest.metres)}</small>
+                        <ChevronRight />
+                      </button>
+                    ))}
                   {step === 1 && (
                     <div className="nextAdvice">
                       <Route />

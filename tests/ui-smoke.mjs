@@ -621,10 +621,35 @@ async function checkLoadFailure(viewport, mobile) {
   }
 }
 
+async function checkDiscoveries(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(base.href);
+    assert.match(await page.locator('.demoNote').innerText(), /전국 [\d,]+곳의 출발지/);
+    await page.locator('.areaJumps').getByRole('button', { name: '강남' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('heading', { name: /언급한 AI의 답엔 없던 두 곳/ }).waitFor();
+    await assertNoOverflow(page, '답에 없던 두 곳 목록');
+    assert.match(await dialog.locator('.sourceStamp').first().getAttribute('href'), /genrank\.com/);
+    await dialog.locator('.hitList').first().getByRole('link').first().click();
+    await page.waitForURL((url) => url.searchParams.get('split') === '1');
+    await page.locator('.intro p', { hasText: '답에는 없던 두 곳' }).waitFor();
+    console.log(`통과 답에 없던 두 곳 출발지 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 답에 없던 두 곳 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await run({ width: 1440, height: 900 }, false);
   await run({ width: 360, height: 800 }, true);
   await checkLoadFailure({ width: 360, height: 800 }, true);
+  await checkDiscoveries({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();
 }

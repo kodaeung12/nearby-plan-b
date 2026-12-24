@@ -28,6 +28,9 @@
 .forkDemo:hover .forkCallout { transform:translateY(-4px) }
 .quickStarts { margin-top:13px; gap:23px; flex-wrap:wrap }
 .quickStarts .fromHere { margin:0 }
+.quickStarts .resume { flex-basis:100%; justify-content:inherit; min-height:44px; min-width:0; white-space:nowrap }
+.resume b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+.resume svg { flex-shrink:0 }
 .groupEntry { color:var(--pine); gap:7px; font-weight:630; font-size:15px; min-height:40px }
 .groupEntry:hover,.sourceStamp:hover,.branchMap:hover,.routeModes a:hover b,.proofCopy a:hover,.proofSheet th button:hover { text-decoration:underline; text-underline-offset:3px }
 .sourceStamp { font-size:12px; color:#566d64; gap:4px; font-weight:500; width:fit-content; letter-spacing:-.015em; line-height:1.45; min-height:20px }
@@ -209,4 +212,28 @@
   .btn,.btn.primary,.actions .skip,.swapWho { min-height:44px }
   .sheetHead .iconBtn { min-width:44px; min-height:44px }
   .card .save.iconBtn,.half .save.iconBtn { min-width:44px; min-height:44px; margin:-6px -8px -6px 0 }
+}
+
+/* Phones: small text controls keep their look. Only the area that takes the tap grows toward 44px,
+   as far as the next control allows. */
+@media (max-width:575px) {
+  .brand,.regionSelect,.routeModes > a,.cardTitle h3 button,.card .badge,.card .sourceStamp,.demoNote .sourceStamp,
+  .proofCopy > a,.study summary,.proofSheet th button,.legend .stops button,footer a,.branchMap { position:relative }
+  .brand::after,.regionSelect::after,.change::after,.routeModes > a::after,.cardTitle h3 button::after,.card .badge::after,
+  .card .sourceStamp::after,.demoNote .sourceStamp::after,.proofCopy > a::after,.study summary::after,
+  .proofSheet th button::after,.legend .stops button::after,footer a::after,.branchMap::after { content:''; position:absolute; inset:-8px 0 }
+  .brand::after,.study summary::after { inset:-6px 0 }
+  .regionSelect::after { inset:-13px 0 -4px }
+  .change::after { inset:-5px 0 }
+  .cardTitle h3 button::after { inset:-11px 0 }
+  .card .badge::after { inset:-18px 0 -3px }
+  .card .sourceStamp::after { inset:-3px 0 -13px }
+  .demoNote .sourceStamp::after { inset:-12px 0 }
+  .proofCopy > a::after { inset:-10px 0 }
+  footer span:first-child a::after { inset:-25px 0 -5px }
+  footer span:nth-child(2) a::after { inset:-5px 0 -25px }
+  .branchMap::after { inset:0 0 -12px }
+  /* The card title clips long names, so the button itself grows and pulls its margins back in. */
+  .card .cardTitle h3 button { padding-block:12px 11px; margin-block:-12px -11px }
+  .map .pin::after { content:''; position:absolute; inset:0 -2px }
 }

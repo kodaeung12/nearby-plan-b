@@ -1,8 +1,10 @@
-import { ArrowRight, ChevronDown, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, ChevronDown, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
 import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
-import { areas, planFor, place, span, originPath } from './places';
+import study from './splitStudy.json';
+import { areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, type LastStart } from './places';
 
 const neighborhoods = [
   ['성수', '성수'],
@@ -16,7 +18,7 @@ type HomeProps = {
   snapshot?: FinderSnapshot;
   clearInline: () => void;
   base: string;
-  choose: (id: string) => void;
+  choose: (id: string, split?: boolean) => void;
   browse: (area: string) => void;
   locate: () => void;
   loading: boolean;
@@ -37,6 +39,15 @@ export function Home({
   const cafes = [demo.start, ...demo.pair].map(place);
   const fork = splitPlan(demo.start);
   const team = fork?.pair.map(place) || [];
+  // Storage is read after the first paint so the prerendered home page hydrates unchanged.
+  const [last, setLast] = useState<LastStart>();
+  useEffect(() => {
+    try {
+      setLast(readLastStart(localStorage.getItem(lastStartKey)));
+    } catch {
+      /* Private browsing may not provide storage. */
+    }
+  }, []);
   return (
     <div className="landing">
       <section className="welcome" aria-labelledby="welcomeTitle">
@@ -106,6 +117,19 @@ export function Home({
             </button>
           </div>
           <div className="quickStarts">
+            {last && (
+              <a
+                className="groupEntry resume"
+                href={base + originPath(last.id)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  if (!loading) choose(last.id);
+                }}
+              >
+                <History size={18} /> 지난번 출발지 <b>{last.name}</b> 이어 보기 <ArrowRight size={16} />
+              </a>
+            )}
             <button className="fromHere" onClick={locate} aria-haspopup="dialog">
               <LocateFixed />내 주변 카페 찾기
             </button>
@@ -158,6 +182,13 @@ export function Home({
         </a>
         <p className="demoNote">
           한 AI만 4주 중 2주 이상 언급한 카페를 우선해요. 빈자리는 직접 확인해 주세요.
+          {study.week === dataset.week && study.splitOutside > 0 && (
+            <>
+              {' '}
+              전국 {study.splitOutside.toLocaleString('ko-KR')}곳의 출발지에서는 둘이 나눠 찾을 때 그 카페를
+              언급한 AI의 답엔 없던 두 곳이 나와요. 지역을 고르면 먼저 보여요.
+            </>
+          )}
           <SourceStamp venue={cafes[0]}/>
         </p>
       </section>

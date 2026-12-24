@@ -1983,3 +1983,64 @@ dialog input {
     min-height: 44px;
   }
 }
+
+/* Phones: the map buttons become 44px. They stay 23px above the bottom edge, clear of the
+   OpenStreetMap credit. Small text controls keep their look and only the area that takes the tap
+   grows toward 44px, as far as the next control allows. */
+@media (max-width: 760px) {
+  .controls button {
+    width: 44px;
+    height: 44px;
+  }
+  .top .brand,
+  .destination,
+  .evidence,
+  .sourceNote a,
+  .modes button,
+  .seeAll,
+  .offer,
+  footer button {
+    position: relative;
+  }
+  .top .brand::after,
+  .destination::after,
+  .evidence::after,
+  .sourceNote a::after,
+  .modes button::after,
+  .pin::after,
+  .tagPin::after,
+  .goal::after,
+  .seeAll::after,
+  .offer::after,
+  footer button::after {
+    content: '';
+    position: absolute;
+    inset: -7px 0;
+  }
+  .top .brand::after {
+    inset: -9px 0;
+  }
+  .evidence::after {
+    inset: -5px 0 -2px;
+  }
+  .sourceNote a::after {
+    inset: -3px 0 -5px;
+  }
+  .pin::after {
+    inset: -8px;
+  }
+  .tagPin::after {
+    inset: -10px 0;
+  }
+  .goal::after {
+    inset: -6px 0;
+  }
+  .seeAll::after {
+    inset: -15px 0 -14px;
+  }
+  .offer::after,
+  footer .sourceNote a::after,
+  footer button::after {
+    inset: -15px 0;
+  }
+}

@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -245,5 +245,76 @@ test('둘이 나눠 찾기는 잘못된 ID와 중복 목적지를 거른다', ()
     [],
   ]) {
     assert.throws(() => splitFacts('daelim', pair as [string, string]), RangeError);
+  }
+});
+
+test('직선 500m를 넘는 구간이 있으면 근처라고 부르지 않는다', () => {
+  assert.equal(nearLimit, 500);
+  // 대림창고 → 해례커피 약 390m → 따우전드 약 260m
+  const seongsu = planFor('daelim');
+  assert.deepEqual(farLegs(seongsu.start, seongsu.pair), []);
+
+  const code = '51130';
+  registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
+  const wonju = planFor(areaByCode.get(code)!.start);
+  const first = distance(wonju.start, wonju.pair[0]);
+  assert.ok(first > 500 && first <= 1400, String(first));
+  const far = farLegs(wonju.start, wonju.pair);
+  assert.deepEqual(far[0], { from: wonju.start, to: wonju.pair[0], metres: first });
+  assert.equal(far.length, distance(...wonju.pair) > 500 ? 2 : 1);
+  // 두 번째 카페로 넘어간 뒤에는 남은 구간만 본다.
+  assert.deepEqual(
+    farLegs(wonju.pair[0], wonju.pair.slice(1)).map(({ from }) => from),
+    far.slice(1).map(({ from }) => from),
+  );
+});
+
+test('직선거리로 가장 가까운 카페는 추천 조합을 바꾸지 않고 따로 알려 준다', () => {
+  const code = '36110';
+  const zone = areaByCode.get(code)!;
+  assert.equal(areaVenues(code).length, 0);
+  assert.equal(nearestCafe(zone.start), undefined, '지역 자료를 읽기 전에는 알 수 없다');
+  registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
+  const starts = [zone.start, ...areaVenues(code).filter(isOrigin).slice(0, 40)];
+  let differs = 0;
+  for (const start of starts) {
+    const before = options(start).map((pair) => [...pair]);
+    const origin = place(start);
+    const expected = areaVenues(code)
+      .filter((id) => id !== start && isOrigin(id))
+      .map((id) => ({ id, metres: distance(start, id) }))
+      .filter(({ id, metres }) => metres >= 15 && place(id).fullAddr !== origin.fullAddr && place(id).name !== origin.name)
+      .sort((a, b) => a.metres - b.metres)[0];
+    const nearest = nearestCafe(start)!;
+    assert.ok(nearest.metres <= expected.metres, start);
+    if (nearest.id.startsWith(code)) assert.deepEqual(nearest, expected);
+    assert.ok(options(start).flat().every((id) => distance(start, id) >= nearest.metres), start);
+    assert.deepEqual(options(start), before);
+    differs += Number(options(start)[0][0] !== nearest.id);
+  }
+  assert.ok(differs > 0, '추천 플랜 B와 가장 가까운 곳이 다른 출발지가 있어야 이 줄이 뜻이 있다');
+  assert.equal(nearestCafe('unknown'), undefined);
+});
+
+test('지난번 출발지는 장소 ID와 이름, 지역만 남기고 좌표나 모르는 값은 버린다', () => {
+  const saved = lastStart('daelim');
+  assert.deepEqual(saved, { id: 'daelim', name: '대림창고', label: '서울 성수동' });
+  assert.deepEqual(readLastStart(JSON.stringify(saved)), saved);
+  const national = { id: '51130-0123456789', name: '어느 카페', label: '강원 원주시' };
+  assert.deepEqual(readLastStart(JSON.stringify({ ...national, lat: 37.1, lon: 127.9 })), national);
+  for (const raw of [
+    null,
+    '',
+    '{',
+    'null',
+    '[]',
+    JSON.stringify({ id: 'unknown', name: 'a', label: 'b' }),
+    JSON.stringify({ id: '99999-0123456789', name: 'a', label: 'b' }),
+    JSON.stringify({ id: 'daelim', name: '', label: 'b' }),
+    JSON.stringify({ id: 'daelim', name: 'a'.repeat(81), label: 'b' }),
+    JSON.stringify({ id: 'daelim', name: 1, label: 'b' }),
+    JSON.stringify({ id: 'haerye', name: '해례커피', label: '서울 성수동' }),
+  ]) {
+    assert.equal(readLastStart(raw), undefined, String(raw));
   }
 });

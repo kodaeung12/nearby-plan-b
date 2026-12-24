@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Coffee, Crosshair, Minus, Plus } from 'lucide-react';
 
-import { drawLocalStreets } from '../mapStreets';
+import { drawLocalStreets, loadLocalStreets } from '../mapStreets';
 import { fitCamera, mercator, pixels, screenPoint, type MapSize, type Point } from '../mapProjection';
-import { type Stop, type Route } from './engine';
+import { distanceText, type Stop, type Route } from './engine';
 export const who = (i: number) => (i ? '친구 ' + i : '나');
 export const lines = ['#bc532b', '#34679b', '#18725e', '#8c478a', '#89611b'];
 type Rect = [number, number, number, number];
@@ -25,7 +25,7 @@ export function MeetingMap({
   const [zoom, setZoom] = useState(0),
     [offset, setOffset] = useState<Point>([0, 0]);
   const drag = useRef<{ id: number; x: number; y: number; at: Point } | null>(null);
-  const distance = (num: number) => num.toLocaleString('ko-KR') + 'm';
+  const distance = distanceText;
   const { w, h } = size,
     compact = w < 500;
   const positions = route ? [...pts, route.stop] : pts;
@@ -65,7 +65,7 @@ export function MeetingMap({
   const radius = compact ? 14 : 18;
   const taken: Rect[] = compact
     ? [
-        [w - 40, h - 124, w, h],
+        [w - 55, h - 157, w, h],
         [w - 127, h - 15, w, h],
         [0, h - 30, 95, h],
       ]
@@ -170,9 +170,22 @@ export function MeetingMap({
     return tag;
   });
   const covers = xy.map(([x, y]): Rect => [x - radius, y - radius, x + radius, y + radius]);
+  const [streets, setStreets] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    loadLocalStreets().then(
+      () => {
+        if (mounted) setStreets(true);
+      },
+      () => {},
+    );
+    return () => {
+      mounted = false;
+    };
+  }, []);
   useEffect(() => {
     if (canvas.current) drawLocalStreets(canvas.current, actual, size, [...taken, ...covers], true);
-  }, [signature, zoom, offset, size]);
+  }, [signature, zoom, offset, size, streets]);
   function move(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;

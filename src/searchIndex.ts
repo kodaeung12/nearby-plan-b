@@ -198,6 +198,23 @@ export async function buildSearchIndex(data: Directory, areas: SearchArea[]) {
 export type SearchIndex = Awaited<ReturnType<typeof buildSearchIndex>>;
 const indexedTerms = new WeakMap<object, typeof catalogTerms>();
 
+// The index is published in one file per shard. Scripts split it with the same two digits.
+export const searchShard = (code: string) => code.slice(0, 2);
+
+function inScope(query: CafeQuery, city: string, area: SearchArea) {
+  if (city) return area.city === city;
+  if (query.scope) return query.scope.code === area.code;
+  return !query.codes || query.codes.has(area.code);
+}
+
+// The shards that searchIndex reads for this query. The others cannot change the result.
+export function searchShards(raw: string, city: string, areas: readonly SearchArea[] = catalog.areas) {
+  const query = parseCafeQuery(raw, areas === catalog.areas ? catalogTerms : areaTerms(areas));
+  if (!query.needle) return [];
+  const codes = areas.filter((area) => inScope(query, city, area)).map(({ code }) => searchShard(code));
+  return [...new Set(codes)].sort();
+}
+
 export function searchIndex(raw: string, city: string, directory: SearchIndex | undefined): Hit[] {
   if (!directory) return [];
   const query = parseCafeQuery(raw, indexedTerms.get(directory));
@@ -205,9 +222,7 @@ export function searchIndex(raw: string, city: string, directory: SearchIndex | 
   const matches: Hit[] = [];
   const exact: Hit[] = [];
   for (const { area, rows } of directory) {
-    if (city && area.city !== city) continue;
-    if (!city && query.scope && query.scope.code !== area.code) continue;
-    if (!city && query.codes && !query.codes.has(area.code)) continue;
+    if (!inScope(query, city, area)) continue;
     for (const row of rows) {
       // Once the page is full, only an exact match can change the results.
       const full = matches.length + exact.length >= limit;

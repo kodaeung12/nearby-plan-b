@@ -13,6 +13,8 @@ import {
   type Area,
 } from './places';
 import { hasCafeName } from './cafeName';
+import { scoutPath, unseenSplit } from './scout';
+import { SourceStamp } from './PlanProof';
 import type { NearbyResult } from './nearMe';
 import {
   buildSearchIndex,
@@ -23,6 +25,8 @@ import {
   matchesRegion,
   regionAreaCode,
   parseCafeQuery,
+  searchShard,
+  searchShards,
   type SearchIndex,
 } from './searchIndex';
 
@@ -45,8 +49,42 @@ const cities = [
   '경남',
   '제주',
 ];
-let index: SearchIndex | undefined;
-let download: Promise<SearchIndex> | undefined;
+// The national index arrives in regional pieces. A search that names a region only needs its piece.
+type Directory = { index: SearchIndex; shards: ReadonlySet<string> };
+const shardCount = new Set(areas.map(({ code }) => searchShard(code))).size;
+const shardRows: Record<string, [string, string, string][]> = {};
+const shardRequests = new Map<string, Promise<void>>();
+const shardsLoaded = new Set<string>();
+let built: Directory | undefined;
+function loadShards(base: string, shards: string[]) {
+  const requests = shards.map((shard) => {
+    let request = shardRequests.get(shard);
+    if (!request) {
+      request = fetch(base + 'korea/search-' + shard + '.json')
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json();
+        })
+        .then((rows) => {
+          Object.assign(shardRows, rows);
+          shardsLoaded.add(shard);
+        })
+        .catch((e) => {
+          shardRequests.delete(shard);
+          throw e;
+        });
+      shardRequests.set(shard, request);
+    }
+    return request;
+  });
+  return Promise.all(requests).then(async () => {
+    if (built && shards.every((shard) => built!.shards.has(shard))) return built;
+    const included = new Set(shardsLoaded);
+    const next = { index: await buildSearchIndex(shardRows, areas), shards: included };
+    if (!built || next.shards.size >= built.shards.size) built = next;
+    return next;
+  });
+}
 const featuredCafes = [...origins, ...picks].map((id) => {
   const v = place(id);
   return {
@@ -61,11 +99,19 @@ const regions = areas.map((area) => ({
   keys: [area.label, ...area.aliases, area.city + area.label.split(' ').at(-1)].map(normalize),
 }));
 
-type CafeHit = { id: string; name: string; label: string; distance?: string; needsAddress?: boolean };
+type CafeHit = {
+  id: string;
+  name: string;
+  label: string;
+  distance?: string;
+  needsAddress?: boolean;
+  // Opens the split plan, where the first sentence says the start's AI services named neither stop.
+  split?: string;
+};
 type Selection = {
   base: string;
   loading: boolean;
-  choose: (id: string) => void;
+  choose: (id: string, split?: boolean) => void;
 };
 export type FinderSnapshot = {
   input: string;
@@ -80,6 +126,8 @@ type FinderProps = Selection & {
   start?: string;
   region?: string;
   home?: boolean;
+  // Set when the list was opened by browsing a region from the home page.
+  discover?: boolean;
   error?: string;
   browse: (region: string) => void;
 };
@@ -130,11 +178,11 @@ function CafeLinks({
             key={hit.id}
             aria-current={hit.id === start ? 'page' : undefined}
             aria-disabled={ambiguous || loading || undefined}
-            href={ambiguous ? undefined : base + originPath(hit.id)}
+            href={ambiguous ? undefined : base + (hit.split ?? originPath(hit.id))}
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
-              if (!ambiguous && !loading) choose(hit.id);
+              if (!ambiguous && !loading) choose(hit.id, !!hit.split);
             }}
           >
             <Coffee />
@@ -223,6 +271,7 @@ export function Finder({
   start,
   region = '',
   home = false,
+  discover = false,
   snapshot,
   clearInline,
   error,
@@ -233,7 +282,7 @@ export function Finder({
 }: FinderProps) {
   const [input, setInput] = useState(snapshot?.input ?? '');
   const [city, setCity] = useState(snapshot?.city ?? (cities.includes(region) ? region : ''));
-  const [directory, setDirectory] = useState(index);
+  const [directory, setDirectory] = useState(built);
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(0);
@@ -248,7 +297,9 @@ export function Finder({
   const zone = areaByCode.get(code);
   const local = !!zone;
   const areaName = region === '홍대' || region === '성수' ? region : zone?.label;
-  const wantIndex = !local && (!!input || expanded);
+  const need = useMemo(() => (local ? [] : searchShards(delayed, city)), [local, delayed, city]);
+  const needKey = need.join();
+  const ready = !!directory && need.every((shard) => directory.shards.has(shard));
   useEffect(() => {
     if (home || snapshot || !window.matchMedia('(pointer:fine)').matches) return;
     const id = window.setTimeout(() => ref.current?.focus(), 0);
@@ -268,6 +319,7 @@ export function Finder({
   }, [home, expanded]);
   useEffect(() => {
     let live = true;
+    let wait: number | undefined;
     const onError = () => {
       if (live) setFailed(true);
     };
@@ -277,28 +329,23 @@ export function Finder({
           if (live) setLoaded((n) => n + 1);
         })
         .catch(onError);
-    else if (wantIndex && !directory) {
-      download ??= fetch(base + 'korea/search.json')
-        .then((r) => {
-          if (!r.ok) throw Error();
-          return r.json();
-        })
-        .then((data) => buildSearchIndex(data, areas))
-        .then((data) => (index = data))
-        .catch((e) => {
-          download = undefined;
-          throw e;
-        });
-      download
-        .then((data) => {
-          if (live) setDirectory(data);
-        })
-        .catch(onError);
+    else if (need.length && !ready) {
+      const start = () =>
+        loadShards(base, need)
+          .then((data) => {
+            if (live) setDirectory(data);
+          })
+          .catch(onError);
+      // A name without a region needs every piece. Wait for a pause so that
+      // typing a region name does not fetch the whole country on its first letter.
+      if (need.length < shardCount) start();
+      else wait = window.setTimeout(start, 400);
     }
     return () => {
       live = false;
+      clearTimeout(wait);
     };
-  }, [base, code, local, directory, retry, wantIndex]);
+  }, [base, code, local, needKey, ready, retry]);
   const localCafes = useMemo(
     () =>
       local
@@ -327,10 +374,24 @@ export function Finder({
     () =>
       local
         ? localCafes.filter((v) => matchCafeQuery(query, v.search, true) !== null)
-        : searchIndex(delayed, city, directory),
-    [local, localCafes, query, delayed, city, directory],
+        : searchIndex(delayed, city, ready ? directory.index : undefined),
+    [local, localCafes, query, delayed, city, directory, ready],
   );
-  const hits = local || q ? [...featured, ...scoped] : [];
+  // In a district list, starts whose own AI services named neither candidate come first.
+  const unseen = useMemo(() => {
+    const paths = new Map<string, string>();
+    if (!local || !discover) return paths;
+    for (const { id } of [...featuredCafes, ...localCafes]) {
+      const plan = unseenSplit(id);
+      if (plan) paths.set(id, scoutPath(plan));
+    }
+    return paths;
+  }, [local, discover, localCafes]);
+  const found: CafeHit[] = local || q ? [...featured, ...scoped] : [];
+  // Only a few go on top, so the rest of the list keeps its usual order.
+  const lead = found.filter(({ id }) => unseen.has(id));
+  const top = lead.slice(0, 5).map((hit) => ({ ...hit, split: unseen.get(hit.id) }));
+  const hits = [...top, ...found.filter(({ id }) => !top.some((hit) => hit.id === id))];
   // Exact place names use the same geographic scope as the results below the buttons.
   const areaOnly = !query.remaining.length ? query.codes : undefined;
   const neighborhoodOnly = !query.remaining.length ? query.scope : undefined;
@@ -352,7 +413,7 @@ export function Finder({
                     : !q || keys.some((key) => key.includes(q))),
             )
             .map(({ area }) => area);
-  const busy = local ? !areaVenues(code).length : !!q && !directory;
+  const busy = local ? !areaVenues(code).length : !!q && !ready;
   // Keep the search on its own navigation entry. No queries or coordinates go into share URLs.
   function listElement() {
     return home ? root.current?.querySelector('.suggestions') : root.current?.closest('dialog');
@@ -391,9 +452,9 @@ export function Finder({
     });
     return () => cancelAnimationFrame(frame);
   }, [busy, hits.length, zones.length, home]);
-  const selectCafe = (id: string) => {
+  const selectCafe = (id: string, split?: boolean) => {
     remember();
-    choose(id);
+    choose(id, split);
   };
   const goArea = (region: string) => {
     if (loading) return;
@@ -411,7 +472,7 @@ export function Finder({
     if (!q || normalize(input) !== q) return;
     if (hongdaeQuery) return goArea('홍대');
     if (zones.length === 1) return goArea(seongsuQuery ? '성수' : zones[0].code);
-    if (!busy && !zones.length && hits.length === 1) selectCafe(hits[0].id);
+    if (!busy && !zones.length && hits.length === 1) selectCafe(hits[0].id, !!hits[0].split);
     else ref.current?.focus();
   };
 
@@ -432,6 +493,8 @@ export function Finder({
     return () => window.visualViewport?.removeEventListener('resize', fit);
   }, [home, show]);
   const displayed = hits.slice(0, 20 * page);
+  const discoveries = displayed.filter((hit) => hit.split);
+  const ordinary = displayed.filter((hit) => !hit.split);
   const move = (e: React.KeyboardEvent) => {
     if (home && e.key === 'Escape') {
       ref.current?.focus();
@@ -568,19 +631,42 @@ export function Finder({
               </div>
             </>
           )}
-          {hits.length > 0 && (
+          {discoveries.length > 0 && (
             <>
               <h3>
-                {local ? areaName + ' 카페' : '카페 검색 결과'}
-                <small>가려던 카페를 고르세요</small>
+                언급한 AI의 답엔 없던 두 곳
+                <small>
+                  나눠 찾기 · {lead.length > top.length ? lead.length + '곳 중 ' : ''}
+                  {top.length}곳
+                </small>
               </h3>
+              <SourceStamp venue={place(discoveries[0].id)} />
               <CafeLinks
-                hits={displayed}
+                hits={discoveries}
                 base={base}
                 start={start}
                 choose={selectCafe}
                 loading={loading}
               />
+            </>
+          )}
+          {hits.length > 0 && (
+            <>
+              {ordinary.length > 0 && (
+                <>
+                  <h3>
+                    {local ? areaName + ' 카페' : '카페 검색 결과'}
+                    <small>가려던 카페를 고르세요</small>
+                  </h3>
+                  <CafeLinks
+                    hits={ordinary}
+                    base={base}
+                    start={start}
+                    choose={selectCafe}
+                    loading={loading}
+                  />
+                </>
+              )}
               {hits.length > displayed.length && (
                 <button className="btn showAll" onClick={() => setPage((n) => n + 1)}>
                   더 보기

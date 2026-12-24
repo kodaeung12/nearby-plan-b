@@ -1,18 +1,39 @@
-import streets from '../data/streets.json';
 import { mercator, pixels, screenPoint, type Camera, type MapSize, type Point } from './mapProjection';
 
 type Bounds = [left: number, top: number, right: number, bottom: number];
 
+type Streets = typeof import('../data/streets.json');
 const xy = ([lon, lat]: number[]) => mercator({ lon, lat });
-const polygons = [streets.buildings, streets.parks, streets.water].map((rows) =>
-  rows.map((row) => row.map(xy)),
-);
-const roads = streets.roads.map(({ kind, points }) => ({ kind, points: points.map(xy) }));
-const paths = roads.filter(({ kind }) => kind === 'path');
-const services = roads.filter(({ kind }) => kind === 'service');
-const residential = roads.filter(({ kind }) => kind === 'residential');
-const main = roads.filter(({ kind }) => kind === 'primary' || kind === 'secondary');
-const rail = roads.filter(({ kind }) => kind === 'rail');
+function prepare(streets: Streets) {
+  const polygons = [streets.buildings, streets.parks, streets.water].map((rows) =>
+    rows.map((row) => row.map(xy)),
+  );
+  const roads = streets.roads.map(({ kind, points }) => ({ kind, points: points.map(xy) }));
+  return {
+    polygons,
+    paths: roads.filter(({ kind }) => kind === 'path'),
+    services: roads.filter(({ kind }) => kind === 'service'),
+    residential: roads.filter(({ kind }) => kind === 'residential'),
+    main: roads.filter(({ kind }) => kind === 'primary' || kind === 'secondary'),
+    rail: roads.filter(({ kind }) => kind === 'rail'),
+  };
+}
+type Geometry = ReturnType<typeof prepare>;
+let geometry: Geometry | undefined;
+let request: Promise<void> | undefined;
+
+// The street data is only fetched once a map is on screen, so the home page does not download it.
+export function loadLocalStreets() {
+  request ??= import('../data/streets.json')
+    .then((file) => {
+      geometry = prepare(file.default);
+    })
+    .catch((error) => {
+      request = undefined;
+      throw error;
+    });
+  return request;
+}
 const northWest = mercator({ lat: 37.553, lon: 127.038 });
 const southEast = mercator({ lat: 37.535, lon: 127.071 });
 
@@ -69,6 +90,8 @@ export function drawLocalStreets(
   ctx.setTransform(dp, 0, 0, dp, 0, 0);
   ctx.fillStyle = journal ? '#f4f0e6' : '#f2f3ee';
   ctx.fillRect(0, 0, w, h);
+  if (!geometry) return;
+  const { polygons, paths, services, residential, main, rail } = geometry;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
@@ -95,7 +118,7 @@ export function drawLocalStreets(
   });
 
   const detail = (pixels(camera.zoom) / pixels(17)) ** 0.53;
-  function stroke(rows: typeof roads, weight: number, color: string) {
+  function stroke(rows: Geometry['paths'], weight: number, color: string) {
     ctx.beginPath();
     ctx.lineWidth = weight * detail;
     ctx.strokeStyle = color;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Coffee, LocateFixed, Maximize2, Minimize2, Minus, Plus } from 'lucide-react';
-import { drawLocalStreets, hasLocalStreets } from './mapStreets';
+import { drawLocalStreets, hasLocalStreets, loadLocalStreets } from './mapStreets';
 import {
   distanceLabel,
   fitCamera,
@@ -377,6 +377,20 @@ export function StreetMap({
       surface.removeEventListener('touchcancel', touchEnd);
     };
   }, [full, w, h, changeCamera, cancelMotion]);
+
+  useEffect(() => {
+    if (!local) return;
+    let mounted = true;
+    loadLocalStreets().then(
+      () => {
+        if (mounted) redrawLabels((previous) => previous + 1);
+      },
+      () => {},
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [local]);
 
   useEffect(() => {
     if (local && canvas.current) drawLocalStreets(canvas.current, camera, size, reserved);
