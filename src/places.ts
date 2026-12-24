@@ -386,6 +386,10 @@ export const metres = (value: number) => {
 };
 export const span = (a: Key, b: Key) => metres(distance(a, b));
 export const dateLabel = dataset.week.replaceAll('-', '.');
+// A new week is normally published within ten days of its date. Past three weeks the screens say the record is old.
+export const staleAfterDays = 21;
+export const isStale = (now: number, week: string = dataset.week) =>
+  Math.floor((now - Date.parse(week + 'T00:00:00+09:00')) / 86400000) > staleAfterDays;
 export const areaMap = (key: Key) =>
   'https://map.naver.com/p/search/' + encodeURIComponent(place(key).fullAddr + ' 주변 카페');
 export type Plan = { start: Origin; pair: [Pick, Pick]; step: number };

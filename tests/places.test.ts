@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, weekNews, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, weekNews, isStale, staleAfterDays, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -385,4 +385,16 @@ test('성수 질문의 가장 최근 주에서 한 주 전에 없던 곳과 빠�
   assert.equal(news.now - news.fresh, before.length - news.gone, '두 주 모두 나온 곳의 수가 같아야 한다');
   // 2026-12-20 게시본
   if (dataset.week === '2026-12-20') assert.deepEqual(news, { now: 37, fresh: 25, gone: 19 });
+});
+
+test('마지막 측정 주에서 3주가 넘게 지나면 오래된 자료로 본다', () => {
+  const day = 86400000;
+  const week = Date.parse('2026-12-20T00:00:00+09:00');
+  assert.equal(staleAfterDays, 21);
+  assert.equal(isStale(week, '2026-12-20'), false);
+  assert.equal(isStale(week + 3 * day, '2026-12-20'), false, '검토해 올린 날');
+  assert.equal(isStale(week + 21 * day + day - 1, '2026-12-20'), false, '21일째의 마지막 순간');
+  assert.equal(isStale(week + 22 * day, '2026-12-20'), true);
+  assert.equal(isStale(week - 40 * day, '2026-12-20'), false, '시계가 뒤로 가 있어도 오래됐다고 하지 않는다');
+  assert.equal(isStale(Date.parse(dataset.week + 'T00:00:00+09:00') + 22 * day), true, '기본값은 게시본의 주');
 });

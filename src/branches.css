@@ -276,3 +276,9 @@
   .finding h2 { font-size:clamp(19px,5.4vw,24px) }
   .finding p { font-size:14px }
 }
+
+/* Shown when the latest measured week is more than three weeks old. */
+.staleNote { display:flex; align-items:flex-start; gap:8px; margin-top:14px; padding:11px 14px; border-radius:12px; border:1px solid var(--line); background:#fffefa; color:#934628; font-size:14px; line-height:1.55 }
+.staleNote svg { width:17px; height:17px; flex-shrink:0; margin-top:2px }
+.staleNote a { position:relative; font-weight:700; text-decoration:underline; text-underline-offset:3px }
+.staleNote a::after { content:''; position:absolute; inset:-14px -6px }

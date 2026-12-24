@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const input = process.argv[2];
@@ -683,12 +684,46 @@ async function checkReturn(viewport, mobile) {
   }
 }
 
+async function checkStale(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const { week } = JSON.parse(readFileSync(new URL('../data/published.json', import.meta.url), 'utf8'));
+  const published = Date.parse(week + 'T00:00:00+09:00');
+  const day = 86400000;
+  try {
+    // Three days after the measured week, when the reviewed data normally goes up.
+    await page.clock.setFixedTime(published + 3 * day);
+    await page.goto(base.href);
+    await page.locator('.welcome h1').waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.staleNote').count(), 0, '새 자료에는 오래됐다는 안내가 없어야 합니다.');
+    // A month later with no update.
+    for (const path of ['', 'seongsu/daelim/', 'meet/haerye/']) {
+      await page.clock.setFixedTime(published + 30 * day);
+      await page.goto(new URL(path, base).href);
+      const note = page.locator('.staleNote');
+      await note.waitFor();
+      assert.match(await note.innerText(), new RegExp('AI 언급 기록이 ' + week.replaceAll('-', '\\.') + ' 주에서 멈춰 있어요'));
+      assert.match(await note.getByRole('link').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+      await assertNoOverflow(page, '오래된 자료 안내 ' + path);
+    }
+    console.log(`통과 오래된 자료 안내 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 오래된 자료 안내 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await run({ width: 1440, height: 900 }, false);
   await run({ width: 360, height: 800 }, true);
   await checkLoadFailure({ width: 360, height: 800 }, true);
   await checkDiscoveries({ width: 360, height: 800 }, true);
   await checkReturn({ width: 360, height: 800 }, true);
+  await checkStale({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();
 }
