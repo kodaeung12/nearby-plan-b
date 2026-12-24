@@ -6,9 +6,12 @@ import { Finder, type FinderSnapshot } from './Finder';
 import study from './splitStudy.json';
 import { ext } from './Details';
 import {
-  areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, areaCode, changeText, isLocal,
+  answerSpread, areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, areaCode, changeText, isLocal,
   isOrigin, loadArea, questionLink, sinceChange, weekChange, weekLabel, weekNews, type LastStart, type Venue,
 } from './places';
+
+// The four measured weeks the mentions on this page come from, first to last.
+const measured = dataset.weeks[0].slice(5).replace('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
 
 const neighborhoods = [
   ['성수', '성수'],
@@ -46,8 +49,8 @@ function WeekNote({ last, seen, saved, base, loading, choose, info }: {
   const kept = saved.filter((id) => id !== seen?.id).map(place).filter(weekChange);
   if (!live && !kept.length) return null;
   const source = (v: Venue) => (
-    <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' GenRank 원본 질문'}>
-      GenRank
+    <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' GenRank 원본 질문 · ' + measured}>
+      GenRank · {measured}
     </a>
   );
   return (
@@ -114,6 +117,7 @@ export function Home({
   const fork = splitPlan(demo.start);
   const team = fork?.pair.map(place) || [];
   const news = weekNews();
+  const spread = answerSpread();
   // Storage is read after the first paint so the prerendered home page hydrates unchanged.
   const [last, setLast] = useState<LastStart>();
   const [seen, setSeen] = useState<Venue>();
@@ -162,20 +166,8 @@ export function Home({
           <p className="pitch">
             친구와 약속한 카페 앞, 자리가 없을 때 열어요.
             <br />
-            AI의 4주 추천 기록과 거리로 두 곳을 골라, 같이 가거나 한 곳씩 나눠 확인해요.
+            AI 추천 기록과 거리로 근처 두 곳을 골라 줘요.
           </p>
-        </div>
-        <div className="illustratedFork">
-          <img className="cafeScene" src={base+'alleys.webp'} width="1536" height="1024" alt="" fetchPriority="high"/>
-          {fork && (
-            <a className="forkDemo" aria-label="대림창고에서 둘이 나눠 찾기 체험"
-              href={base + scoutPath(fork)}>
-              {team.map((v,i) => <span key={v.id} className={'forkCallout flag'+i}>
-                <b>{i ? '친구' : '나'}</b>{span(fork.start,v.id)}
-              </span>)}
-              <span className="forkLaunch"><Split size={18} /> 둘이 나눠 찾기 <small>성수 예시</small><ArrowRight size={17}/></span>
-            </a>
-          )}
         </div>
         <div className="searchDock">
           <Finder
@@ -225,23 +217,77 @@ export function Home({
             <button className="fromHere" onClick={locate} aria-haspopup="dialog">
               <LocateFixed />내 주변 카페 찾기
             </button>
-            <a href={base+'together/'} className="groupEntry">
-              <Users size={18}/> 성수 모임 장소 찾기 <ArrowRight size={16}/>
-            </a>
           </div>
         </div>
+        <div className="illustratedFork">
+          <img className="cafeScene" src={base+'alleys.webp'} width="1536" height="1024" alt="" fetchPriority="high"/>
+          {fork && (
+            <a className="forkDemo" aria-label="대림창고에서 둘이 나눠 찾기 체험"
+              href={base + scoutPath(fork)}>
+              {team.map((v,i) => <span key={v.id} className={'forkCallout flag'+i}>
+                <b>{i ? '친구' : '나'}</b>{span(fork.start,v.id)}
+              </span>)}
+            </a>
+          )}
+        </div>
       </section>
+      <nav className="ways" aria-labelledby="waysTitle">
+        <h2 id="waysTitle">
+          누구와 있는지에 따라 골라요 <span>성수 예시</span>
+        </h2>
+        <a
+          href={base + originPath(demo.start)}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            if (!loading) choose(demo.start);
+          }}
+        >
+          <Route size={20} />
+          <span>
+            <small>같이 움직일 때</small>
+            <b>차례로 가기</b>
+            <i>플랜 B가 만석이면 C로 이어 가요</i>
+          </span>
+          <ChevronRight size={17} />
+        </a>
+        {fork && (
+          <a href={base + scoutPath(fork)}>
+            <Split size={20} />
+            <span>
+              <small>둘이 왔을 때</small>
+              <b>둘이 나눠 찾기</b>
+              <i>한 곳씩 맡아 확인하고 자리 난 곳에서 만나요</i>
+            </span>
+            <ChevronRight size={17} />
+          </a>
+        )}
+        <a href={base + 'together/'}>
+          <Users size={20} />
+          <span>
+            <small>서로 다른 곳에서 올 때</small>
+            <b>모임 장소 찾기</b>
+            <i>2~5명 출발지에서 거리를 견줘요</i>
+          </span>
+          <ChevronRight size={17} />
+        </a>
+      </nav>
       {study.week === dataset.week && study.splitOutside > 0 && (
         <section className="finding" aria-labelledby="findingTitle">
           <div className="findingCopy">
             <h2 id="findingTitle">
-              둘이 나눠 찾으면 전국 {study.splitOutside.toLocaleString('ko-KR')}곳에서
+              성수 카페 {spread.named}곳 중 {spread.solo}곳은
               <br />
-              AI 답에 없던 두 곳이 나와요
+              AI 한 곳만 말했어요
             </h2>
             <p>
-              AI 기록이 있는 출발지 {study.paired.toLocaleString('ko-KR')}곳의 첫 조합을 견줬어요. 그 카페를
-              언급한 AI의 답엔 두 후보가 모두 없던 출발지 수예요. 지역을 고르면 그 출발지부터 보여요.
+              AI {dataset.models.length}곳이 4주 동안 답한 기록이에요. 가장 많이 말한 {spread.widestModel}의 답에도{' '}
+              {spread.widest}곳뿐이라, AI 하나에만 물으면 나머지 {spread.named - spread.widest}곳은 나오지 않아요.
+            </p>
+            <p>
+              그래서 한 AI만 꾸준히 말한 곳을 먼저 골라요. 전국 출발지 {study.paired.toLocaleString('ko-KR')}곳 중{' '}
+              {study.splitOutside.toLocaleString('ko-KR')}곳에서는 둘이 나눠 찾으면 가려던 카페를 말한 AI의 답엔 없던
+              두 곳이 나와요. 지역을 고르면 그 출발지부터 보여요.
             </p>
             <p>
               {weekLabel()}에 AI {dataset.models.length}곳이 말한 성수 카페 {news.now}곳 중 {news.fresh}곳은
@@ -256,6 +302,19 @@ export function Home({
             </p>
           </div>
           <div className="findingSheet">
+            <h3>성수 카페 {spread.named}곳 · 4주 동안 말한 AI 수</h3>
+            <dl>
+              {[spread.named - spread.solo, spread.solo].map((count, i) => (
+                <div key={i}>
+                  <dt>{i ? 'AI 한 곳만' : '여러 AI가'}</dt>
+                  <dd>
+                    <meter value={count} max={spread.named} aria-label={i ? 'AI 한 곳만 말한 카페' : '여러 AI가 말한 카페'} />
+                    <b>{count}곳</b>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <h3>전국 출발지 {study.paired.toLocaleString('ko-KR')}곳 · AI 답에 없던 두 곳이 나오는 곳</h3>
             <dl>
               {(['serialOutside', 'splitOutside'] as const).map((k, i) => (
                 <div key={k}>
@@ -281,7 +340,7 @@ export function Home({
           <h2 id="demoTitle">
             <Route />
             {unseenByStart(cafes[0],cafes.slice(1)) ?
-              <>대림창고를 언급한 AI {cafes[0].active}곳의 답에 없던 카페</> : '한 곳씩 차례로 둘러보기'}
+              <>대림창고를 말한 AI {cafes[0].active}곳이 말하지 않은 두 곳</> : '한 곳씩 차례로 둘러보기'}
           </h2>
           <span>성수 예시</span>
         </div>

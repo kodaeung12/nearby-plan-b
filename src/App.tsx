@@ -53,11 +53,13 @@ import {
   originPath,
   meetPath,
   fromUrl,
+  lostStart,
   questionLink,
   registerSource,
   storeDate,
   metres,
   nearestCafe,
+  lonelyLimit,
   nextPair,
   options,
   place,
@@ -132,6 +134,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState<{ id: string; seq: number }>();
   const [loadError, setLoadError] = useState('');
+  // Set when a shared link named a start that could not be found, until another start is chosen.
+  const [lost, setLost] = useState(false);
   const changeId = useRef(0);
   const activeRoute = useRef('');
   const pendingBack = useRef<'clear' | 'panel' | null>(null);
@@ -204,6 +208,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       activeRoute.current = location.pathname + location.search;
       setHome(false);
       setPlan(next);
+      setLost(false);
       setHover(null);
       setFocus(undefined);
       showMap(false);
@@ -304,11 +309,13 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       const [kind, code] = location.pathname.slice(base.length).split('/');
       try {
         if (kind === 'area' && validCode(code)) await loadArea(base, code);
+        else if (kind === 'cafe' && tokenCode(code)) await loadArea(base, tokenCode(code));
         if (!alive || version !== changeId.current) return;
         activeRoute.current = route;
         setHome(!kind || kind === 'index.html');
         const origin = fromUrl(base);
         setPlan(readRoute(origin, location.search));
+        setLost(lostStart(base));
         setFocus(undefined);
         showMap(false);
         setHover(null);
@@ -362,6 +369,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     };
   }, [base, home, meet, start]);
   const nearest = closest?.start === start ? closest : undefined;
+  // Every candidate is at least as far as the closest one, so past the limit none of them is nearby.
+  const lonely = !!nearest && nearest.metres > lonelyLimit;
   // The clock is read after the first paint so the prerendered pages hydrate unchanged.
   const [stale, setStale] = useState(false);
   useEffect(() => setStale(isStale(Date.now())), []);
@@ -579,6 +588,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
             </span>
           </p>
         )}
+        {lost && !home && !meet && (
+          <p className="staleNote" role="status">
+            <Info />
+            <span>
+              링크의 카페를 찾지 못했어요. {source.areaLabel}의 기본 출발지 <b>{source.name}</b>에서 시작해요.
+            </span>
+          </p>
+        )}
         {home ? (
           <Home
             key={restored.key}
@@ -663,8 +680,10 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 </h1>
                 {step === 0 ? (
                   <p>
-                    {facts?.outside ? (
-                      <>{source.short} 언급 AI {source.active}곳의 답에는 <strong>없던 두 곳</strong>이에요.</>
+                    {lonely ? (
+                      <>직선 {lonelyLimit / 1000}km <strong>안에 등록된 다른 카페가 없어요.</strong> 이동 전에 실제 경로를 확인하세요.</>
+                    ) : facts?.outside ? (
+                      <>이 카페를 말한 AI {source.active}곳이 4주 동안 <strong>말하지 않은 두 곳</strong>이에요.</>
                     ) : facts?.distinct ? (
                       <>서로 다른 AI가 <strong>각자 반복해서</strong> 언급한 두 곳이에요.</>
                     ) : facts ? (
@@ -672,7 +691,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                     ) : distant ? (
                       '거리가 있는 후보도 포함했어요. 이동 전에 실제 경로를 확인하세요.'
                     ) : strict && unseenByStart(source, spots.slice(1)) ? (
-                      <>{source.short} 언급 AI {source.active}곳의 답에 없던 <strong>두 곳</strong>을 찾았어요.</>
+                      <>이 카페를 말한 AI {source.active}곳이 4주 동안 <strong>말하지 않은 두 곳</strong>을 찾았어요.</>
                     ) : strict ? (
                       <>
                         AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 {far.length ? '' : '근처 '}카페를 찾아봤어요.

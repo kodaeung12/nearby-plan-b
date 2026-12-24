@@ -45,6 +45,7 @@ import {
   type Stop,
 } from './engine';
 import { MeetingMap, who, lines } from './MeetingMap';
+import { isStale } from '../places';
 const find = (id: string) => all.find((p) => p.id === id)!;
 const methods = ['먼 친구 배려', '총거리 최소', '내게 가까운 곳'];
 const groups = ['단독 언급', '공통 언급'];
@@ -174,6 +175,9 @@ function stored(): Plan | null {
 declare const __TOGETHER_SITE_URL__: string;
 
 export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string }) {
+  // The clock is read after the first paint so the prerendered page hydrates unchanged.
+  const [stale, setStale] = useState(false);
+  useEffect(() => setStale(isStale(Date.now())), []);
   const [ids, setIds] = useState(initial),
     [cap, setCap] = useState(600),
     [mode, setMode] = useState(0);
@@ -677,6 +681,15 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
         </div>
       </header>
       <main className="wrap">
+        {stale && (
+          <p className="staleNote" role="status">
+            AI 언급 기록이 {week.replaceAll('-', '.')} 주에서 멈춰 있어요. 그 뒤의 답은{' '}
+            <a href={genrank} target="_blank" rel="noreferrer">
+              GenRank.com
+            </a>
+            에서 확인해 주세요.
+          </p>
+        )}
         {cover}
         {tab !== 0 && (
           <div className="innerTop">

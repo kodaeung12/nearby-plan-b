@@ -314,6 +314,20 @@ export function weekNews() {
     gone: before.filter((item) => !latest.includes(item)).length,
   };
 }
+// How little the services agree on the Seongsu question over the four weeks:
+// cafes any of them named, cafes only one of them named, and the longest single list.
+export function answerSpread() {
+  const services = (counts: number[]) => counts.filter((count) => count > 0).length;
+  const named = dataset.places.filter((item) => services(item.counts) > 0);
+  const perService = dataset.models.map((_, index) => named.filter((item) => item.counts[index] > 0).length);
+  const widest = Math.max(...perService);
+  return {
+    named: named.length,
+    solo: named.filter((item) => services(item.counts) === 1).length,
+    widest,
+    widestModel: dataset.models[perService.indexOf(widest)],
+  };
+}
 export const weekLabel = (week: string = dataset.week) => week.slice(5).replace('-', '.') + ' 주';
 // The home page offers the last start again. Only the place ID, its public name and area,
 // and which AI services named it in the week on screen are kept.
@@ -353,6 +367,9 @@ export const originPath = (id: string) =>
   isPresetOrigin(id)
     ? 'seongsu/' + id + '/'
     : 'area/' + areaCode(id) + '/' + (areaByCode.get(areaCode(id))?.start === id ? '' : '?from=' + id);
+// A cafe that several AI services named has a page of its own at this address (see scripts/page-meta.ts).
+// Links made in the app keep using originPath, so an address shared earlier never changes.
+export const cafePath = (id: string) => 'cafe/' + id + '/';
 export function fromUrl(base: string) {
   const [kind, part] = location.pathname.slice(base.length).split('/');
   const params = new URLSearchParams(location.search);
@@ -363,7 +380,15 @@ export function fromUrl(base: string) {
     const national = tokenCode(from) === code && isOrigin(from) && areaVenues(code).includes(from);
     return manual || national ? from : areaByCode.get(code)!.start;
   }
+  if (kind === 'cafe' && tokenCode(part) && isOrigin(part)) return part;
   return kind === 'seongsu' && isPresetOrigin(part) ? part : 'daelim';
+}
+// A link whose ?from= names a cafe this district does not have opens the district's default start.
+// The screen says so instead of showing another cafe without a word.
+export function lostStart(base: string) {
+  const [kind, code] = location.pathname.slice(base.length).split('/');
+  const from = new URLSearchParams(location.search).get('from');
+  return kind === 'area' && areaByCode.has(code) && !!from && fromUrl(base) !== from;
 }
 export function distance(a: Key, b: Key) {
   const x = place(a),
@@ -461,6 +486,13 @@ export function nearestCafe(start: Origin) {
     closest.set(start, first && { id: first.id, metres: first.d });
   }
   return closest.get(start);
+}
+
+// Past this even the closest candidate is too far to call a choice nearby, and the screen says so.
+export const lonelyLimit = 1000;
+export function lonelyStart(start: Origin) {
+  const first = nearestCafe(start);
+  return first && first.metres > lonelyLimit ? first : undefined;
 }
 
 function shortlistPairs(ranked: NearbyVenue[], nearest: NearbyVenue[]) {

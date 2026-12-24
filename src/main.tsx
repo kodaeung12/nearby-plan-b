@@ -12,7 +12,7 @@ async function boot() {
   const meet =
     root.dataset.meet ??
     (kind === 'meet' ? id || new URLSearchParams(location.search).get('id') : undefined);
-  const zone = kind === 'area' ? id : meet ? tokenCode(meet) : '';
+  const zone = kind === 'area' ? id : kind === 'cafe' ? tokenCode(id) : meet ? tokenCode(meet) : '';
   if (zone && areaByCode.has(zone)) {
     const embedded = document.getElementById('area-data');
     if (embedded?.dataset.code === zone && embedded.textContent) {

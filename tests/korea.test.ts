@@ -5,10 +5,12 @@ import catalog from '../data/areas.json';
 import {
   areaCode,
   areaVenues,
+  cafePath,
   dataset,
   describe,
   distance,
   fromUrl,
+  lostStart,
   isLocal,
   isOrigin,
   isPick,
@@ -44,6 +46,17 @@ before(() => {
     registerArea(code, JSON.parse(readFileSync(file, 'utf8')));
   }
 });
+
+function lost(url: URL) {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: url });
+  try {
+    return lostStart(base.pathname);
+  } finally {
+    if (prior) Object.defineProperty(globalThis, 'location', prior);
+    else Reflect.deleteProperty(globalThis, 'location');
+  }
+}
 
 function readStart(url: URL) {
   const prior = Object.getOwnPropertyDescriptor(globalThis, 'location');
@@ -271,6 +284,39 @@ test('같은 지역의 출발지 링크를 복원하고 타지역과 잘못된 �
   assert.equal(readStart(new URL('area/99999/', base)), 'daelim');
 });
 
+test('카페 쪽 주소는 그 카페를 출발지로 읽고 없는 카페면 기본값으로 돌아간다', () => {
+  const start = planFor(areas.find(({ code }) => code === '26350')!.start).pair[0];
+  assert.equal(cafePath(start), `cafe/${start}/`);
+  assert.equal(readStart(new URL(cafePath(start), base)), start);
+  assert.equal(lost(new URL(cafePath(start), base)), false);
+  for (const id of ['26350-zzzzzzzzzz', '99999-0123456789', 'daelim', '__proto__'])
+    assert.equal(readStart(new URL(cafePath(id), base)), 'daelim', id);
+});
+
+test('링크의 출발 카페를 찾지 못해 기본 출발지로 열었는지 알려 준다', () => {
+  const local = areas.find(({ code }) => code === '11680')!;
+  const other = areas.find(({ code }) => code === '50110')!;
+  const known = planFor(local.start).pair[0];
+  const at = (from?: string) => {
+    const url = new URL(`area/${local.code}/`, base);
+    if (from !== undefined) url.searchParams.set('from', from);
+    return url;
+  };
+  // 없는 ID, 다른 지역의 카페, 형식이 틀린 값은 기본 출발지로 열리고 그 사실을 알린다.
+  for (const from of [local.code + '-zzzzzzzz', local.code + '-zzzzzzzzzz', other.start, '__proto__']) {
+    assert.equal(readStart(at(from)), local.start, from);
+    assert.equal(lost(at(from)), true, from);
+  }
+  // 맞는 출발지, from이 없는 주소, 지역 기본 출발지를 적은 주소에는 안내가 없다.
+  assert.equal(lost(at(known)), false);
+  assert.equal(lost(at()), false);
+  assert.equal(lost(at(local.start)), false);
+  assert.equal(lost(new URL('seongsu/daelim/?from=nothing', base)), false);
+  const picked = new URL('area/11200/', base);
+  picked.searchParams.set('from', 'haerye');
+  assert.equal(lost(picked), false);
+});
+
 test('AI 주별 근거는 집계와 일치하며 공공데이터에만 있는 카페에는 AI 근거가 없다', () => {
   assert.equal(Object.keys(catalog.questions).length, 75);
   assert.equal(new URL(registerSource).hostname, 'www.data.go.kr');
@@ -342,6 +388,9 @@ test('언급한 AI의 답에 없던 두 곳이 나오는 출발지는 집계한 
   const found = starts.filter((id) => unseenSplit(id));
   assert.equal(study.week, dataset.week);
   assert.equal(found.length, study.splitOutside);
+  // Starts that only one of the six services named in the four weeks.
+  assert.equal(starts.filter((id) => place(id).active === 1).length, study.soloStarts);
+  assert.equal(study.soloStarts, 1536);
   for (const start of found.filter((_, index) => index % 40 === 0)) {
     const plan = unseenSplit(start)!;
     assert.equal(plan.scout, 1);

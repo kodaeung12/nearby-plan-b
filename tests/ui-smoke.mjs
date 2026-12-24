@@ -628,9 +628,15 @@ async function checkDiscoveries(viewport, mobile) {
   page.setDefaultTimeout(15000);
   try {
     await page.goto(base.href);
+    // On a phone the search field comes before the illustration, and the three ways to look are listed once.
+    const field = await page.locator('.homeFinder .searchField').boundingBox();
+    const scene = await page.locator('.illustratedFork').boundingBox();
+    assert.ok(field.y + field.height <= scene.y, '검색 칸이 삽화보다 위에 있어야 합니다.');
+    assert.deepEqual(await page.locator('.ways a b').allInnerTexts(), ['차례로 가기', '둘이 나눠 찾기', '모임 장소 찾기']);
+    assert.match(await page.locator('.ways a').nth(2).getAttribute('href'), /together\/$/);
     const finding = page.locator('.finding');
-    assert.match(await finding.getByRole('heading').innerText(), /둘이 나눠 찾으면 전국 [\d,]+곳에서\s*AI 답에 없던 두 곳이 나와요/);
-    assert.match(await finding.innerText(), /출발지 [\d,]+곳의 첫 조합[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
+    assert.match(await finding.getByRole('heading', { level: 2 }).innerText(), /성수 카페 \d+곳 중 \d+곳은\s*AI 한 곳만 말했어요/);
+    assert.match(await finding.innerText(), /AI 하나에만 물으면 나머지 \d+곳은 나오지 않아요[^]*전국 출발지 [\d,]+곳 중 [\d,]+곳에서는[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
     assert.match(await finding.locator('.sourceStamp').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
     const calendar = finding.getByRole('link', { name: '달력에 넣기' });
     const file = await page.request.get(new URL(await calendar.getAttribute('href'), page.url()).href);
@@ -644,7 +650,7 @@ async function checkDiscoveries(viewport, mobile) {
     assert.match(await dialog.locator('.sourceStamp').first().getAttribute('href'), /genrank\.com/);
     await dialog.locator('.hitList').first().getByRole('link').first().click();
     await page.waitForURL((url) => url.searchParams.get('split') === '1');
-    await page.locator('.intro p', { hasText: '답에는 없던 두 곳' }).waitFor();
+    await page.locator('.intro p', { hasText: /이 카페를 말한 AI \d+곳이 4주 동안 말하지 않은 두 곳이에요/ }).waitFor();
     console.log(`통과 답에 없던 두 곳 출발지 ${viewport.width}×${viewport.height}`);
   } catch (error) {
     console.error(`실패 답에 없던 두 곳 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);
@@ -673,8 +679,10 @@ async function checkReturn(viewport, mobile) {
     const rows = note.getByRole('listitem');
     assert.match(await rows.nth(0).innerText(), /지난번 출발지\s*대림창고[^]*(새로 언급했어요|지난번\(01\.04 주\)과 같아요)/);
     assert.match(await rows.nth(1).innerText(), /저장한 카페\s*따우전드 성수점/);
-    for (const link of await note.locator('.weekSource').all())
+    for (const link of await note.locator('.weekSource').all()) {
       assert.match(await link.getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+      assert.match(await link.innerText(), /^GenRank · \d\d\.\d\d–\d\d\.\d\d$/, '링크 옆에 측정 기간이 있어야 합니다.');
+    }
     await assertNoOverflow(page, '다시 온 사람에게 보이는 주별 변화');
     await rows.nth(1).getByRole('button').click();
     await page.getByRole('dialog').getByRole('heading', { name: '따우전드 성수점' }).waitFor();
@@ -682,6 +690,80 @@ async function checkReturn(viewport, mobile) {
     console.log(`통과 다시 온 사람의 주별 변화 ${viewport.width}×${viewport.height}`);
   } catch (error) {
     console.error(`실패 다시 온 사람의 주별 변화 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkRemote(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  try {
+    // 구례 카페흰구름가는길: the closest candidate is about 1.8 km away in a straight line.
+    await page.goto(new URL('area/12730/?from=12730-0306079896', base).href);
+    const lead = page.locator('.intro p', { hasText: '직선 1km 안에 등록된 다른 카페가 없어요' });
+    await lead.waitFor();
+    assert.match(await lead.innerText(), /이동 전에 실제 경로를 확인하세요\. 플랜 B까지 직선 1\.8km/);
+    await assertNoOverflow(page, '근처에 다른 카페가 없는 출발지');
+    // 울릉 그린빈카페 used to be sent to a harbour stall.
+    await page.goto(new URL('area/47940/?from=47940-00a3a2902f', base).href);
+    await page.locator('.cardList h3').first().waitFor();
+    assert.doesNotMatch(await page.locator('main').innerText(), /가판대/);
+    // A link that names a cafe the district does not have says so and opens the default start.
+    await page.goto(new URL('area/11680/?from=11680-zzzzzzzz', base).href);
+    const lost = page.locator('.staleNote', { hasText: '링크의 카페를 찾지 못했어요' });
+    await lost.waitFor();
+    assert.match(await lost.innerText(), /서울 강남구의 기본 출발지 .+에서 시작해요/);
+    await assertNoOverflow(page, '찾지 못한 출발지 안내');
+    await page.goto(new URL('area/11680/', base).href);
+    await page.locator('.cardList h3').first().waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.staleNote').count(), 0, '맞는 주소에는 안내가 없어야 합니다.');
+    console.log(`통과 외진 출발지 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 외진 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkCafePage(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    // A cafe that several AI services named has its own address in the sitemap.
+    const map = await (await page.request.get(new URL('sitemap.xml', base).href)).text();
+    const listed = [...map.matchAll(/<loc>([^<]+\/cafe\/\d{5}-[0-9a-f]{10}\/)<\/loc>/g)].map((match) => match[1]);
+    assert.ok(listed.length >= 100, '사이트맵의 카페 쪽 수: ' + listed.length);
+    const target = new URL(new URL(listed[0]).pathname.replace(/^.*\/cafe\//, 'cafe/'), base);
+    const response = await page.request.get(target.href);
+    assert.equal(response.status(), 200);
+    const html = await response.text();
+    const title = html.match(/<title>([^<]+)<\/title>/)[1];
+    assert.match(title, /만석일 때 갈 (근처 )?카페 \| 여기 옆, 플랜B$/);
+    assert.match(html, /<meta name="description" content="[^"]+에 자리가 없을 때 갈 두 곳: [^"]+GenRank 기록에서 AI \d곳이[^"]+언급했어요/);
+    assert.ok(html.includes(`<link rel="canonical" href="${listed[0]}" />`), '카페 쪽의 canonical은 자기 주소여야 합니다.');
+    assert.match(html, /<meta property="og:image" content="[^"]+\/share\/cafe-\d{5}-[0-9a-f]{10}\.png" \/>/);
+    assert.match(html, /<h1>/, '첫 HTML에 본문이 있어야 합니다.');
+    await page.goto(target.href);
+    const name = title.split(' 만석일 때')[0];
+    await page.locator('.origin .change', { hasText: name }).waitFor();
+    await page.locator('.cardList h3').first().waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(await page.title(), title);
+    assert.equal(new URL(page.url()).pathname, target.pathname);
+    assert.equal(await page.locator('.staleNote').count(), 0);
+    await assertNoOverflow(page, '카페 쪽');
+    assert.deepEqual(errors, []);
+    console.log(`통과 카페 쪽 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 카페 쪽 ${viewport.width}×${viewport.height} ${page.url()}`);
     throw error;
   } finally {
     await context.close();
@@ -728,6 +810,8 @@ try {
   await checkDiscoveries({ width: 360, height: 800 }, true);
   await checkReturn({ width: 360, height: 800 }, true);
   await checkStale({ width: 360, height: 800 }, true);
+  await checkRemote({ width: 360, height: 800 }, true);
+  await checkCafePage({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();
 }

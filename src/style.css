@@ -442,7 +442,7 @@ h1 > span {
   padding: 9px 4px 4px;
   color: white;
   background: linear-gradient(#0000, #1c2a2599);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
   text-align: center;
@@ -544,7 +544,7 @@ h1 > span {
   height: 15px;
   background: #07b757;
   color: white;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 930;
   border-radius: 4px;
   letter-spacing: 0;
@@ -1015,7 +1015,7 @@ footer svg {
     padding: 0 11px;
   }
   .bookmarks b {
-    font-size: 11px;
+    font-size: 12px;
     padding: 2px 5px;
   }
   .hero {
@@ -1162,7 +1162,7 @@ footer svg {
   .ai {
     width: 14px;
     height: 14px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .actions {
     grid-column: 1/-1;
@@ -1270,7 +1270,7 @@ footer svg {
     gap: 2px;
   }
   .badge {
-    font-size: 11px;
+    font-size: 12px;
   }
   .hero {
     margin-top: 20px;

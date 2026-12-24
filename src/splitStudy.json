@@ -2,6 +2,7 @@
   "week": "2026-12-20",
   "starts": 2074,
   "paired": 2074,
+  "soloStarts": 1536,
   "serialDistinct": 678,
   "splitDistinct": 856,
   "serialOutside": 619,
