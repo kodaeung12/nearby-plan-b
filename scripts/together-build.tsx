@@ -1,6 +1,6 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
 import { renderToString } from 'react-dom/server';
 import { Together } from '../src/together/Together';
@@ -8,6 +8,21 @@ import { base, escapeMarkup, metadata, publishedSite, site, togetherPage } from 
 
 const require = createRequire(import.meta.url);
 const font = require.resolve('pretendard/dist/web/variable/woff2/PretendardVariable.woff2');
+// The hosted page loads the same per-range pieces as the main site instead of the whole 2 MB file.
+const subsetCss = require.resolve('pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css');
+const subsetFonts = join(dirname(subsetCss), 'woff2-dynamic-subset');
+const fontFace = /@font-face \{[^}]*FONT_URL[^}]*\}/;
+
+async function subsetFaces() {
+  const faces = (await readFile(subsetCss, 'utf8'))
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replaceAll("'Pretendard Variable'", 'P')
+    .replaceAll('./woff2-dynamic-subset/', 'fonts/')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!faces.includes('fonts/PretendardVariable.subset.0.woff2')) throw Error('Pretendard subset CSS changed.');
+  return faces;
+}
 
 export async function writeTogether(directory: string, mode: 'standalone' | 'hosted') {
   const hosted = mode === 'hosted';
@@ -30,8 +45,9 @@ export async function writeTogether(directory: string, mode: 'standalone' | 'hos
     readFile('public/third-party.txt', 'utf8'),
   ]);
   const js = outputFiles[0].text;
+  if (!fontFace.test(stylesheet)) throw Error('together.css has no FONT_URL rule.');
   const css = hosted
-    ? stylesheet.replace('LATTE_IMAGE', '../menu.webp').replace('FONT_URL', 'pretendard.woff2')
+    ? stylesheet.replace('LATTE_IMAGE', '../menu.webp').replace(fontFace, await subsetFaces())
     : stylesheet
       .replace('LATTE_IMAGE', 'data:image/webp;base64,' + (await readFile('public/menu.webp')).toString('base64'))
       .replace('FONT_URL', 'data:font/woff2;base64,' + (await readFile(font)).toString('base64'));
@@ -67,7 +83,7 @@ OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright ·
     await Promise.all([
       writeFile(join(directory, 'board.css'), boardCss),
       writeFile(join(directory, 'board.js'), js),
-      copyFile(font, join(directory, 'pretendard.woff2')),
+      cp(subsetFonts, join(directory, 'fonts'), { recursive: true }),
     ]);
   }
   await writeFile(join(directory, 'index.html'), html);
