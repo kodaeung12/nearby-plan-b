@@ -159,7 +159,7 @@ nav button[aria-current]:after {
   gap: 18px;
   font-weight: 645;
   letter-spacing: 0.158em;
-  font-size: 11px;
+  font-size: 12px;
   color: #554239;
 }
 .folio .rule {
@@ -229,7 +229,7 @@ footer {
   }
 }
 .arch small {
-  font-size: 10px;
+  font-size: 12px;
   position: absolute;
   left: 13px;
   bottom: 11px;
@@ -523,7 +523,7 @@ h1.long {
   position: absolute;
   bottom: -4px;
   right: -13px;
-  font-size: 10px;
+  font-size: 12px;
   padding: 2px 4px;
   background: var(--ink);
   white-space: nowrap;
@@ -601,7 +601,7 @@ h1.long {
 .osm {
   right: 1px;
   bottom: 1px;
-  font-size: 10px;
+  font-size: 12px;
   color: #615347;
   padding: 3px 5px;
   background: #fffaf3de;
@@ -1245,7 +1245,7 @@ dialog input {
   .friends:is(.count4, .count5) .person i {
     height: 20px;
     width: 20px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .friends:is(.count4, .count5) .person {
     gap: 4px;
@@ -1326,7 +1326,7 @@ dialog input {
     gap: 12px;
   }
   .brand span {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0;
   }
   .brand i {
@@ -1407,7 +1407,7 @@ dialog input {
     font-size: 31px;
   }
   .brand span {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: -0.01em;
     margin-top: 7px;
   }
@@ -1471,7 +1471,7 @@ dialog input {
     right: -2%;
   }
   .arch small {
-    font-size: 9px;
+    font-size: 12px;
     left: 8px;
     bottom: 7px;
   }
@@ -1605,12 +1605,12 @@ dialog input {
   .legend {
     left: 7px;
     bottom: 5px;
-    font-size: 10px;
+    font-size: 12px;
     padding: 4px 6px;
     gap: 5px;
   }
   .osm {
-    font-size: 9px;
+    font-size: 12px;
     padding: 2px;
   }
   .goal {
@@ -1627,7 +1627,7 @@ dialog input {
     gap: 5px;
   }
   .tagPin span {
-    font-size: 11px;
+    font-size: 12px;
   }
   .origins {
     grid-row: 4;
@@ -1656,7 +1656,7 @@ dialog input {
     gap: 6px;
   }
   .person i {
-    font-size: 10px;
+    font-size: 12px;
     width: 21px;
     height: 21px;
   }
@@ -1667,7 +1667,7 @@ dialog input {
     font-size: 14px;
   }
   .person small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .add {
     width: 30px;
@@ -1743,7 +1743,7 @@ dialog input {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 10px;
-    font-size: 11px;
+    font-size: 12px;
     padding: 14px 0 18px;
   }
   footer span:nth-child(2) {
@@ -1860,7 +1860,7 @@ dialog input {
     font-size: 27px;
   }
   .brand span {
-    font-size: 10px;
+    font-size: 12px;
   }
   .tools {
     gap: 9px;
@@ -1880,7 +1880,7 @@ dialog input {
     gap: 2px;
   }
   .chapter > span:after {
-    font-size: 11px;
+    font-size: 12px;
     content: '후보';
   }
   .cycler {
@@ -1901,14 +1901,14 @@ dialog input {
     font-size: 12px;
   }
   .modes button {
-    font-size: 11.5px;
+    font-size: 12px;
     padding-inline: 10px;
   }
   .person b {
     font-size: 13px;
   }
   .person small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .friends {
     gap: 4px;
@@ -2042,5 +2042,27 @@ dialog input {
   footer .sourceNote a::after,
   footer button::after {
     inset: -15px 0;
+  }
+}
+
+/* Touch widths: the GenRank source link, the tabs and the text buttons get a box that is itself 44px tall. */
+@media (max-width: 880px) {
+  .sourceNote {
+    align-items: center;
+  }
+  .sourceNote a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .sourceNote a::after,
+  footer .sourceNote a::after {
+    content: none;
+  }
+  nav button,
+  .seeAll,
+  .offer,
+  footer button {
+    min-height: 44px;
   }
 }
