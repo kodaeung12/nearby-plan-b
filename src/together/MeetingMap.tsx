@@ -65,7 +65,7 @@ export function MeetingMap({
   const radius = compact ? 14 : 18;
   const taken: Rect[] = compact
     ? [
-        [w - 40, h - 124, w, h],
+        [w - 55, h - 157, w, h],
         [w - 127, h - 15, w, h],
         [0, h - 30, 95, h],
       ]
