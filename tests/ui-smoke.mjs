@@ -679,8 +679,10 @@ async function checkReturn(viewport, mobile) {
     const rows = note.getByRole('listitem');
     assert.match(await rows.nth(0).innerText(), /지난번 출발지\s*대림창고[^]*(새로 언급했어요|지난번\(01\.04 주\)과 같아요)/);
     assert.match(await rows.nth(1).innerText(), /저장한 카페\s*따우전드 성수점/);
-    for (const link of await note.locator('.weekSource').all())
+    for (const link of await note.locator('.weekSource').all()) {
       assert.match(await link.getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+      assert.match(await link.innerText(), /^GenRank · \d\d\.\d\d–\d\d\.\d\d$/, '링크 옆에 측정 기간이 있어야 합니다.');
+    }
     await assertNoOverflow(page, '다시 온 사람에게 보이는 주별 변화');
     await rows.nth(1).getByRole('button').click();
     await page.getByRole('dialog').getByRole('heading', { name: '따우전드 성수점' }).waitFor();

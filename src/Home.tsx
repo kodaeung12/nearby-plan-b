@@ -10,6 +10,9 @@ import {
   isOrigin, loadArea, questionLink, sinceChange, weekChange, weekLabel, weekNews, type LastStart, type Venue,
 } from './places';
 
+// The four measured weeks the mentions on this page come from, first to last.
+const measured = dataset.weeks[0].slice(5).replace('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
+
 const neighborhoods = [
   ['성수', '성수'],
   ['홍대', '홍대'],
@@ -46,8 +49,8 @@ function WeekNote({ last, seen, saved, base, loading, choose, info }: {
   const kept = saved.filter((id) => id !== seen?.id).map(place).filter(weekChange);
   if (!live && !kept.length) return null;
   const source = (v: Venue) => (
-    <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' GenRank 원본 질문'}>
-      GenRank
+    <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' GenRank 원본 질문 · ' + measured}>
+      GenRank · {measured}
     </a>
   );
   return (
