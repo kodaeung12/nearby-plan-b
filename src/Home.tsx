@@ -160,9 +160,9 @@ export function Home({
             ?
           </h1>
           <p className="pitch">
-            AI의 4주 추천 기록과 거리로 두 곳을 골라요.
+            친구와 약속한 카페 앞, 자리가 없을 때 열어요.
             <br />
-            같이 가거나, 둘이 한 곳씩 확인하고 만나요.
+            AI의 4주 추천 기록과 거리로 두 곳을 골라, 같이 가거나 한 곳씩 나눠 확인해요.
           </p>
         </div>
         <div className="illustratedFork">
