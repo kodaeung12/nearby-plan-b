@@ -35,6 +35,7 @@ import { splitFacts } from './split';
 import { Dialog, ext, Guide, Method, SaveButton, Saved, Share, VenueInfo } from './Details';
 import {
   areaMap,
+  dataset,
   dateLabel,
   describe,
   distance,
@@ -620,7 +621,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       <>{source.short} 언급 AI {source.active}곳의 답에 없던 <strong>두 곳</strong>을 찾았어요.</>
                     ) : strict ? (
                       <>
-                        AI 6곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
+                        AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
                       </>
                     ) : left.some((id) => place(id).active) ? (
                       'AI 언급 기록이 있는 곳을 우선했어요. 카페를 누르면 지도가 이동해요.'

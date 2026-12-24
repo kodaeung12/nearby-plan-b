@@ -198,6 +198,7 @@ export function place(id: Key): Venue {
 type Evidence = [string, string, string, number[], number, number[][] | null];
 type Row = [string, string, string, number, number, string, string, Evidence?];
 const questions: Record<string, string> = catalog.questions;
+export const questionCount = Object.keys(questions).length;
 function registerVenue(zone: Area, [token, name, addr, lat, lon, dong, cat, e]: Row) {
   const id = zone.code + '-' + token;
   if (!tokenCode(id) || !Number.isFinite(lat) || !Number.isFinite(lon))

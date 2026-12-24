@@ -992,7 +992,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
         <Dialog title="카페를 고르는 방법" close={close}>
           <h3>다른 AI가 놓친 카페 찾기</h3>
           <p>
-            성수동 카페 {cafes.length}곳과 6개 AI의 기록을 대조했어요. 4주 중 2주 이상 등장한 곳을 한
+            성수동 카페 {cafes.length}곳과 {models.length}개 AI의 기록을 대조했어요. 4주 중 2주 이상 등장한 곳을 한
             AI만 언급한 {qualified.length}곳과 여러 AI가 언급한 {shared.length}곳으로 나눠요. 만석으로
             표시한 곳을 빼고 내 거리 안에서 골라요. 언급 횟수로 혼잡도를 추정하지 않아요.
           </p>
