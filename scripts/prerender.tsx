@@ -7,6 +7,7 @@ import {
   origins,
   picks,
   place,
+  dataset,
   planFor,
   meetPath,
   registerArea,
@@ -20,10 +21,12 @@ import {
   escapeMarkup,
   metadata,
   site,
+  sitemap,
   startPage,
   togetherPage,
   type SharePage,
 } from './page-meta';
+import { weeklyCalendar } from './calendar';
 import { writeShareImage } from './share-image';
 import { writeTogether } from './together-build';
 
@@ -164,23 +167,20 @@ for (const page of pages) {
 await writeTogether(join(output, togetherPage.path), 'hosted');
 await writeShareImage(output, togetherPage);
 
-const sitemapEntries = [...pages, togetherPage]
-  .filter(({ noindex }) => !noindex)
-  .map(({ path }) => `  <url><loc>${escapeMarkup(new URL(path, site).href)}</loc></url>`);
 await writeFile(
   join(output, 'sitemap.xml'),
-  [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...sitemapEntries,
-    '</urlset>',
-    '',
-  ].join('\n'),
+  sitemap(
+    [...pages, togetherPage].filter(({ noindex }) => !noindex).map(({ path }) => path),
+    dataset.week,
+  ),
 );
 await writeFile(
   join(output, 'robots.txt'),
   `User-agent: *\nAllow: /\nSitemap: ${new URL('sitemap.xml', site).href}\n`,
 );
+
+// The home page links to this file so visitors can put the weekly collection day in their calendar.
+await writeFile(join(output, 'weekly.ics'), weeklyCalendar(dataset.week, site.href));
 
 const home = escapeMarkup(base);
 const returnLinks = origins.map(
@@ -218,4 +218,4 @@ ${returnLinks.join('\n')}
 `,
 );
 
-console.log(`정적 페이지와 공유 이미지 ${pages.length + 1}개, 사이트맵, robots.txt, 404 페이지를 생성했습니다.`);
+console.log(`정적 페이지와 공유 이미지 ${pages.length + 1}개, 사이트맵, robots.txt, 달력 파일, 404 페이지를 생성했습니다.`);

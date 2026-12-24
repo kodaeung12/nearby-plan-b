@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ChevronDown, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarCheck, CalendarPlus, ChevronDown, ChevronRight, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
 import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
 import study from './splitStudy.json';
-import { areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, type LastStart } from './places';
+import { ext } from './Details';
+import {
+  areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, areaCode, changeText, isLocal,
+  isOrigin, loadArea, questionLink, sinceChange, weekChange, weekLabel, weekNews, type LastStart, type Venue,
+} from './places';
 
 const neighborhoods = [
   ['성수', '성수'],
@@ -23,7 +27,75 @@ type HomeProps = {
   locate: () => void;
   loading: boolean;
   error: string;
+  saved: string[];
+  info: (id: string) => void;
 };
+
+// What changed for the cafes this visitor opened or saved, read from the published weekly table.
+function WeekNote({ last, seen, saved, base, loading, choose, info }: {
+  last?: LastStart;
+  seen?: Venue;
+  saved: string[];
+  base: string;
+  loading: boolean;
+  choose: (id: string) => void;
+  info: (id: string) => void;
+}) {
+  const newer = !!last?.week && !!last.now && last.week < dataset.week;
+  const live = seen && weekChange(seen);
+  const kept = saved.filter((id) => id !== seen?.id).map(place).filter(weekChange);
+  if (!live && !kept.length) return null;
+  const source = (v: Venue) => (
+    <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' GenRank 원본 질문'}>
+      GenRank
+    </a>
+  );
+  return (
+    <section className="weekNote" aria-labelledby="weekNoteTitle">
+      <h2 id="weekNoteTitle">
+        <CalendarCheck size={17} />
+        {newer ? weekLabel() + ' 자료가 올라왔어요' : weekLabel() + ' AI 언급'}
+      </h2>
+      <ul>
+        {seen && live && last && (
+          <li>
+            <a
+              href={base + originPath(seen.id)}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                if (!loading) choose(seen.id);
+              }}
+            >
+              <small>지난번 출발지</small>
+              <b>{seen.name}</b>
+              <ChevronRight size={15} />
+            </a>
+            <span>
+              {newer
+                ? changeText(sinceChange(last.now!, live.now), '지난번(' + weekLabel(last.week) + ')')
+                : changeText(live)}{' '}
+              {source(seen)}
+            </span>
+          </li>
+        )}
+        {kept.slice(0, 3).map((v) => (
+          <li key={v.id}>
+            <button onClick={() => info(v.id)}>
+              <small>저장한 카페</small>
+              <b>{v.name}</b>
+              <ChevronRight size={15} />
+            </button>
+            <span>
+              {changeText(weekChange(v)!)} {source(v)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {kept.length > 3 && <p>저장한 카페 {kept.length - 3}곳이 더 있어요.</p>}
+    </section>
+  );
+}
 
 export function Home({
   base,
@@ -34,22 +106,42 @@ export function Home({
   error,
   snapshot,
   clearInline,
+  saved,
+  info,
 }: HomeProps) {
   const demo = planFor('daelim');
   const cafes = [demo.start, ...demo.pair].map(place);
   const fork = splitPlan(demo.start);
   const team = fork?.pair.map(place) || [];
+  const news = weekNews();
   // Storage is read after the first paint so the prerendered home page hydrates unchanged.
   const [last, setLast] = useState<LastStart>();
+  const [seen, setSeen] = useState<Venue>();
   useEffect(() => {
+    let alive = true;
+    let stored: LastStart | undefined;
     try {
-      setLast(readLastStart(localStorage.getItem(lastStartKey)));
+      stored = readLastStart(localStorage.getItem(lastStartKey));
     } catch {
       /* Private browsing may not provide storage. */
     }
-  }, []);
+    if (!stored) return;
+    const { id } = stored;
+    setLast(stored);
+    // The weekly record of a nationwide start is in its district file.
+    (isLocal(id) ? Promise.resolve() : loadArea(base, areaCode(id))).then(
+      () => {
+        if (alive && isOrigin(id)) setSeen(place(id));
+      },
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, [base]);
   return (
     <div className="landing">
+      <WeekNote last={last} seen={seen} saved={saved} base={base} loading={loading} choose={choose} info={info} />
       <section className="welcome" aria-labelledby="welcomeTitle">
         <div className="welcomeCopy">
           <p className="nation">
@@ -68,9 +160,9 @@ export function Home({
             ?
           </h1>
           <p className="pitch">
-            AI의 4주 추천 기록과 거리로 두 곳을 골라요.
+            친구와 약속한 카페 앞, 자리가 없을 때 열어요.
             <br />
-            같이 가거나, 둘이 한 곳씩 확인하고 만나요.
+            AI의 4주 추천 기록과 거리로 두 곳을 골라, 같이 가거나 한 곳씩 나눠 확인해요.
           </p>
         </div>
         <div className="illustratedFork">
@@ -139,6 +231,51 @@ export function Home({
           </div>
         </div>
       </section>
+      {study.week === dataset.week && study.splitOutside > 0 && (
+        <section className="finding" aria-labelledby="findingTitle">
+          <div className="findingCopy">
+            <h2 id="findingTitle">
+              둘이 나눠 찾으면 전국 {study.splitOutside.toLocaleString('ko-KR')}곳에서
+              <br />
+              AI 답에 없던 두 곳이 나와요
+            </h2>
+            <p>
+              AI 기록이 있는 출발지 {study.paired.toLocaleString('ko-KR')}곳의 첫 조합을 견줬어요. 그 카페를
+              언급한 AI의 답엔 두 후보가 모두 없던 출발지 수예요. 지역을 고르면 그 출발지부터 보여요.
+            </p>
+            <p>
+              {weekLabel()}에 AI {dataset.models.length}곳이 말한 성수 카페 {news.now}곳 중 {news.fresh}곳은
+              한 주 전 답에 없던 곳이에요. 한 주 전에 있던 {news.gone}곳은 빠졌어요. 그래서 4주 기록을 함께
+              봐요.
+            </p>
+            <p className="nextWeek">
+              새 주 자료는 수요일 오전에 받아 검토한 뒤 올려요.
+              <a href={base + 'weekly.ics'} download="plan-b-weekly.ics">
+                <CalendarPlus size={15} /> 달력에 넣기
+              </a>
+            </p>
+          </div>
+          <div className="findingSheet">
+            <dl>
+              {(['serialOutside', 'splitOutside'] as const).map((k, i) => (
+                <div key={k}>
+                  <dt>{i ? '둘이 나눠 찾기' : '차례로 가기'}</dt>
+                  <dd>
+                    <meter value={study[k]} max={study.paired} aria-label={i ? '둘이 나눠 찾기' : '차례로 가기'} />
+                    <b>{study[k].toLocaleString('ko-KR')}곳</b>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="findingLinks">
+              <SourceStamp venue={cafes[0]} />
+              <a href="https://github.com/kodaeung12/nearby-plan-b/blob/main/scripts/split-study.ts" {...ext}>
+                집계 방법 보기 <ArrowUpRight size={14} />
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
       <section className="routeDemo" aria-labelledby="demoTitle">
         <div className="demoIntro">
           <h2 id="demoTitle">
@@ -182,13 +319,6 @@ export function Home({
         </a>
         <p className="demoNote">
           한 AI만 4주 중 2주 이상 언급한 카페를 우선해요. 빈자리는 직접 확인해 주세요.
-          {study.week === dataset.week && study.splitOutside > 0 && (
-            <>
-              {' '}
-              전국 {study.splitOutside.toLocaleString('ko-KR')}곳의 출발지에서는 둘이 나눠 찾을 때 그 카페를
-              언급한 AI의 답엔 없던 두 곳이 나와요. 지역을 고르면 그 출발지부터 보여요.
-            </>
-          )}
           <SourceStamp venue={cafes[0]}/>
         </p>
       </section>

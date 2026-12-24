@@ -46,6 +46,7 @@ import {
   tokenCode,
   isKey,
   isLocal,
+  isStale,
   lastStart,
   lastStartKey,
   origins,
@@ -361,6 +362,9 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     };
   }, [base, home, meet, start]);
   const nearest = closest?.start === start ? closest : undefined;
+  // The clock is read after the first paint so the prerendered pages hydrate unchanged.
+  const [stale, setStale] = useState(false);
+  useEffect(() => setStale(isStale(Date.now())), []);
   useEffect(() => {
     if (home || meet) return;
     try {
@@ -563,6 +567,18 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
         </div>
       </header>
       <main className="frame">
+        {stale && (
+          <p className="staleNote" role="status">
+            <Info />
+            <span>
+              AI 언급 기록이 {dateLabel} 주에서 멈춰 있어요. 그 뒤의 답은{' '}
+              <a href={questionLink(home ? place('daelim') : meeting || spots.find((v) => v.active) || source)} {...ext}>
+                GenRank.com
+              </a>
+              에서 확인해 주세요.
+            </span>
+          </p>
+        )}
         {home ? (
           <Home
             key={restored.key}
@@ -574,6 +590,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
             locate={locate}
             loading={loading}
             error={loadError}
+            saved={visibleBookmarks}
+            info={info}
           />
         ) : meet && meeting ? (
           <section className="meet">

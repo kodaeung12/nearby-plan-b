@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const input = process.argv[2];
@@ -627,7 +628,14 @@ async function checkDiscoveries(viewport, mobile) {
   page.setDefaultTimeout(15000);
   try {
     await page.goto(base.href);
-    assert.match(await page.locator('.demoNote').innerText(), /전국 [\d,]+곳의 출발지[^]*지역을 고르면 그 출발지부터 보여요/);
+    const finding = page.locator('.finding');
+    assert.match(await finding.getByRole('heading').innerText(), /둘이 나눠 찾으면 전국 [\d,]+곳에서\s*AI 답에 없던 두 곳이 나와요/);
+    assert.match(await finding.innerText(), /출발지 [\d,]+곳의 첫 조합[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
+    assert.match(await finding.locator('.sourceStamp').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+    const calendar = finding.getByRole('link', { name: '달력에 넣기' });
+    const file = await page.request.get(new URL(await calendar.getAttribute('href'), page.url()).href);
+    assert.ok(file.ok(), '달력 파일 응답 상태: ' + file.status());
+    assert.match(await file.text(), /BEGIN:VCALENDAR[^]*RRULE:FREQ=WEEKLY;BYDAY=WE[^]*END:VCALENDAR/);
     await page.locator('.areaJumps').getByRole('button', { name: '강남' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('heading', { name: /나눠 찾을 출발 카페/ }).waitFor();
@@ -646,11 +654,80 @@ async function checkDiscoveries(viewport, mobile) {
   }
 }
 
+async function checkReturn(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  // A visitor who last opened 대림창고 when an older week was on screen and has one cafe saved.
+  await context.addInitScript(() => {
+    localStorage.setItem(
+      'nearby-plan-b:last-start',
+      JSON.stringify({ id: 'daelim', name: '대림창고', label: '서울 성수동', week: '2026-01-04', now: [] }),
+    );
+    localStorage.setItem('nearby-plan-b:bookmarks', JSON.stringify(['thousand']));
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(base.href);
+    const note = page.locator('.weekNote');
+    await note.getByRole('heading', { name: /주 자료가 올라왔어요/ }).waitFor();
+    const rows = note.getByRole('listitem');
+    assert.match(await rows.nth(0).innerText(), /지난번 출발지\s*대림창고[^]*(새로 언급했어요|지난번\(01\.04 주\)과 같아요)/);
+    assert.match(await rows.nth(1).innerText(), /저장한 카페\s*따우전드 성수점/);
+    for (const link of await note.locator('.weekSource').all())
+      assert.match(await link.getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+    await assertNoOverflow(page, '다시 온 사람에게 보이는 주별 변화');
+    await rows.nth(1).getByRole('button').click();
+    await page.getByRole('dialog').getByRole('heading', { name: '따우전드 성수점' }).waitFor();
+    assert.match(await page.getByRole('dialog').locator('.latestWeek').innerText(), /^가장 최근인 \d\d\.\d\d 주: .+/);
+    console.log(`통과 다시 온 사람의 주별 변화 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 다시 온 사람의 주별 변화 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkStale(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const { week } = JSON.parse(readFileSync(new URL('../data/published.json', import.meta.url), 'utf8'));
+  const published = Date.parse(week + 'T00:00:00+09:00');
+  const day = 86400000;
+  try {
+    // Three days after the measured week, when the reviewed data normally goes up.
+    await page.clock.setFixedTime(published + 3 * day);
+    await page.goto(base.href);
+    await page.locator('.welcome h1').waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.staleNote').count(), 0, '새 자료에는 오래됐다는 안내가 없어야 합니다.');
+    // A month later with no update.
+    for (const path of ['', 'seongsu/daelim/', 'meet/haerye/']) {
+      await page.clock.setFixedTime(published + 30 * day);
+      await page.goto(new URL(path, base).href);
+      const note = page.locator('.staleNote');
+      await note.waitFor();
+      assert.match(await note.innerText(), new RegExp('AI 언급 기록이 ' + week.replaceAll('-', '\\.') + ' 주에서 멈춰 있어요'));
+      assert.match(await note.getByRole('link').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+      await assertNoOverflow(page, '오래된 자료 안내 ' + path);
+    }
+    console.log(`통과 오래된 자료 안내 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 오래된 자료 안내 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await run({ width: 1440, height: 900 }, false);
   await run({ width: 360, height: 800 }, true);
   await checkLoadFailure({ width: 360, height: 800 }, true);
   await checkDiscoveries({ width: 360, height: 800 }, true);
+  await checkReturn({ width: 360, height: 800 }, true);
+  await checkStale({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();
 }

@@ -280,20 +280,67 @@ export function loadArea(base: string, code: string): Promise<void> {
   requests.set(code, request);
   return request;
 }
-// The home page offers the last start again. Only the place ID and its public name and area are kept.
+// AI services that named a cafe in the latest week, against the week before it.
+export type WeekChange = { now: string[]; gained: string[]; lost: string[] };
+export const sinceChange = (before: string[], now: string[]): WeekChange => ({
+  now,
+  gained: now.filter((model) => !before.includes(model)),
+  lost: before.filter((model) => !now.includes(model)),
+});
+export function weekChange(v: Venue): WeekChange | undefined {
+  const rows = v.item.weekly;
+  if (!v.active || rows.length !== dataset.weeks.length) return;
+  const named = (row: number[]) => dataset.models.filter((_, index) => row[index] > 0);
+  return sinceChange(named(rows[rows.length - 2]), named(rows[rows.length - 1]));
+}
+export function changeText({ now, gained, lost }: WeekChange, before = '한 주 전') {
+  const same = before + '과 같아요';
+  const count = now.length ? '지금 AI ' + now.length + '곳' : '이 주엔 언급이 없어요';
+  if (gained.length && lost.length)
+    return gained.join(', ') + '가 새로 언급했고 ' + lost.join(', ') + ' 답에서 빠졌어요 · ' + count;
+  if (gained.length) return gained.join(', ') + '가 새로 언급했어요 · ' + count;
+  if (lost.length) return lost.join(', ') + ' 답에서 빠졌어요 · ' + count;
+  return (now.length ? now.join(', ') + ' 언급' : count) + ' · ' + same;
+}
+// The Seongsu question as a whole: cafes named in the latest week, and how many of them the week before lacked.
+export function weekNews() {
+  const named = (row: number[]) => row.some((count) => count > 0);
+  const last = dataset.weeks.length - 1;
+  const latest = dataset.places.filter((item) => named(item.weekly[last]));
+  const before = dataset.places.filter((item) => named(item.weekly[last - 1]));
+  return {
+    now: latest.length,
+    fresh: latest.filter((item) => !before.includes(item)).length,
+    gone: before.filter((item) => !latest.includes(item)).length,
+  };
+}
+export const weekLabel = (week: string = dataset.week) => week.slice(5).replace('-', '.') + ' 주';
+// The home page offers the last start again. Only the place ID, its public name and area,
+// and which AI services named it in the week on screen are kept.
 export const lastStartKey = 'nearby-plan-b:last-start';
-export type LastStart = { id: string; name: string; label: string };
+export type LastStart = { id: string; name: string; label: string; week?: string; now?: string[] };
 export function lastStart(id: Origin): LastStart {
-  const { name, areaLabel } = place(id);
-  return { id, name, label: areaLabel };
+  const venue = place(id);
+  const change = weekChange(venue);
+  return {
+    id,
+    name: venue.name,
+    label: venue.areaLabel,
+    ...(change && { week: dataset.week, now: change.now }),
+  };
 }
 export function readLastStart(raw: string | null): LastStart | undefined {
   try {
-    const { id, name, label } = JSON.parse(raw || 'null') ?? {};
+    const { id, name, label, week, now } = JSON.parse(raw || 'null') ?? {};
     const text = (value: unknown): value is string =>
       typeof value === 'string' && value.length > 0 && value.length <= 80;
     if (typeof id !== 'string' || !(isPresetOrigin(id) || tokenCode(id)) || !text(name) || !text(label)) return;
-    return { id, name, label };
+    const seen =
+      typeof week === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(week) &&
+      Array.isArray(now) &&
+      now.every((model) => dataset.models.includes(model));
+    return { id, name, label, ...(seen && { week, now }) };
   } catch {
     return;
   }
@@ -339,6 +386,10 @@ export const metres = (value: number) => {
 };
 export const span = (a: Key, b: Key) => metres(distance(a, b));
 export const dateLabel = dataset.week.replaceAll('-', '.');
+// A new week is normally published within ten days of its date. Past three weeks the screens say the record is old.
+export const staleAfterDays = 21;
+export const isStale = (now: number, week: string = dataset.week) =>
+  Math.floor((now - Date.parse(week + 'T00:00:00+09:00')) / 86400000) > staleAfterDays;
 export const areaMap = (key: Key) =>
   'https://map.naver.com/p/search/' + encodeURIComponent(place(key).fullAddr + ' 주변 카페');
 export type Plan = { start: Origin; pair: [Pick, Pick]; step: number };

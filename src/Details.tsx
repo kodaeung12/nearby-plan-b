@@ -29,6 +29,9 @@ import {
   origins,
   areas,
   questionCount,
+  changeText,
+  weekChange,
+  weekLabel,
   type Key,
   type Pick,
   type Venue,
@@ -221,6 +224,7 @@ export function Evidence({ venue: v }: { venue: Venue }) {
         </p>
       </section>
     );
+  const change = weekChange(v);
   return (
     <section className="evidence">
       <h3>어떤 AI가 언급했나요?</h3>
@@ -273,6 +277,11 @@ export function Evidence({ venue: v }: { venue: Venue }) {
           : dataset.models.length + '개 서비스 중 ' + v.active + '곳이 언급했어요.'}{' '}
         {v.id === 'thousand' && '지점이 불분명한 ‘따우전드 커피’ 기록은 뺐어요.'}
       </p>
+      {change && (
+        <p className="latestWeek">
+          가장 최근인 {weekLabel()}: {changeText(change)}
+        </p>
+      )}
       {!isLocal(v.id) && (
         <p>GenRank 표기 ‘{v.item.name}’와 매장 상호를 지역 안에서 대조했어요. 지점이 다를 수 있어요.</p>
       )}
