@@ -335,7 +335,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   }, [base, meet]);
   useEffect(() => {
     if (!entryTitle.current) entryTitle.current = document.title;
-    if (home) document.title = '여기 옆, 플랜B | 가려던 카페가 만석이라면?';
+    if (home) document.title = '가려던 카페가 만석이라면? | 여기 옆, 플랜B';
     else if (meeting) document.title = meeting.name + '에서 만나요 | 여기 옆, 플랜B';
     else if (plan.scout) document.title = mine.name + ' 확인하기 | 여기 옆, 플랜B';
     else
