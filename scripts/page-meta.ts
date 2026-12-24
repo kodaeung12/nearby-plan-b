@@ -1,4 +1,4 @@
-import { farLegs, place, planFor, type Origin } from '../src/places';
+import { areaVenues, farLegs, place, planFor, type Origin } from '../src/places';
 
 export const brand = '여기 옆, 플랜B';
 export const base = process.env.SITE_BASE || '/';
@@ -47,13 +47,35 @@ export function startPage(start: Origin): ListPage {
   };
 }
 
+// The GenRank question most of a district's recorded cafes are matched to.
+function areaQuestion(code: string) {
+  const tally = new Map<string, number>();
+  for (const id of areaVenues(code)) {
+    const { active, question } = place(id);
+    if (active && question) tally.set(question, (tally.get(question) || 0) + 1);
+  }
+  return [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+}
+
 // The district's rows have to be registered before this is called.
-export function areaPage({ label, start }: { label: string; start: Origin }): ListPage {
+export function areaPage({ code, label, start, count, ai }: {
+  code: string;
+  label: string;
+  start: Origin;
+  count: number;
+  ai: number;
+}): ListPage {
   const near = farStart(start) ? '' : '근처 ';
+  const cafes = `${label} 카페 ${count.toLocaleString('ko-KR')}곳`;
+  const question = areaQuestion(code);
+  // Each district's description opens with its own counts, so no two read the same.
+  const record = ai && question
+    ? `${cafes} 중 ${ai.toLocaleString('ko-KR')}곳에 GenRank의 4주 AI 추천 기록(‘${question}’)이 있어요.`
+    : `${cafes}에는 연결된 AI 추천 기록이 없어 직선거리로 골라요.`;
   return {
     listName: `${label} ${near}대안 카페`,
     title: `${label} 카페가 만석일 때 갈 곳 | ${brand}`,
-    description: `${label}에서 약속한 카페가 만석이라면, ${near}카페 후보와 직선거리를 확인하고 새 약속 장소를 공유하세요.`,
+    description: `${record} 약속한 카페가 만석이라면, ${near}카페 후보와 직선거리를 확인하고 새 약속 장소를 공유하세요.`,
     card: { headline: [label, '카페가 만석일 때'], caption: `${near}카페 두 곳을 찾아봐요`, map: 'alternatives' },
   };
 }
