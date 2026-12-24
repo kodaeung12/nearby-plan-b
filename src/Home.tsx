@@ -6,7 +6,7 @@ import { Finder, type FinderSnapshot } from './Finder';
 import study from './splitStudy.json';
 import { ext } from './Details';
 import {
-  areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, areaCode, changeText, isLocal,
+  answerSpread, areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, areaCode, changeText, isLocal,
   isOrigin, loadArea, questionLink, sinceChange, weekChange, weekLabel, weekNews, type LastStart, type Venue,
 } from './places';
 
@@ -114,6 +114,7 @@ export function Home({
   const fork = splitPlan(demo.start);
   const team = fork?.pair.map(place) || [];
   const news = weekNews();
+  const spread = answerSpread();
   // Storage is read after the first paint so the prerendered home page hydrates unchanged.
   const [last, setLast] = useState<LastStart>();
   const [seen, setSeen] = useState<Venue>();
@@ -235,13 +236,18 @@ export function Home({
         <section className="finding" aria-labelledby="findingTitle">
           <div className="findingCopy">
             <h2 id="findingTitle">
-              둘이 나눠 찾으면 전국 {study.splitOutside.toLocaleString('ko-KR')}곳에서
+              성수 카페 {spread.named}곳 중 {spread.solo}곳은
               <br />
-              AI 답에 없던 두 곳이 나와요
+              AI 한 곳만 말했어요
             </h2>
             <p>
-              AI 기록이 있는 출발지 {study.paired.toLocaleString('ko-KR')}곳의 첫 조합을 견줬어요. 그 카페를
-              언급한 AI의 답엔 두 후보가 모두 없던 출발지 수예요. 지역을 고르면 그 출발지부터 보여요.
+              AI {dataset.models.length}곳이 4주 동안 답한 기록이에요. 가장 많이 말한 {spread.widestModel}의 답에도{' '}
+              {spread.widest}곳뿐이라, AI 하나에만 물으면 나머지 {spread.named - spread.widest}곳은 나오지 않아요.
+            </p>
+            <p>
+              그래서 한 AI만 꾸준히 말한 곳을 먼저 골라요. 전국 출발지 {study.paired.toLocaleString('ko-KR')}곳 중{' '}
+              {study.splitOutside.toLocaleString('ko-KR')}곳에서는 둘이 나눠 찾으면 가려던 카페를 말한 AI의 답엔 없던
+              두 곳이 나와요. 지역을 고르면 그 출발지부터 보여요.
             </p>
             <p>
               {weekLabel()}에 AI {dataset.models.length}곳이 말한 성수 카페 {news.now}곳 중 {news.fresh}곳은
@@ -256,6 +262,19 @@ export function Home({
             </p>
           </div>
           <div className="findingSheet">
+            <h3>성수 카페 {spread.named}곳 · 4주 동안 말한 AI 수</h3>
+            <dl>
+              {[spread.named - spread.solo, spread.solo].map((count, i) => (
+                <div key={i}>
+                  <dt>{i ? 'AI 한 곳만' : '여러 AI가'}</dt>
+                  <dd>
+                    <meter value={count} max={spread.named} aria-label={i ? 'AI 한 곳만 말한 카페' : '여러 AI가 말한 카페'} />
+                    <b>{count}곳</b>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <h3>전국 출발지 {study.paired.toLocaleString('ko-KR')}곳 · AI 답에 없던 두 곳이 나오는 곳</h3>
             <dl>
               {(['serialOutside', 'splitOutside'] as const).map((k, i) => (
                 <div key={k}>
@@ -281,7 +300,7 @@ export function Home({
           <h2 id="demoTitle">
             <Route />
             {unseenByStart(cafes[0],cafes.slice(1)) ?
-              <>대림창고를 언급한 AI {cafes[0].active}곳의 답에 없던 카페</> : '한 곳씩 차례로 둘러보기'}
+              <>대림창고를 말한 AI {cafes[0].active}곳이 말하지 않은 두 곳</> : '한 곳씩 차례로 둘러보기'}
           </h2>
           <span>성수 예시</span>
         </div>

@@ -12,6 +12,7 @@ function summarize(starts: string[]) {
   const summary = {
     starts: starts.length,
     paired: 0,
+    soloStarts: 0,
     serialDistinct: 0,
     splitDistinct: 0,
     serialOutside: 0,
@@ -28,6 +29,8 @@ function summarize(starts: string[]) {
     const baseline = splitFacts(start, serial);
     const result = splitFacts(start, split);
     summary.paired++;
+    // Named by exactly one of the services in the table over the four weeks.
+    summary.soloStarts += Number(place(start).active === 1);
     summary.serialDistinct += Number(baseline.distinct);
     summary.splitDistinct += Number(result.distinct);
     summary.serialOutside += Number(baseline.outside);

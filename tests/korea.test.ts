@@ -342,6 +342,9 @@ test('언급한 AI의 답에 없던 두 곳이 나오는 출발지는 집계한 
   const found = starts.filter((id) => unseenSplit(id));
   assert.equal(study.week, dataset.week);
   assert.equal(found.length, study.splitOutside);
+  // Starts that only one of the six services named in the four weeks.
+  assert.equal(starts.filter((id) => place(id).active === 1).length, study.soloStarts);
+  assert.equal(study.soloStarts, 1536);
   for (const start of found.filter((_, index) => index % 40 === 0)) {
     const plan = unseenSplit(start)!;
     assert.equal(plan.scout, 1);

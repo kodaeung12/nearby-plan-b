@@ -314,6 +314,20 @@ export function weekNews() {
     gone: before.filter((item) => !latest.includes(item)).length,
   };
 }
+// How little the services agree on the Seongsu question over the four weeks:
+// cafes any of them named, cafes only one of them named, and the longest single list.
+export function answerSpread() {
+  const services = (counts: number[]) => counts.filter((count) => count > 0).length;
+  const named = dataset.places.filter((item) => services(item.counts) > 0);
+  const perService = dataset.models.map((_, index) => named.filter((item) => item.counts[index] > 0).length);
+  const widest = Math.max(...perService);
+  return {
+    named: named.length,
+    solo: named.filter((item) => services(item.counts) === 1).length,
+    widest,
+    widestModel: dataset.models[perService.indexOf(widest)],
+  };
+}
 export const weekLabel = (week: string = dataset.week) => week.slice(5).replace('-', '.') + ' 주';
 // The home page offers the last start again. Only the place ID, its public name and area,
 // and which AI services named it in the week on screen are kept.

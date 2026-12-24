@@ -629,8 +629,8 @@ async function checkDiscoveries(viewport, mobile) {
   try {
     await page.goto(base.href);
     const finding = page.locator('.finding');
-    assert.match(await finding.getByRole('heading').innerText(), /둘이 나눠 찾으면 전국 [\d,]+곳에서\s*AI 답에 없던 두 곳이 나와요/);
-    assert.match(await finding.innerText(), /출발지 [\d,]+곳의 첫 조합[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
+    assert.match(await finding.getByRole('heading', { level: 2 }).innerText(), /성수 카페 \d+곳 중 \d+곳은\s*AI 한 곳만 말했어요/);
+    assert.match(await finding.innerText(), /AI 하나에만 물으면 나머지 \d+곳은 나오지 않아요[^]*전국 출발지 [\d,]+곳 중 [\d,]+곳에서는[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
     assert.match(await finding.locator('.sourceStamp').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
     const calendar = finding.getByRole('link', { name: '달력에 넣기' });
     const file = await page.request.get(new URL(await calendar.getAttribute('href'), page.url()).href);

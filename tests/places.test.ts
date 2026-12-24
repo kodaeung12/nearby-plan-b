@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, weekNews, isStale, staleAfterDays, lonelyLimit, lonelyStart, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, weekNews, isStale, staleAfterDays, lonelyLimit, lonelyStart, answerSpread, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -416,4 +416,17 @@ test('마지막 측정 주에서 3주가 넘게 지나면 오래된 자료로 �
   assert.equal(isStale(week + 22 * day, '2026-12-20'), true);
   assert.equal(isStale(week - 40 * day, '2026-12-20'), false, '시계가 뒤로 가 있어도 오래됐다고 하지 않는다');
   assert.equal(isStale(Date.parse(dataset.week + 'T00:00:00+09:00') + 22 * day), true, '기본값은 게시본의 주');
+});
+
+test('성수 질문에서 AI 6곳의 4주 답이 얼마나 겹치는지 게시본에서 센다', () => {
+  const services = (item: (typeof dataset.places)[number]) => item.counts.filter((count) => count > 0).length;
+  const named = dataset.places.filter((item) => services(item) > 0);
+  const perService = dataset.models.map((_, index) => named.filter((item) => item.counts[index] > 0).length);
+  const spread = answerSpread();
+  assert.equal(spread.named, named.length);
+  assert.equal(spread.solo, named.filter((item) => services(item) === 1).length);
+  assert.equal(spread.widest, Math.max(...perService));
+  assert.equal(spread.named - spread.solo, named.filter((item) => services(item) >= 2).length);
+  // 2026-12-20 게시본: 95곳 중 80곳은 한 서비스만, 가장 많이 말한 Claude도 32곳
+  assert.deepEqual(spread, { named: 95, solo: 80, widest: 32, widestModel: 'Claude' });
 });
