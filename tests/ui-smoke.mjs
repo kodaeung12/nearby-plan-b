@@ -673,6 +673,7 @@ async function checkReturn(viewport, mobile) {
     await assertNoOverflow(page, '다시 온 사람에게 보이는 주별 변화');
     await rows.nth(1).getByRole('button').click();
     await page.getByRole('dialog').getByRole('heading', { name: '따우전드 성수점' }).waitFor();
+    assert.match(await page.getByRole('dialog').locator('.latestWeek').innerText(), /^가장 최근인 \d\d\.\d\d 주: .+/);
     console.log(`통과 다시 온 사람의 주별 변화 ${viewport.width}×${viewport.height}`);
   } catch (error) {
     console.error(`실패 다시 온 사람의 주별 변화 ${viewport.width}×${viewport.height} ${page.url()}`);
