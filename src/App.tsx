@@ -54,6 +54,7 @@ import {
   registerSource,
   storeDate,
   metres,
+  nearestCafe,
   nextPair,
   options,
   place,
@@ -341,6 +342,23 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     };
   }, [base, meet]);
   const farStart = farLegs(start, plan.pair).length > 0;
+  // Looked up after the first paint. The preset Seongsu starts need the district list for it.
+  const [closest, setClosest] = useState<{ start: string; id: string; metres: number }>();
+  useEffect(() => {
+    if (home || meet) return;
+    let alive = true;
+    loadArea(base, areaCode(start)).then(
+      () => {
+        const found = nearestCafe(start);
+        if (alive && found) setClosest({ start, ...found });
+      },
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, [base, home, meet, start]);
+  const nearest = closest?.start === start ? closest : undefined;
   useEffect(() => {
     if (!entryTitle.current) entryTitle.current = document.title;
     if (home) document.title = '가려던 카페가 만석이라면? | 여기 옆, 플랜B';
@@ -821,6 +839,21 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       </article>
                     );
                   })}
+                  {step === 0 &&
+                    nearest &&
+                    (plan.pair.includes(nearest.id) ? (
+                      <p className="nearest">
+                        직선거리로는 플랜 {plan.pair[0] === nearest.id ? 'B' : 'C'}가 가장 가까워요.
+                      </p>
+                    ) : (
+                      <button className="extra nearest" onClick={() => info(nearest.id)}>
+                        <span>
+                          가장 가까운 곳 <b>{place(nearest.id).name}</b>
+                        </span>
+                        <small>직선 {metres(nearest.metres)}</small>
+                        <ChevronRight />
+                      </button>
+                    ))}
                   {step === 1 && (
                     <div className="nextAdvice">
                       <Route />

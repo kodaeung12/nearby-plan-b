@@ -383,6 +383,17 @@ function nearbyCandidates(start: string, includeIneligible = false) {
   return { nearest, ranked };
 }
 
+const closest = new Map<string, { id: string; metres: number } | undefined>();
+// The closest cafe in a straight line, whatever its AI record. The plan B and C rule does not use this.
+export function nearestCafe(start: Origin) {
+  if (!isOrigin(start) || !groups.has(areaCode(start))) return;
+  if (!closest.has(start)) {
+    const [first] = nearbyCandidates(start).nearest;
+    closest.set(start, first && { id: first.id, metres: first.d });
+  }
+  return closest.get(start);
+}
+
 function shortlistPairs(ranked: NearbyVenue[], nearest: NearbyVenue[]) {
   const pairs = candidatePairs(ranked.slice(0, 7));
   if (!pairs.length && ranked.length) {

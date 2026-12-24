@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, farLegs, nearLimit, areaByCode, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -267,4 +267,31 @@ test('직선 500m를 넘는 구간이 있으면 근처라고 부르지 않는다
     farLegs(wonju.pair[0], wonju.pair.slice(1)).map(({ from }) => from),
     far.slice(1).map(({ from }) => from),
   );
+});
+
+test('직선거리로 가장 가까운 카페는 추천 조합을 바꾸지 않고 따로 알려 준다', () => {
+  const code = '36110';
+  const zone = areaByCode.get(code)!;
+  assert.equal(areaVenues(code).length, 0);
+  assert.equal(nearestCafe(zone.start), undefined, '지역 자료를 읽기 전에는 알 수 없다');
+  registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
+  const starts = [zone.start, ...areaVenues(code).filter(isOrigin).slice(0, 40)];
+  let differs = 0;
+  for (const start of starts) {
+    const before = options(start).map((pair) => [...pair]);
+    const origin = place(start);
+    const expected = areaVenues(code)
+      .filter((id) => id !== start && isOrigin(id))
+      .map((id) => ({ id, metres: distance(start, id) }))
+      .filter(({ id, metres }) => metres >= 15 && place(id).fullAddr !== origin.fullAddr && place(id).name !== origin.name)
+      .sort((a, b) => a.metres - b.metres)[0];
+    const nearest = nearestCafe(start)!;
+    assert.ok(nearest.metres <= expected.metres, start);
+    if (nearest.id.startsWith(code)) assert.deepEqual(nearest, expected);
+    assert.ok(options(start).flat().every((id) => distance(start, id) >= nearest.metres), start);
+    assert.deepEqual(options(start), before);
+    differs += Number(options(start)[0][0] !== nearest.id);
+  }
+  assert.ok(differs > 0, '추천 플랜 B와 가장 가까운 곳이 다른 출발지가 있어야 이 줄이 뜻이 있다');
+  assert.equal(nearestCafe('unknown'), undefined);
 });
