@@ -309,6 +309,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       const [kind, code] = location.pathname.slice(base.length).split('/');
       try {
         if (kind === 'area' && validCode(code)) await loadArea(base, code);
+        else if (kind === 'cafe' && tokenCode(code)) await loadArea(base, tokenCode(code));
         if (!alive || version !== changeId.current) return;
         activeRoute.current = route;
         setHome(!kind || kind === 'index.html');

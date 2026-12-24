@@ -5,6 +5,7 @@ import catalog from '../data/areas.json';
 import {
   areaCode,
   areaVenues,
+  cafePath,
   dataset,
   describe,
   distance,
@@ -281,6 +282,15 @@ test('같은 지역의 출발지 링크를 복원하고 타지역과 잘못된 �
     assert.deepEqual(readPlan(local.start, forged.toString()), initial);
   }
   assert.equal(readStart(new URL('area/99999/', base)), 'daelim');
+});
+
+test('카페 쪽 주소는 그 카페를 출발지로 읽고 없는 카페면 기본값으로 돌아간다', () => {
+  const start = planFor(areas.find(({ code }) => code === '26350')!.start).pair[0];
+  assert.equal(cafePath(start), `cafe/${start}/`);
+  assert.equal(readStart(new URL(cafePath(start), base)), start);
+  assert.equal(lost(new URL(cafePath(start), base)), false);
+  for (const id of ['26350-zzzzzzzzzz', '99999-0123456789', 'daelim', '__proto__'])
+    assert.equal(readStart(new URL(cafePath(id), base)), 'daelim', id);
 });
 
 test('링크의 출발 카페를 찾지 못해 기본 출발지로 열었는지 알려 준다', () => {

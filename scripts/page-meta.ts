@@ -1,4 +1,4 @@
-import { areaVenues, farLegs, place, planFor, type Origin } from '../src/places';
+import { areas, areaVenues, dataset, distance, farLegs, isOrigin, metres, place, planFor, type Origin } from '../src/places';
 
 export const brand = '여기 옆, 플랜B';
 export const base = process.env.SITE_BASE || '/';
@@ -77,6 +77,39 @@ export function areaPage({ code, label, start, count, ai }: {
     title: `${label} 카페가 만석일 때 갈 곳 | ${brand}`,
     description: `${record} 약속한 카페가 만석이라면, ${near}카페 후보와 직선거리를 확인하고 새 약속 장소를 공유하세요.`,
     card: { headline: [label, '카페가 만석일 때'], caption: `${near}카페 두 곳을 찾아봐요`, map: 'alternatives' },
+  };
+}
+
+// A cafe that at least this many of the six services named gets a page of its own.
+// All 2,066 recorded cafes would add about 225 MB of pages and share images to each deploy.
+export const cafePageServices = 3;
+
+// Every district's rows have to be registered before this is called.
+export function cafePages() {
+  return areas
+    .flatMap(({ code }) => areaVenues(code))
+    .filter((id) => isOrigin(id) && place(id).active >= cafePageServices);
+}
+
+const period = dataset.weeks[0].replaceAll('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
+// Whether the last syllable of a Korean name ends in a consonant, for 을/를.
+const object = (name: string) => {
+  const code = name.charCodeAt(name.length - 1) - 0xac00;
+  return name + (code >= 0 && code <= 11171 ? (code % 28 ? '을' : '를') : '');
+};
+
+export function cafePage(start: Origin): ListPage {
+  const { name, areaLabel, active, question } = place(start);
+  const [b, c] = planFor(start).pair.map(place);
+  const near = farStart(start) ? '' : '근처 ';
+  const tail = `만석일 때 갈 ${near}카페`;
+  return {
+    listName: `${name} ${tail}`,
+    title: `${name} ${tail} | ${brand}`,
+    description:
+      `${areaLabel} ${name}에 자리가 없을 때 갈 두 곳: ${b.name}(직선 ${metres(distance(start, b.id))}), ${c.name}. ` +
+      `${period} GenRank 기록에서 AI ${active}곳이 ${object(name)} 언급했어요(‘${question}’).`,
+    card: { headline: [name, tail], caption: `AI ${active}곳 언급 · ${near}두 곳`, map: 'alternatives' },
   };
 }
 

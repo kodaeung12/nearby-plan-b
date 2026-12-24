@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { areaPage, brand, sitemap, startPage } from '../scripts/page-meta';
-import { areaByCode, areaVenues, farLegs, place, planFor, registerArea } from '../src/places';
+import { areaPage, brand, cafePage, cafePageServices, cafePages, sitemap, startPage } from '../scripts/page-meta';
+import { areaByCode, areaVenues, areas, cafePath, distance, farLegs, isOrigin, metres, place, planFor, registerArea } from '../src/places';
 
 const words = (page: ReturnType<typeof startPage>) =>
   [page.listName, page.title, page.description, ...page.card.headline, page.card.caption].join(' ');
@@ -69,6 +69,44 @@ test('지역 쪽 설명은 그 지역의 카페 수와 AI 기록 수, 질문을 
   assert.ok(plain.startsWith(`경북 울릉군 카페 ${ulleung.count}곳에는 연결된 AI 추천 기록이 없어 직선거리로 골라요.`), plain);
   assert.notEqual(withRecord, plain);
   for (const text of [withRecord, plain]) assert.match(text, /만석이라면, (근처 )?카페 후보와 직선거리/);
+});
+
+test('AI 3곳 이상이 언급한 카페는 제 이름과 플랜 B·C, 직선거리를 적은 쪽을 따로 갖는다', () => {
+  for (const { code } of areas)
+    registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
+  assert.equal(cafePageServices, 3);
+  const expected = areas
+    .flatMap(({ code }) => areaVenues(code))
+    .filter((id) => isOrigin(id) && place(id).active >= 3);
+  const featured = cafePages();
+  assert.deepEqual(featured, expected);
+  assert.equal(featured.length, 215);
+  assert.equal(new Set(featured.map(cafePath)).size, featured.length);
+  assert.match(cafePath(featured[0]), /^cafe\/\d{5}-[0-9a-f]{10}\/$/);
+
+  // 부산 해운대 비비비당: AI 4곳 언급, 플랜 B 리러브 직선 220m, B에서 C까지 790m라 근처라고 쓰지 않는다.
+  const id = areaByCode.get('26350')!.start;
+  assert.ok(featured.includes(id));
+  const venue = place(id);
+  const [b, c] = planFor(id).pair.map(place);
+  const page = cafePage(id);
+  assert.equal(page.title, `비비비당 만석일 때 갈 카페 | ${brand}`);
+  assert.deepEqual(page.card.headline, ['비비비당', '만석일 때 갈 카페']);
+  assert.equal(page.card.caption, `AI ${venue.active}곳 언급 · 두 곳`);
+  assert.equal(venue.active, 4);
+  assert.equal(
+    page.description,
+    `부산 해운대구 비비비당에 자리가 없을 때 갈 두 곳: ${b.name}(직선 220m), ${c.name}. ` +
+      '2026.11.29–12.20 GenRank 기록에서 AI 4곳이 비비비당을 언급했어요(‘해운대 카페 추천해 줘’).',
+  );
+  assert.equal(metres(distance(id, b.id)), '220m');
+  assert.doesNotMatch(words(page), /근처/);
+  // 두 구간 모두 500m 안이면 근처라고 쓴다.
+  const near = featured.find((start) => farLegs(start, planFor(start).pair).length === 0)!;
+  assert.equal(cafePage(near).title, `${place(near).name} 만석일 때 갈 근처 카페 | ${brand}`);
+  assert.match(cafePage(near).card.caption, /^AI \d곳 언급 · 근처 두 곳$/);
+  const all = featured.map((start) => cafePage(start));
+  assert.equal(new Set(all.map((p) => p.description)).size, all.length, '설명이 서로 달라야 합니다.');
 });
 
 test('사이트맵은 주소마다 게시본의 측정 주를 마지막 수정일로 적는다', () => {

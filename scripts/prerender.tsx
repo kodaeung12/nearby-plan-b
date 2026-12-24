@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { App } from '../src/App';
 import {
   areas,
+  cafePath,
   origins,
   picks,
   place,
@@ -17,6 +18,8 @@ import {
 import {
   areaPage,
   base,
+  cafePage,
+  cafePages,
   brand,
   escapeMarkup,
   metadata,
@@ -75,6 +78,8 @@ const pages: Page[] = [
     areaCode: area.code,
     ...areaPage(area),
   })),
+  // One page per cafe that several AI services named. The district file is fetched on arrival, not embedded.
+  ...cafePages().map((start): Page => ({ path: cafePath(start), start, ...cafePage(start) })),
   {
     path: 'meet/',
     title: `전국 카페 약속 장소 공유 | ${brand}`,
@@ -205,6 +210,13 @@ await writeFile(
     </style>
   </head>
   <body>
+    <script>
+      // A cafe page that is no longer built still opens that cafe from its district page.
+      (function () {
+        var match = location.pathname.match(/[/]cafe[/](([0-9]{5})-[0-9a-f]{10})[/]?$/);
+        if (match) location.replace('${home}area/' + match[2] + '/?from=' + match[1]);
+      })();
+    </script>
     <main>
       <a href="${home}">${brand}</a>
       <h1>페이지를 찾을 수 없어요</h1>

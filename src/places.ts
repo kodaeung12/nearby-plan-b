@@ -367,6 +367,9 @@ export const originPath = (id: string) =>
   isPresetOrigin(id)
     ? 'seongsu/' + id + '/'
     : 'area/' + areaCode(id) + '/' + (areaByCode.get(areaCode(id))?.start === id ? '' : '?from=' + id);
+// A cafe that several AI services named has a page of its own at this address (see scripts/page-meta.ts).
+// Links made in the app keep using originPath, so an address shared earlier never changes.
+export const cafePath = (id: string) => 'cafe/' + id + '/';
 export function fromUrl(base: string) {
   const [kind, part] = location.pathname.slice(base.length).split('/');
   const params = new URLSearchParams(location.search);
@@ -377,6 +380,7 @@ export function fromUrl(base: string) {
     const national = tokenCode(from) === code && isOrigin(from) && areaVenues(code).includes(from);
     return manual || national ? from : areaByCode.get(code)!.start;
   }
+  if (kind === 'cafe' && tokenCode(part) && isOrigin(part)) return part;
   return kind === 'seongsu' && isPresetOrigin(part) ? part : 'daelim';
 }
 // A link whose ?from= names a cafe this district does not have opens the district's default start.

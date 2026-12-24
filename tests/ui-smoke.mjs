@@ -730,6 +730,46 @@ async function checkRemote(viewport, mobile) {
   }
 }
 
+async function checkCafePage(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    // A cafe that several AI services named has its own address in the sitemap.
+    const map = await (await page.request.get(new URL('sitemap.xml', base).href)).text();
+    const listed = [...map.matchAll(/<loc>([^<]+\/cafe\/\d{5}-[0-9a-f]{10}\/)<\/loc>/g)].map((match) => match[1]);
+    assert.ok(listed.length >= 100, '사이트맵의 카페 쪽 수: ' + listed.length);
+    const target = new URL(new URL(listed[0]).pathname.replace(/^.*\/cafe\//, 'cafe/'), base);
+    const response = await page.request.get(target.href);
+    assert.equal(response.status(), 200);
+    const html = await response.text();
+    const title = html.match(/<title>([^<]+)<\/title>/)[1];
+    assert.match(title, /만석일 때 갈 (근처 )?카페 \| 여기 옆, 플랜B$/);
+    assert.match(html, /<meta name="description" content="[^"]+에 자리가 없을 때 갈 두 곳: [^"]+GenRank 기록에서 AI \d곳이[^"]+언급했어요/);
+    assert.ok(html.includes(`<link rel="canonical" href="${listed[0]}" />`), '카페 쪽의 canonical은 자기 주소여야 합니다.');
+    assert.match(html, /<meta property="og:image" content="[^"]+\/share\/cafe-\d{5}-[0-9a-f]{10}\.png" \/>/);
+    assert.match(html, /<h1>/, '첫 HTML에 본문이 있어야 합니다.');
+    await page.goto(target.href);
+    const name = title.split(' 만석일 때')[0];
+    await page.locator('.origin .change', { hasText: name }).waitFor();
+    await page.locator('.cardList h3').first().waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(await page.title(), title);
+    assert.equal(new URL(page.url()).pathname, target.pathname);
+    assert.equal(await page.locator('.staleNote').count(), 0);
+    await assertNoOverflow(page, '카페 쪽');
+    assert.deepEqual(errors, []);
+    console.log(`통과 카페 쪽 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 카페 쪽 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkStale(viewport, mobile) {
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
   const page = await context.newPage();
@@ -771,6 +811,7 @@ try {
   await checkReturn({ width: 360, height: 800 }, true);
   await checkStale({ width: 360, height: 800 }, true);
   await checkRemote({ width: 360, height: 800 }, true);
+  await checkCafePage({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();
 }
