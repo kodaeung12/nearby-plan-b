@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Coffee, Crosshair, Minus, Plus } from 'lucide-react';
 
-import { drawLocalStreets } from '../mapStreets';
+import { drawLocalStreets, loadLocalStreets } from '../mapStreets';
 import { fitCamera, mercator, pixels, screenPoint, type MapSize, type Point } from '../mapProjection';
 import { type Stop, type Route } from './engine';
 export const who = (i: number) => (i ? '친구 ' + i : '나');
@@ -170,9 +170,22 @@ export function MeetingMap({
     return tag;
   });
   const covers = xy.map(([x, y]): Rect => [x - radius, y - radius, x + radius, y + radius]);
+  const [streets, setStreets] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    loadLocalStreets().then(
+      () => {
+        if (mounted) setStreets(true);
+      },
+      () => {},
+    );
+    return () => {
+      mounted = false;
+    };
+  }, []);
   useEffect(() => {
     if (canvas.current) drawLocalStreets(canvas.current, actual, size, [...taken, ...covers], true);
-  }, [signature, zoom, offset, size]);
+  }, [signature, zoom, offset, size, streets]);
   function move(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
