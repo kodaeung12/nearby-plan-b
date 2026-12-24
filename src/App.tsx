@@ -669,7 +669,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                     {lonely ? (
                       <>직선 {lonelyLimit / 1000}km <strong>안에 등록된 다른 카페가 없어요.</strong> 이동 전에 실제 경로를 확인하세요.</>
                     ) : facts?.outside ? (
-                      <>{source.short} 언급 AI {source.active}곳의 답에는 <strong>없던 두 곳</strong>이에요.</>
+                      <>이 카페를 말한 AI {source.active}곳이 4주 동안 <strong>말하지 않은 두 곳</strong>이에요.</>
                     ) : facts?.distinct ? (
                       <>서로 다른 AI가 <strong>각자 반복해서</strong> 언급한 두 곳이에요.</>
                     ) : facts ? (
@@ -677,7 +677,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                     ) : distant ? (
                       '거리가 있는 후보도 포함했어요. 이동 전에 실제 경로를 확인하세요.'
                     ) : strict && unseenByStart(source, spots.slice(1)) ? (
-                      <>{source.short} 언급 AI {source.active}곳의 답에 없던 <strong>두 곳</strong>을 찾았어요.</>
+                      <>이 카페를 말한 AI {source.active}곳이 4주 동안 <strong>말하지 않은 두 곳</strong>을 찾았어요.</>
                     ) : strict ? (
                       <>
                         AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 {far.length ? '' : '근처 '}카페를 찾아봤어요.

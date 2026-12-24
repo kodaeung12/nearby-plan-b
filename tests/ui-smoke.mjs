@@ -644,7 +644,7 @@ async function checkDiscoveries(viewport, mobile) {
     assert.match(await dialog.locator('.sourceStamp').first().getAttribute('href'), /genrank\.com/);
     await dialog.locator('.hitList').first().getByRole('link').first().click();
     await page.waitForURL((url) => url.searchParams.get('split') === '1');
-    await page.locator('.intro p', { hasText: '답에는 없던 두 곳' }).waitFor();
+    await page.locator('.intro p', { hasText: /이 카페를 말한 AI \d+곳이 4주 동안 말하지 않은 두 곳이에요/ }).waitFor();
     console.log(`통과 답에 없던 두 곳 출발지 ${viewport.width}×${viewport.height}`);
   } catch (error) {
     console.error(`실패 답에 없던 두 곳 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);
