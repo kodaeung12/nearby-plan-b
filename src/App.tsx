@@ -53,6 +53,7 @@ import {
   originPath,
   meetPath,
   fromUrl,
+  lostStart,
   questionLink,
   registerSource,
   storeDate,
@@ -133,6 +134,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState<{ id: string; seq: number }>();
   const [loadError, setLoadError] = useState('');
+  // Set when a shared link named a start that could not be found, until another start is chosen.
+  const [lost, setLost] = useState(false);
   const changeId = useRef(0);
   const activeRoute = useRef('');
   const pendingBack = useRef<'clear' | 'panel' | null>(null);
@@ -205,6 +208,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       activeRoute.current = location.pathname + location.search;
       setHome(false);
       setPlan(next);
+      setLost(false);
       setHover(null);
       setFocus(undefined);
       showMap(false);
@@ -310,6 +314,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
         setHome(!kind || kind === 'index.html');
         const origin = fromUrl(base);
         setPlan(readRoute(origin, location.search));
+        setLost(lostStart(base));
         setFocus(undefined);
         showMap(false);
         setHover(null);
@@ -579,6 +584,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 GenRank.com
               </a>
               에서 확인해 주세요.
+            </span>
+          </p>
+        )}
+        {lost && !home && !meet && (
+          <p className="staleNote" role="status">
+            <Info />
+            <span>
+              링크의 카페를 찾지 못했어요. {source.areaLabel}의 기본 출발지 <b>{source.name}</b>에서 시작해요.
             </span>
           </p>
         )}

@@ -9,6 +9,7 @@ import {
   describe,
   distance,
   fromUrl,
+  lostStart,
   isLocal,
   isOrigin,
   isPick,
@@ -44,6 +45,17 @@ before(() => {
     registerArea(code, JSON.parse(readFileSync(file, 'utf8')));
   }
 });
+
+function lost(url: URL) {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: url });
+  try {
+    return lostStart(base.pathname);
+  } finally {
+    if (prior) Object.defineProperty(globalThis, 'location', prior);
+    else Reflect.deleteProperty(globalThis, 'location');
+  }
+}
 
 function readStart(url: URL) {
   const prior = Object.getOwnPropertyDescriptor(globalThis, 'location');
@@ -269,6 +281,30 @@ test('같은 지역의 출발지 링크를 복원하고 타지역과 잘못된 �
     assert.deepEqual(readPlan(local.start, forged.toString()), initial);
   }
   assert.equal(readStart(new URL('area/99999/', base)), 'daelim');
+});
+
+test('링크의 출발 카페를 찾지 못해 기본 출발지로 열었는지 알려 준다', () => {
+  const local = areas.find(({ code }) => code === '11680')!;
+  const other = areas.find(({ code }) => code === '50110')!;
+  const known = planFor(local.start).pair[0];
+  const at = (from?: string) => {
+    const url = new URL(`area/${local.code}/`, base);
+    if (from !== undefined) url.searchParams.set('from', from);
+    return url;
+  };
+  // 없는 ID, 다른 지역의 카페, 형식이 틀린 값은 기본 출발지로 열리고 그 사실을 알린다.
+  for (const from of [local.code + '-zzzzzzzz', local.code + '-zzzzzzzzzz', other.start, '__proto__']) {
+    assert.equal(readStart(at(from)), local.start, from);
+    assert.equal(lost(at(from)), true, from);
+  }
+  // 맞는 출발지, from이 없는 주소, 지역 기본 출발지를 적은 주소에는 안내가 없다.
+  assert.equal(lost(at(known)), false);
+  assert.equal(lost(at()), false);
+  assert.equal(lost(at(local.start)), false);
+  assert.equal(lost(new URL('seongsu/daelim/?from=nothing', base)), false);
+  const picked = new URL('area/11200/', base);
+  picked.searchParams.set('from', 'haerye');
+  assert.equal(lost(picked), false);
 });
 
 test('AI 주별 근거는 집계와 일치하며 공공데이터에만 있는 카페에는 AI 근거가 없다', () => {

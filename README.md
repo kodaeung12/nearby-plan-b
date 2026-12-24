@@ -109,20 +109,21 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 | 검색어에 맞는 카페와 지역이 없을 때 | 검색 결과가 없어요. 지역을 바꾸거나 이름을 짧게 입력해 보세요. | [src/Finder.tsx:687](src/Finder.tsx#L687) |
 | 카페 목록을 받는 중일 때 | 카페 목록을 불러오고 있어요. | [src/Finder.tsx:682](src/Finder.tsx#L682) |
 | 검색 색인이나 지역 목록을 못 받았을 때(다시 불러오기 버튼과 함께) | 카페 목록을 불러오지 못했어요. 연결을 확인한 뒤 다시 불러와 주세요. | [src/Finder.tsx:595](src/Finder.tsx#L595) |
-| 고른 출발지의 지역 자료를 못 받았을 때 | 카페 정보를 불러오지 못했어요. 다른 장소를 선택하거나 다시 시도해 주세요. | [src/App.tsx:215](src/App.tsx#L215) |
+| 고른 출발지의 지역 자료를 못 받았을 때 | 카페 정보를 불러오지 못했어요. 다른 장소를 선택하거나 다시 시도해 주세요. | [src/App.tsx:219](src/App.tsx#L219) |
 | 출발지를 여는 중일 때 | 근처 카페를 찾고 있어요… | [src/Home.tsx:190](src/Home.tsx#L190) |
-| 고른 출발지에서 가장 가까운 후보도 직선 1km를 넘을 때(앞에 ‘직선 1km’가 붙음) | 안에 등록된 다른 카페가 없어요. | [src/App.tsx:670](src/App.tsx#L670) |
+| 고른 출발지에서 가장 가까운 후보도 직선 1km를 넘을 때(앞에 ‘직선 1km’가 붙음) | 안에 등록된 다른 카페가 없어요. | [src/App.tsx:683](src/App.tsx#L683) |
 | 위치 권한을 거절했을 때 | 브라우저에서 위치 권한을 허용해 주세요. | [src/nearMe.ts:29](src/nearMe.ts#L29) |
 | 위치 확인이 늦을 때 | 위치 확인 시간이 지났어요. 다시 시도해 주세요. | [src/nearMe.ts:30](src/nearMe.ts#L30) |
 | 내 주변 직선 3km 안에 카페가 없을 때 | 직선 3km 안에 등록된 카페가 없어요. | [src/Finder.tsx:243](src/Finder.tsx#L243) |
 | 내 주변 지역 중 일부를 못 받았을 때(받은 결과는 유지) | 주변 지역 정보를 불러오지 못했어요. | [src/Finder.tsx:235](src/Finder.tsx#L235) |
 | 지도 배경을 못 받았을 때(핀과 거리는 유지) | 지도 배경을 모두 불러오지 못했어요. | [src/StreetMap.tsx:154](src/StreetMap.tsx#L154) |
+| 주소의 `?from=`에 적힌 출발 카페를 찾지 못했을 때(지역 기본 출발지로 엶) | 링크의 카페를 찾지 못했어요. | [src/App.tsx:594](src/App.tsx#L594) |
 | 공유 주소의 카페를 찾지 못하거나 첫 자료를 못 받았을 때 | 카페 정보를 열지 못했어요. | [src/main.tsx:42](src/main.tsx#L42) |
 | 없는 주소로 들어왔을 때 | 페이지를 찾을 수 없어요 | [scripts/prerender.tsx:199](scripts/prerender.tsx#L199) |
 | 기기의 공유 창을 못 열었을 때 | 공유 창을 열 수 없어요. 메시지를 복사해 주세요. | [src/Details.tsx:495](src/Details.tsx#L495) |
 | 저장한 카페가 없을 때 | 아직 저장한 카페가 없어요 | [src/Details.tsx:405](src/Details.tsx#L405) |
-| 브라우저가 저장을 막았을 때 | 현재 화면에서만 저장돼요 | [src/App.tsx:399](src/App.tsx#L399) |
-| 마지막 측정 주에서 21일이 넘게 지났을 때 | AI 언급 기록이 … 주에서 멈춰 있어요. 그 뒤의 답은 GenRank.com에서 확인해 주세요. | [src/App.tsx:577](src/App.tsx#L577) |
+| 브라우저가 저장을 막았을 때 | 현재 화면에서만 저장돼요 | [src/App.tsx:404](src/App.tsx#L404) |
+| 마지막 측정 주에서 21일이 넘게 지났을 때 | AI 언급 기록이 … 주에서 멈춰 있어요. 그 뒤의 답은 GenRank.com에서 확인해 주세요. | [src/App.tsx:582](src/App.tsx#L582) |
 | 모임 화면에서 조건에 맞는 카페가 없을 때 | 조건에 맞는 카페가 없어요. | [src/together/Together.tsx:707](src/together/Together.tsx#L707) |
 | 모임 화면에서 이동 한도 안에 후보가 없을 때 | 이 조건에 맞는 후보가 없어요. 내 이동 한도를 늘려 보세요. | [src/together/Together.tsx:815](src/together/Together.tsx#L815) |
 

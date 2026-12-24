@@ -711,6 +711,16 @@ async function checkRemote(viewport, mobile) {
     await page.goto(new URL('area/47940/?from=47940-00a3a2902f', base).href);
     await page.locator('.cardList h3').first().waitFor();
     assert.doesNotMatch(await page.locator('main').innerText(), /가판대/);
+    // A link that names a cafe the district does not have says so and opens the default start.
+    await page.goto(new URL('area/11680/?from=11680-zzzzzzzz', base).href);
+    const lost = page.locator('.staleNote', { hasText: '링크의 카페를 찾지 못했어요' });
+    await lost.waitFor();
+    assert.match(await lost.innerText(), /서울 강남구의 기본 출발지 .+에서 시작해요/);
+    await assertNoOverflow(page, '찾지 못한 출발지 안내');
+    await page.goto(new URL('area/11680/', base).href);
+    await page.locator('.cardList h3').first().waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.staleNote').count(), 0, '맞는 주소에는 안내가 없어야 합니다.');
     console.log(`통과 외진 출발지 ${viewport.width}×${viewport.height}`);
   } catch (error) {
     console.error(`실패 외진 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);

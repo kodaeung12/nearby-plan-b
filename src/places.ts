@@ -379,6 +379,13 @@ export function fromUrl(base: string) {
   }
   return kind === 'seongsu' && isPresetOrigin(part) ? part : 'daelim';
 }
+// A link whose ?from= names a cafe this district does not have opens the district's default start.
+// The screen says so instead of showing another cafe without a word.
+export function lostStart(base: string) {
+  const [kind, code] = location.pathname.slice(base.length).split('/');
+  const from = new URLSearchParams(location.search).get('from');
+  return kind === 'area' && areaByCode.has(code) && !!from && fromUrl(base) !== from;
+}
 export function distance(a: Key, b: Key) {
   const x = place(a),
     y = place(b),
