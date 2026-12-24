@@ -732,6 +732,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                           <span className="number" aria-label={'플랜 ' + (n === 1 ? 'B' : 'C')}>
                             {n === 1 ? 'B' : 'C'}
                           </span>
+                          <small className="sample">예시 이미지</small>
                         </button>
                         <div className="cardInfo">
                           <div className="cardTitle">
