@@ -463,6 +463,13 @@ export function nearestCafe(start: Origin) {
   return closest.get(start);
 }
 
+// Past this even the closest candidate is too far to call a choice nearby, and the screen says so.
+export const lonelyLimit = 1000;
+export function lonelyStart(start: Origin) {
+  const first = nearestCafe(start);
+  return first && first.metres > lonelyLimit ? first : undefined;
+}
+
 function shortlistPairs(ranked: NearbyVenue[], nearest: NearbyVenue[]) {
   const pairs = candidatePairs(ranked.slice(0, 7));
   if (!pairs.length && ranked.length) {

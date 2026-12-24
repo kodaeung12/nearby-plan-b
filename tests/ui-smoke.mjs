@@ -688,6 +688,30 @@ async function checkReturn(viewport, mobile) {
   }
 }
 
+async function checkRemote(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  try {
+    // 구례 카페흰구름가는길: the closest candidate is about 1.8 km away in a straight line.
+    await page.goto(new URL('area/12730/?from=12730-0306079896', base).href);
+    const lead = page.locator('.intro p', { hasText: '직선 1km 안에 등록된 다른 카페가 없어요' });
+    await lead.waitFor();
+    assert.match(await lead.innerText(), /이동 전에 실제 경로를 확인하세요\. 플랜 B까지 직선 1\.8km/);
+    await assertNoOverflow(page, '근처에 다른 카페가 없는 출발지');
+    // 울릉 그린빈카페 used to be sent to a harbour stall.
+    await page.goto(new URL('area/47940/?from=47940-00a3a2902f', base).href);
+    await page.locator('.cardList h3').first().waitFor();
+    assert.doesNotMatch(await page.locator('main').innerText(), /가판대/);
+    console.log(`통과 외진 출발지 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 외진 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkStale(viewport, mobile) {
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
   const page = await context.newPage();
@@ -728,6 +752,7 @@ try {
   await checkDiscoveries({ width: 360, height: 800 }, true);
   await checkReturn({ width: 360, height: 800 }, true);
   await checkStale({ width: 360, height: 800 }, true);
+  await checkRemote({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();
 }

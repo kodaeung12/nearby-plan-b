@@ -58,6 +58,7 @@ import {
   storeDate,
   metres,
   nearestCafe,
+  lonelyLimit,
   nextPair,
   options,
   place,
@@ -362,6 +363,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     };
   }, [base, home, meet, start]);
   const nearest = closest?.start === start ? closest : undefined;
+  // Every candidate is at least as far as the closest one, so past the limit none of them is nearby.
+  const lonely = !!nearest && nearest.metres > lonelyLimit;
   // The clock is read after the first paint so the prerendered pages hydrate unchanged.
   const [stale, setStale] = useState(false);
   useEffect(() => setStale(isStale(Date.now())), []);
@@ -663,7 +666,9 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 </h1>
                 {step === 0 ? (
                   <p>
-                    {facts?.outside ? (
+                    {lonely ? (
+                      <>직선 {lonelyLimit / 1000}km <strong>안에 등록된 다른 카페가 없어요.</strong> 이동 전에 실제 경로를 확인하세요.</>
+                    ) : facts?.outside ? (
                       <>{source.short} 언급 AI {source.active}곳의 답에는 <strong>없던 두 곳</strong>이에요.</>
                     ) : facts?.distinct ? (
                       <>서로 다른 AI가 <strong>각자 반복해서</strong> 언급한 두 곳이에요.</>

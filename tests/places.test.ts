@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, weekNews, isStale, staleAfterDays, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, weekNews, isStale, staleAfterDays, lonelyLimit, lonelyStart, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -267,6 +267,25 @@ test('직선 500m를 넘는 구간이 있으면 근처라고 부르지 않는다
     farLegs(wonju.pair[0], wonju.pair.slice(1)).map(({ from }) => from),
     far.slice(1).map(({ from }) => from),
   );
+});
+
+test('가장 가까운 후보도 직선 1km를 넘으면 근처에 다른 카페가 없는 출발지로 본다', () => {
+  assert.equal(lonelyLimit, 1000);
+  const code = '12730';
+  registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
+  // 구례 카페흰구름가는길: 가장 가까운 후보가 직선 약 1.8km
+  const remote = '12730-0306079896';
+  const nearest = nearestCafe(remote)!;
+  assert.equal(metres(nearest.metres), '1.8km');
+  assert.deepEqual(lonelyStart(remote), nearest);
+  assert.ok(options(remote).flat().every((id) => distance(remote, id) > lonelyLimit));
+  // 구례 기본 출발지는 90m 거리에 다른 카페가 있다.
+  const { start } = areaByCode.get(code)!;
+  assert.ok(nearestCafe(start)!.metres <= lonelyLimit);
+  assert.equal(lonelyStart(start), undefined);
+  assert.equal(lonelyStart('daelim'), undefined, '지역 자료를 읽기 전에는 말하지 않는다');
+  const lonely = areaVenues(code).filter((id) => isOrigin(id) && lonelyStart(id));
+  assert.equal(lonely.length, 22);
 });
 
 test('직선거리로 가장 가까운 카페는 추천 조합을 바꾸지 않고 따로 알려 준다', () => {
