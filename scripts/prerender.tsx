@@ -21,6 +21,7 @@ import {
   escapeMarkup,
   metadata,
   site,
+  sitemap,
   startPage,
   togetherPage,
   type SharePage,
@@ -166,18 +167,12 @@ for (const page of pages) {
 await writeTogether(join(output, togetherPage.path), 'hosted');
 await writeShareImage(output, togetherPage);
 
-const sitemapEntries = [...pages, togetherPage]
-  .filter(({ noindex }) => !noindex)
-  .map(({ path }) => `  <url><loc>${escapeMarkup(new URL(path, site).href)}</loc></url>`);
 await writeFile(
   join(output, 'sitemap.xml'),
-  [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...sitemapEntries,
-    '</urlset>',
-    '',
-  ].join('\n'),
+  sitemap(
+    [...pages, togetherPage].filter(({ noindex }) => !noindex).map(({ path }) => path),
+    dataset.week,
+  ),
 );
 await writeFile(
   join(output, 'robots.txt'),

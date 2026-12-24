@@ -110,7 +110,7 @@ node tests/together-smoke.mjs http://127.0.0.1:4173/together/
 
 [GitHub Actions](.github/workflows/pages.yml)는 main에 푸시하면 `SITE_BASE=/nearby-plan-b/`로 빌드합니다. 메인, 성수 출발지 3곳, 약속 장소 5곳, 시군구 256곳을 정적 HTML로 만들고 전국 약속 공유용 페이지를 추가합니다. 홈에는 WebApplication, 지역과 출발지에는 ItemList, 고정 약속 장소에는 CafeOrCoffeeShop 구조화 데이터를 제공합니다. 데스크톱·모바일 크롬 검사를 통과하면 GitHub Pages에 배포합니다.
 
-모임 페이지까지 총 266개 색인 대상 URL을 사이트맵에 기록합니다. 동적 약속 공유 주소용 페이지까지 포함해 267개 페이지에 제목, 설명과 개별 1200×630 공유 이미지를 만듭니다.
+모임 페이지까지 총 266개 색인 대상 URL을 사이트맵에 기록합니다. 주소마다 게시본의 측정 주를 마지막 수정일(`lastmod`)로 적습니다. 동적 약속 공유 주소용 페이지까지 포함해 267개 페이지에 제목, 설명과 개별 1200×630 공유 이미지를 만듭니다.
 
 ## GenRank.com API v2와 갱신 방법
 

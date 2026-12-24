@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { areaPage, brand, startPage } from '../scripts/page-meta';
+import { areaPage, brand, sitemap, startPage } from '../scripts/page-meta';
 import { areaByCode, farLegs, place, planFor, registerArea } from '../src/places';
 
 const words = (page: ReturnType<typeof startPage>) =>
@@ -47,4 +47,17 @@ test('직선 500m를 넘는 구간이 있는 출발지의 제목과 설명, 공�
   assert.doesNotMatch(words(start), /근처/);
   assert.equal(start.title, `${place(zone.start).name} 대신 갈 카페 | ${brand}`);
   assert.deepEqual(start.card.headline, [place(zone.start).name, '대신 갈 카페']);
+});
+
+test('사이트맵은 주소마다 게시본의 측정 주를 마지막 수정일로 적는다', () => {
+  const site = new URL('https://example.org/nearby-plan-b/');
+  const xml = sitemap(['', 'area/11200/', 'meet/a&b/'], '2026-12-20', site);
+  assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'));
+  assert.ok(xml.endsWith('</urlset>\n'));
+  assert.deepEqual(xml.split('\n').slice(2, 5), [
+    '  <url><loc>https://example.org/nearby-plan-b/</loc><lastmod>2026-12-20</lastmod></url>',
+    '  <url><loc>https://example.org/nearby-plan-b/area/11200/</loc><lastmod>2026-12-20</lastmod></url>',
+    '  <url><loc>https://example.org/nearby-plan-b/meet/a&amp;b/</loc><lastmod>2026-12-20</lastmod></url>',
+  ]);
+  assert.throws(() => sitemap([''], '2026.12.20', site), /날짜/);
 });

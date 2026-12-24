@@ -103,3 +103,17 @@ export function metadata(page: SharePage, schema?: object, siteUrl = site) {
   }
   return tags.join('\n    ');
 }
+
+// A page changes when a new measured week is published, so that week is given as its last modification date.
+export function sitemap(paths: string[], lastmod: string, siteUrl = site) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(lastmod)) throw new Error('사이트맵 날짜 형식을 확인하세요.');
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...paths.map(
+      (path) => `  <url><loc>${escapeMarkup(new URL(path, siteUrl).href)}</loc><lastmod>${lastmod}</lastmod></url>`,
+    ),
+    '</urlset>',
+    '',
+  ].join('\n');
+}
