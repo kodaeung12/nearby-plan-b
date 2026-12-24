@@ -171,7 +171,7 @@ node tests/together-smoke.mjs http://127.0.0.1:4173/together/
 
 API 장애나 주차 누락으로 수집이 실패하면 공개 중인 검토본을 유지합니다. 서비스에서 지역 자료를 못 읽으면 재시도 안내를 표시합니다. 게시본의 마지막 측정 주에서 21일이 넘게 지나면 홈과 결과 화면, 약속 장소 화면, 모임 화면 위쪽에 기록이 어느 주에서 멈춰 있는지와 GenRank 원본 질문 링크를 보여줍니다.
 
-[주간 워크플로](.github/workflows/sync.yml)는 수요일 오전 10시 17분(한국 시간) 또는 수동 실행 시 GitHub Secret `GENRANK_API_KEY`로 성동구와 전국 검토 후보만 수집합니다. 산출물은 14일 보관합니다. 공개 데이터는 검토 후 별도 커밋으로 갱신합니다. 빌드는 이 워크플로의 cron에서 요일과 시각을 읽어 매주 되풀이되는 달력 파일 `weekly.ics`를 [만들고](scripts/calendar.ts), 홈의 **달력에 넣기**가 이 파일을 엽니다. 달력의 날은 자료를 받는 날이고, 화면은 검토가 끝난 뒤에 바뀝니다.
+[주간 워크플로](.github/workflows/sync.yml)는 수요일 오전 10시 17분(한국 시간) 또는 수동 실행 시 GitHub Secret `GENRANK_API_KEY`로 성동구와 전국 검토 후보만 수집합니다. 산출물은 14일 보관합니다. 후보의 주가 게시본보다 새로우면 후보 파일을 `data/review/`에 담은 `review/genrank-<주>` 브랜치를 올리고, 게시본과 견줘 새로 들어온 매장과 빠진 매장을 [적은 글](scripts/review-note.mjs)로 초안 PR을 엽니다. 이 단계는 `data/published.json`을 고치지 않습니다. 공개 데이터는 사람이 검토한 뒤 그 브랜치에 별도 커밋으로 갱신하고 합칩니다. PR을 열려면 저장소 설정(Settings → Actions → General → Workflow permissions)에서 “Allow GitHub Actions to create and approve pull requests”를 켜야 합니다. 꺼져 있으면 브랜치만 올라가고 실행 기록에 경고가 남습니다. 빌드는 이 워크플로의 cron에서 요일과 시각을 읽어 매주 되풀이되는 달력 파일 `weekly.ics`를 [만들고](scripts/calendar.ts), 홈의 **달력에 넣기**가 이 파일을 엽니다. 달력의 날은 자료를 받는 날이고, 화면은 검토가 끝난 뒤에 바뀝니다.
 
 로컬에서는 `.env.local`에 같은 이름의 키를 지정합니다. `npm run sync`는 성동구 후보를, `node scripts/regions.mjs`는 전국 4주 합계를 수집합니다. 주별 원자료를 대조하려면 아래 명령을 사용합니다. 사용량이 많아 주간 워크플로에서는 전국 4주 합계까지만 수집합니다.
 

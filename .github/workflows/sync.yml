@@ -16,6 +16,10 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      # Only to push the review branch and open its pull request. Nothing is pushed to main.
+      contents: write
+      pull-requests: write
     steps:
       - name: Check out source
         uses: actions/checkout@v6
@@ -26,7 +30,7 @@ jobs:
         with:
           node-version: '22'
       - name: Check collection scripts
-        run: node --test tests/sync.test.mjs tests/regions.test.mjs
+        run: node --test tests/sync.test.mjs tests/regions.test.mjs tests/review-note.test.mjs
       - name: Collect Seongsu and nationwide candidates
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
@@ -43,3 +47,35 @@ jobs:
             tmp/region-results.json
           if-no-files-found: error
           retention-days: 14
+      # A person still reviews and publishes. This step only puts the candidates where they can be read and discussed.
+      - name: Open a draft pull request for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          week="$(node -p "require('./data/candidates.json').week")"
+          published="$(node -p "require('./data/published.json').week")"
+          if [ "$week" = "$published" ]; then
+            echo "후보가 게시본과 같은 주($week)라 PR을 열지 않습니다."
+            exit 0
+          fi
+          branch="review/genrank-$week"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ -n "$(git ls-remote --heads "$remote" "$branch")" ]; then
+            echo "$branch 브랜치가 이미 있어 PR을 다시 열지 않습니다."
+            exit 0
+          fi
+          node scripts/review-note.mjs > "$RUNNER_TEMP/review-note.md"
+          mkdir -p data/review
+          cp data/candidates.json "data/review/seongsu-$week.json"
+          cp tmp/region-results.json "data/review/regions-$week.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add data/review
+          git commit -m "Add GenRank review candidates for $week"
+          git push "$remote" "$branch"
+          # Needs the repository setting that lets Actions create pull requests. Without it the branch is still there.
+          gh pr create --draft --base main --head "$branch" \
+            --title "GenRank $week 주 검토 후보" \
+            --body-file "$RUNNER_TEMP/review-note.md" \
+            || echo "::warning::검토 PR을 열지 못했습니다. 저장소 설정에서 Actions의 PR 생성을 허용했는지 확인하세요. 후보는 $branch 브랜치에 있습니다."
