@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, weekChange, sinceChange, changeText, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -298,10 +298,25 @@ test('직선거리로 가장 가까운 카페는 추천 조합을 바꾸지 않�
 
 test('지난번 출발지는 장소 ID와 이름, 지역만 남기고 좌표나 모르는 값은 버린다', () => {
   const saved = lastStart('daelim');
-  assert.deepEqual(saved, { id: 'daelim', name: '대림창고', label: '서울 성수동' });
+  assert.deepEqual(saved, {
+    id: 'daelim',
+    name: '대림창고',
+    label: '서울 성수동',
+    week: dataset.week,
+    now: ['Claude', 'Gemini', 'ChatGPT'],
+  });
   assert.deepEqual(readLastStart(JSON.stringify(saved)), saved);
   const national = { id: '51130-0123456789', name: '어느 카페', label: '강원 원주시' };
   assert.deepEqual(readLastStart(JSON.stringify({ ...national, lat: 37.1, lon: 127.9 })), national);
+  // What the visitor saw is kept only when it is a week and names from the published table.
+  for (const extra of [
+    { week: '2026/12/20', now: ['Claude'] },
+    { week: '2026-12-20', now: ['Claude', '모르는 AI'] },
+    { week: '2026-12-20', now: 'Claude' },
+    { week: '2026-12-20' },
+  ]) {
+    assert.deepEqual(readLastStart(JSON.stringify({ ...national, ...extra })), national, JSON.stringify(extra));
+  }
   for (const raw of [
     null,
     '',
@@ -317,4 +332,43 @@ test('지난번 출발지는 장소 ID와 이름, 지역만 남기고 좌표나 
   ]) {
     assert.equal(readLastStart(raw), undefined, String(raw));
   }
+});
+
+test('가장 최근 주의 AI 언급을 한 주 전과 견줘 새로 언급한 곳과 빠진 곳을 가른다', () => {
+  // 대림창고 12.13 [Claude, Gemini, ChatGPT] → 12.20 같은 세 곳
+  assert.deepEqual(weekChange(place('daelim')), { now: ['Claude', 'Gemini', 'ChatGPT'], gained: [], lost: [] });
+  // 어니언 성수는 12.20 주에 구글 AI 개요가 더해졌다
+  assert.deepEqual(weekChange(place('onion'))?.gained, ['구글 AI 개요']);
+  // 해례커피는 12.13 주까지 네이버 AI탭에 나오다가 12.20 주에는 없다
+  assert.deepEqual(weekChange(place('haerye')), { now: [], gained: [], lost: ['네이버 AI탭'] });
+  for (const id of [...origins, ...picks]) {
+    const change = weekChange(place(id))!;
+    const rows = place(id).item.weekly;
+    assert.equal(change.now.length, rows[3].filter(Boolean).length, id);
+    assert.ok(change.gained.every((model) => change.now.includes(model)), id);
+    assert.ok(change.lost.every((model) => !change.now.includes(model)), id);
+  }
+  const code = '11680';
+  registerArea(code, JSON.parse(readFileSync('public/korea/' + code + '.json', 'utf8')));
+  const plain = areaVenues(code).map(place).find((v) => !v.active)!;
+  assert.equal(weekChange(plain), undefined, 'AI 기록이 없는 곳은 변화를 말하지 않는다');
+});
+
+test('주별 변화 문장은 새로 언급, 빠짐, 그대로, 언급 없음을 가려 적는다', () => {
+  assert.equal(changeText({ now: ['Claude', 'Gemini'], gained: [], lost: [] }), 'Claude, Gemini 언급 · 한 주 전과 같아요');
+  assert.equal(changeText({ now: ['Claude', 'ChatGPT'], gained: ['ChatGPT'], lost: [] }), 'ChatGPT가 새로 언급했어요 · 지금 AI 2곳');
+  assert.equal(changeText({ now: ['Claude'], gained: [], lost: ['Gemini'] }), 'Gemini 답에서 빠졌어요 · 지금 AI 1곳');
+  assert.equal(
+    changeText({ now: ['ChatGPT'], gained: ['ChatGPT'], lost: ['Gemini'] }),
+    'ChatGPT가 새로 언급했고 Gemini 답에서 빠졌어요 · 지금 AI 1곳',
+  );
+  assert.equal(changeText({ now: [], gained: [], lost: ['네이버 AI탭'] }), '네이버 AI탭 답에서 빠졌어요 · 이 주엔 언급이 없어요');
+  assert.equal(changeText({ now: [], gained: [], lost: [] }), '이 주엔 언급이 없어요 · 한 주 전과 같아요');
+  assert.equal(changeText({ now: ['Claude'], gained: [], lost: [] }, '지난번'), 'Claude 언급 · 지난번과 같아요');
+  // 지난번에 본 목록과 지금 목록을 견준다
+  assert.deepEqual(sinceChange(['Claude', 'Gemini'], ['Claude', 'ChatGPT']), {
+    now: ['Claude', 'ChatGPT'],
+    gained: ['ChatGPT'],
+    lost: ['Gemini'],
+  });
 });

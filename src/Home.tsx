@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ChevronDown, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
+import { ArrowRight, CalendarCheck, ChevronDown, ChevronRight, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
 import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
 import study from './splitStudy.json';
-import { areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, type LastStart } from './places';
+import { ext } from './Details';
+import {
+  areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, areaCode, changeText, isLocal,
+  isOrigin, loadArea, questionLink, sinceChange, weekChange, weekLabel, type LastStart, type Venue,
+} from './places';
 
 const neighborhoods = [
   ['성수', '성수'],
@@ -23,7 +27,75 @@ type HomeProps = {
   locate: () => void;
   loading: boolean;
   error: string;
+  saved: string[];
+  info: (id: string) => void;
 };
+
+// What changed for the cafes this visitor opened or saved, read from the published weekly table.
+function WeekNote({ last, seen, saved, base, loading, choose, info }: {
+  last?: LastStart;
+  seen?: Venue;
+  saved: string[];
+  base: string;
+  loading: boolean;
+  choose: (id: string) => void;
+  info: (id: string) => void;
+}) {
+  const newer = !!last?.week && !!last.now && last.week < dataset.week;
+  const live = seen && weekChange(seen);
+  const kept = saved.filter((id) => id !== seen?.id).map(place).filter(weekChange);
+  if (!live && !kept.length) return null;
+  const source = (v: Venue) => (
+    <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' GenRank 원본 질문'}>
+      GenRank
+    </a>
+  );
+  return (
+    <section className="weekNote" aria-labelledby="weekNoteTitle">
+      <h2 id="weekNoteTitle">
+        <CalendarCheck size={17} />
+        {newer ? weekLabel() + ' 자료가 올라왔어요' : weekLabel() + ' AI 언급'}
+      </h2>
+      <ul>
+        {seen && live && last && (
+          <li>
+            <a
+              href={base + originPath(seen.id)}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                if (!loading) choose(seen.id);
+              }}
+            >
+              <small>지난번 출발지</small>
+              <b>{seen.name}</b>
+              <ChevronRight size={15} />
+            </a>
+            <span>
+              {newer
+                ? changeText(sinceChange(last.now!, live.now), '지난번(' + weekLabel(last.week) + ')')
+                : changeText(live)}{' '}
+              {source(seen)}
+            </span>
+          </li>
+        )}
+        {kept.slice(0, 3).map((v) => (
+          <li key={v.id}>
+            <button onClick={() => info(v.id)}>
+              <small>저장한 카페</small>
+              <b>{v.name}</b>
+              <ChevronRight size={15} />
+            </button>
+            <span>
+              {changeText(weekChange(v)!)} {source(v)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {kept.length > 3 && <p>저장한 카페 {kept.length - 3}곳이 더 있어요.</p>}
+    </section>
+  );
+}
 
 export function Home({
   base,
@@ -34,6 +106,8 @@ export function Home({
   error,
   snapshot,
   clearInline,
+  saved,
+  info,
 }: HomeProps) {
   const demo = planFor('daelim');
   const cafes = [demo.start, ...demo.pair].map(place);
@@ -41,15 +115,32 @@ export function Home({
   const team = fork?.pair.map(place) || [];
   // Storage is read after the first paint so the prerendered home page hydrates unchanged.
   const [last, setLast] = useState<LastStart>();
+  const [seen, setSeen] = useState<Venue>();
   useEffect(() => {
+    let alive = true;
+    let stored: LastStart | undefined;
     try {
-      setLast(readLastStart(localStorage.getItem(lastStartKey)));
+      stored = readLastStart(localStorage.getItem(lastStartKey));
     } catch {
       /* Private browsing may not provide storage. */
     }
-  }, []);
+    if (!stored) return;
+    const { id } = stored;
+    setLast(stored);
+    // The weekly record of a nationwide start is in its district file.
+    (isLocal(id) ? Promise.resolve() : loadArea(base, areaCode(id))).then(
+      () => {
+        if (alive && isOrigin(id)) setSeen(place(id));
+      },
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, [base]);
   return (
     <div className="landing">
+      <WeekNote last={last} seen={seen} saved={saved} base={base} loading={loading} choose={choose} info={info} />
       <section className="welcome" aria-labelledby="welcomeTitle">
         <div className="welcomeCopy">
           <p className="nation">

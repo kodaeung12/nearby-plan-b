@@ -646,11 +646,45 @@ async function checkDiscoveries(viewport, mobile) {
   }
 }
 
+async function checkReturn(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  // A visitor who last opened 대림창고 when an older week was on screen and has one cafe saved.
+  await context.addInitScript(() => {
+    localStorage.setItem(
+      'nearby-plan-b:last-start',
+      JSON.stringify({ id: 'daelim', name: '대림창고', label: '서울 성수동', week: '2026-01-04', now: [] }),
+    );
+    localStorage.setItem('nearby-plan-b:bookmarks', JSON.stringify(['thousand']));
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(base.href);
+    const note = page.locator('.weekNote');
+    await note.getByRole('heading', { name: /주 자료가 올라왔어요/ }).waitFor();
+    const rows = note.getByRole('listitem');
+    assert.match(await rows.nth(0).innerText(), /지난번 출발지\s*대림창고[^]*(새로 언급했어요|지난번\(01\.04 주\)과 같아요)/);
+    assert.match(await rows.nth(1).innerText(), /저장한 카페\s*따우전드 성수점/);
+    for (const link of await note.locator('.weekSource').all())
+      assert.match(await link.getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+    await assertNoOverflow(page, '다시 온 사람에게 보이는 주별 변화');
+    await rows.nth(1).getByRole('button').click();
+    await page.getByRole('dialog').getByRole('heading', { name: '따우전드 성수점' }).waitFor();
+    console.log(`통과 다시 온 사람의 주별 변화 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 다시 온 사람의 주별 변화 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await run({ width: 1440, height: 900 }, false);
   await run({ width: 360, height: 800 }, true);
   await checkLoadFailure({ width: 360, height: 800 }, true);
   await checkDiscoveries({ width: 360, height: 800 }, true);
+  await checkReturn({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();
 }

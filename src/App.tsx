@@ -574,6 +574,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
             locate={locate}
             loading={loading}
             error={loadError}
+            saved={visibleBookmarks}
+            info={info}
           />
         ) : meet && meeting ? (
           <section className="meet">
