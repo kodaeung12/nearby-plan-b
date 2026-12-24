@@ -6,6 +6,33 @@ import {
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
   sourceUrl, span, type Plan,
 } from '../src/places';
+import { splitFacts, splitOptions } from '../src/split';
+import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
+
+test('분담 초대는 두 역할을 뒤집고 합류 요청은 발신자의 약속 장소만 가리킨다', () => {
+  const base = 'https://example.org/nearby-plan-b/';
+  for (const start of origins) {
+    for (const role of [1, 2] as const) {
+      const plan = splitPlan(start, role)!;
+      const mine = assignments(plan);
+      const url = new URL(routeUrl(base, plan));
+      assert.deepEqual(readRoute(start, url.search), plan);
+      const received = readRoute(start, new URL(invite(base, plan).url).search);
+      assert.equal(assignments(received).mine.id, mine.friend.id);
+      assert.equal(invite(base, received).url, url.href);
+      assert.equal(joinHere(base, plan).url, base + 'meet/' + mine.mine.id + '/');
+    }
+  }
+});
+
+test('잘못된 역할, 다른 지역과 중복 매장, 진행 단계가 섞인 링크는 분담으로 해석하지 않는다', () => {
+  for (const query of ['pair=brewing,haerye&split=3','pair=haerye,haerye&split=1',
+    'pair=51720-83e2bc253d,haerye&split=2','pair=brewing,haerye&step=2&split=1']) {
+    const parsed = readRoute('daelim', '?' + query);
+    assert.equal(parsed.scout, undefined);
+    assert.ok(options('daelim').some(pair => pair.join() === parsed.pair.join()));
+  }
+});
 
 test('게시 장소와 출처 링크는 검증된 엔티티, 좌표, 주소를 사용한다', () => {
   const ids = new Set<string>();
@@ -146,4 +173,70 @@ test('출발지 지역만 읽어도 행정경계 너머의 AI 추천을 가져�
 
   register('11170');
   assert.deepEqual(options(start), onlyOriginLoaded);
+});
+
+test('둘이 나눠 찾기는 대림창고에서 서로 다른 두 서비스의 후보를 가까운 순으로 배치한다', () => {
+  const baseline = options('daelim');
+  const split = splitOptions('daelim');
+  assert.deepEqual(split[0], ['brewing', 'haerye']);
+  assert.deepEqual(options('daelim'), baseline);
+  assert.deepEqual(planFor('daelim').pair, ['haerye', 'thousand']);
+  const facts = splitFacts('daelim', split[0]);
+  assert.ok(facts.distinct && facts.outside);
+  assert.deepEqual(facts.sourceModels, ['Claude', 'Gemini', 'ChatGPT', '구글 AI 개요']);
+  assert.equal(splitFacts('brook', ['standard', 'farben']).outside, false);
+
+  for (const pair of split) {
+    assert.ok(baseline.some((p) => p.every((id) => pair.includes(id))));
+    const { legs, reunion, serial, parallel } = splitFacts('daelim', pair);
+    const [near, far] = pair;
+    assert.deepEqual(legs, [distance('daelim', near), distance('daelim', far)]);
+    assert.ok(legs[0] <= legs[1]);
+    assert.equal(reunion, distance(near, far));
+    assert.equal(serial, routeTotal('daelim', pair));
+    assert.equal(parallel, legs[1]);
+    const reverse = splitFacts('daelim', [far, near]);
+    assert.deepEqual(reverse.legs, [legs[1], legs[0]]);
+    assert.equal(reverse.serial, serial);
+    assert.equal(reverse.parallel, parallel);
+  }
+});
+
+test('홍천군에서 AI 언급이 없으면 기존 후보 중 가까운 두 곳을 고른다', () => {
+  const code = '51720';
+  const rows = JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8'));
+  registerArea(code, rows);
+  const start = '51720-dc24d08cc9';
+  const baseline = options(start);
+  const snapshot = baseline.map((pair) => [...pair]);
+  const ranked = splitOptions(start);
+  const pair = ranked[0];
+  assert.deepEqual(pair, ['51720-83e2bc253d', '51720-c444ffa97f']);
+  assert.equal(pair.some((id) => place(id).active > 0), false);
+  const facts = splitFacts(start, pair);
+  assert.deepEqual(facts.sourceModels, []);
+  assert.equal(facts.distinct, false);
+  assert.equal(facts.outside, false);
+  assert.equal(facts.parallel, Math.min(...baseline.map((choice) => splitFacts(start, choice).parallel)));
+  assert.notEqual(place(pair[0]).fullAddr, place(pair[1]).fullAddr);
+  ranked[0][0] = 'invalid';
+  assert.deepEqual(options(start), snapshot);
+  assert.deepEqual(splitOptions(start)[0], ['51720-83e2bc253d', '51720-c444ffa97f']);
+});
+
+test('둘이 나눠 찾기는 잘못된 ID와 중복 목적지를 거른다', () => {
+  for (const start of ['', '__proto__', '11200-0000000000']) {
+    assert.deepEqual(splitOptions(start), []);
+    assert.throws(() => splitFacts(start, ['brewing', 'haerye']), RangeError);
+  }
+  for (const pair of [
+    ['haerye', 'haerye'],
+    ['daelim', 'haerye'],
+    ['__proto__', 'haerye'],
+    ['brewing'],
+    ['brewing', ,],
+    [],
+  ]) {
+    assert.throws(() => splitFacts('daelim', pair as [string, string]), RangeError);
+  }
 });

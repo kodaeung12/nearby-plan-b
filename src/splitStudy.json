@@ -1,0 +1,13 @@
+{
+  "week": "2026-12-20",
+  "starts": 2074,
+  "paired": 2074,
+  "serialDistinct": 678,
+  "splitDistinct": 856,
+  "serialOutside": 619,
+  "splitOutside": 937,
+  "gainedOutside": 340,
+  "lostOutside": 22,
+  "serialWithin1400": 2038,
+  "splitWithin1400": 2038
+}

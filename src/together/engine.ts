@@ -1,4 +1,4 @@
-import { dataset, genrank, origins, picks, place } from '../places';
+import { dataset, genrank, meetPath, origins, picks, place } from '../places';
 import ward from '../../public/korea/11200.json';
 export type Stop = {
   id: string;
@@ -73,6 +73,16 @@ export const cafes: Stop[] = [
   ...catalog,
 ];
 export const all = cafes.concat(stations);
+const catalogCode = '11200-';
+export function resolveOrigin(id: string | null) {
+  const token = id?.startsWith(catalogCode) ? id.slice(catalogCode.length) : id;
+  return (token !== id ? catalog : cafes).find((s) => s.id === token);
+}
+
+export function meetingPath(stop: Stop) {
+  if (origins.some((id) => id === stop.id)) return `meet/?id=${stop.id}`;
+  return meetPath(catalog.some((s) => s.id === stop.id) ? catalogCode + stop.id : stop.id);
+}
 export const { week, weeks, models } = dataset;
 export { genrank };
 export function repeated(s: Stop) {
@@ -108,6 +118,19 @@ export function routes(people: Stop[], skip: string[] = [], pool = qualified) {
     );
 }
 export type Route = ReturnType<typeof routes>[number];
+export function routeChange(before: Route, after: Route) {
+  const longest = before.dist.indexOf(before.worst);
+  const sameLongestFriend =
+    longest > 0 &&
+    before.dist.lastIndexOf(before.worst) === longest &&
+    after.dist.indexOf(after.worst) === longest &&
+    after.dist.lastIndexOf(after.worst) === longest;
+  return {
+    own: after.dist[0] - before.dist[0],
+    longest: after.worst - before.worst,
+    friend: sameLongestFriend ? longest : null,
+  };
+}
 export const closest = (rs: Route[]) =>
   [...rs].sort((a, b) => a.dist[0] - b.dist[0] || a.worst - b.worst || a.total - b.total)[0];
 export function select(rs: Route[], mode: number): Route | undefined {

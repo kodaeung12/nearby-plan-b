@@ -6,10 +6,10 @@
   "scripts": {
     "together": "tsx scripts/together.tsx",
     "predev": "npm run together",
-    "prebuild": "npm run together",
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "build": "node scripts/build-bounds.mjs && node scripts/build-neighbors.mjs && vite build && tsx scripts/prerender.tsx",
+    "study": "tsx scripts/split-study.ts",
+    "build": "node scripts/build-bounds.mjs && node scripts/build-neighbors.mjs && npm run study -- --write && vite build && tsx scripts/prerender.tsx",
     "preview": "vite preview --host 127.0.0.1",
     "test": "tsx --test tests/places.test.ts tests/sync.test.mjs tests/regions.test.mjs tests/korea.test.ts tests/search.test.ts tests/nearMe.test.ts tests/together.test.ts",
     "sync": "node --env-file-if-exists=.env.local scripts/sync.mjs"
@@ -17,10 +17,12 @@
   "dependencies": {
     "lucide-react": "0.544.0",
     "pretendard": "1.3.9",
+    "qrcode-generator": "2.0.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

@@ -5,13 +5,13 @@
   font-display: swap;
 }
 :root {
-  --paper: #faf6ed;
-  --white: #fffdf8;
-  --ink: #34241d;
-  --sub: #76665c;
-  --bd: #d9cfc0;
-  --rust: #a63c21;
-  --faint: #f3eade;
+  --paper: #fbfaf6;
+  --white: #fffefa;
+  --ink: #1b372f;
+  --sub: #58695e;
+  --bd: #d8ded4;
+  --rust: #12654e;
+  --faint: #edf3ea;
   --serif: Georgia, 'Times New Roman', serif;
   --title: Batang, '바탕', 'AppleMyungjo', 'Nanum Myeongjo', serif;
   font-family: P, 'Malgun Gothic', sans-serif;
@@ -107,18 +107,25 @@ footer {
   border-bottom: 1px solid var(--ink);
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 610;
   gap: 13px;
   justify-self: start;
   white-space: nowrap;
 }
-.brand i {
-  font: bold italic 42px/1 var(--serif);
-  letter-spacing: -0.067em;
+.top .brand i {
+  display: inline-flex;
+  align-items: center;
+  font: 820 clamp(18px, 2.15vw, 25px)/1.2 P, sans-serif;
+  letter-spacing: -0.035em;
 }
+.brand i b { color: #ec572e }
+.brand i::before { content:''; width:1.52em; height:1.52em; margin-right:.25em; background:center / contain no-repeat url(MARK_URL) }
 .brand span {
   font-size: 13px;
-  letter-spacing: 0.055em;
-  margin-top: 10px;
+  letter-spacing: 0;
+  margin-top: 3px;
   font-weight: 570;
 }
 nav {
@@ -155,17 +162,10 @@ nav button[aria-current]:after {
   font-size: 11px;
   color: #554239;
 }
-.folio i {
-  font-style: normal;
-  margin: 0 6px;
-}
 .folio .rule {
   flex: 1;
   height: 1px;
   background: var(--bd);
-}
-.folio span:last-child i {
-  margin: 0 0 0 8px;
 }
 .row,
 footer {
@@ -339,6 +339,44 @@ h1.long {
 }
 .insight svg {
   color: var(--sub);
+}
+.insight small {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 500;
+}
+.sourceNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.sourceNote a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.quickGroups {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.quickGroups button {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding: 5px 8px;
+  min-height: 32px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.quickGroups button[aria-pressed='true'],
+.quickGroups button:enabled:hover {
+  color: var(--rust);
+  background: var(--faint);
 }
 .evidence {
   font-size: 14px;
@@ -1395,10 +1433,13 @@ dialog input {
     flex: 1;
   }
   .folio {
-    display: none;
+    height: auto;
+    margin-bottom: 10px;
+    gap: 10px;
+    letter-spacing: 0.035em;
   }
   main.wrap {
-    padding-top: 20px;
+    padding-top: 12px;
   }
   .board,
   .board.out {

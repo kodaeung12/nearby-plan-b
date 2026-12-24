@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import qrcode from 'qrcode-generator';
 import {
   ArrowUpRight,
   Bookmark,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react';
 import {
   dataset,
-  isPick,
+  isKey,
   place,
   sourceUrl,
   questionLink,
@@ -123,6 +124,13 @@ export function Guide() {
           </div>
         </li>
         <li>
+          <MapPinned />
+          <div>
+            <strong>둘이라면 나눠서 찾아보세요</strong>
+            <p>‘둘이 나눠 찾기’를 누르고 ‘친구 몫 보내기’로 링크를 전하세요. 친구에게는 친구가 갈 카페가 먼저 나와요. 자리를 확보한 사람이 ‘자리 잡았어’로 합류할 주소를 전하면 돼요.</p>
+          </div>
+        </li>
+        <li>
           <Send />
           <div>
             <strong>‘여기서 만나자’로 약속을 옮기세요</strong>
@@ -156,9 +164,12 @@ export function Method({ venue }: { venue: Venue }) {
             {origins.some((id) => id === venue.id)
               ? '성수동의 세 출발지에서는 직선 680m 이내에 있는 카페를 골라요. 두 후보 사이는 최대 800m예요.'
               : '직선 1.4km 안에서 같은 시군구의 카페와 인접 지역의 AI 언급 카페를 살펴봐요. 후보가 적으면 같은 시군구에서 더 멀리 찾아요. 같은 순위라면 플랜 B는 출발지에서, 플랜 C는 B에서 가까운 곳을 먼저 골라요.'}{' '}
-            단독 반복 언급, 그 밖의 AI 언급, 거리 기준 순으로 우선해요. 카드의 거리는 바로 앞
-            카페에서부터 잰 직선거리예요.
+            단독 반복 언급, 그 밖의 AI 언급, 거리 기준 순으로 우선해요. ‘차례로 가기’에서는 바로 앞 카페에서 잰 직선거리예요.
           </dd>
+        </div>
+        <div>
+          <dt>둘이 나눠 찾는다면</dt>
+          <dd>두 곳 모두 출발지에서 1.4km 안인 조합을 먼저 봐요. 서로 다른 AI가 각각 단독으로 반복 언급한 조합, 같은 질문에서 출발지를 언급한 AI가 두 후보 모두 언급하지 않은 조합을 우선해요. 조건이 같으면 AI 기록이 있는 곳을 고르고, 더 멀리 갈 사람의 거리를 줄여요. ‘차례로’는 가까운 곳부터 두 곳을 잇는 거리, ‘나눠서’는 각자 출발해 더 멀리 가는 사람의 거리예요. 합류 거리는 따로 표시해요. 링크는 보낸 시점의 배정만 담아요.</dd>
         </div>
         <div>
           <dt>한 AI만 여러 번 언급한 곳</dt>
@@ -290,7 +301,7 @@ export function VenueInfo({
         </button>
       </div>
       <div className="modalActions">
-        {isPick(id) && (
+        {isKey(id) && (
           <button className="btn primary" onClick={() => share(id)}>
             <Send />
             여기서 만나자
@@ -391,16 +402,44 @@ export function Saved({
   );
 }
 
+function FriendPass({ url, destination }: { url: string; destination: string }) {
+  const qr = useMemo(() => {
+    const code = qrcode(0, 'M');
+    code.addData(url);
+    code.make();
+    const n = code.getModuleCount();
+    let path = '';
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++)
+        if (code.isDark(y, x)) path += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z';
+    return { size: n + 8, path };
+  }, [url]);
+  return (
+    <div className="friendPass">
+      <svg role="img" aria-label={destination + ' 담당 지도 QR 코드'}
+        viewBox={'0 0 ' + qr.size + ' ' + qr.size} shapeRendering="crispEdges">
+        <rect width={qr.size} height={qr.size} fill="white" />
+        <path d={qr.path} fill="#12342d" />
+      </svg>
+      <div><small>친구가 갈 곳</small><strong>{destination}</strong>
+        <p>친구 폰으로 QR을 찍으면 이 카페가 먼저 보여요.</p>
+      </div>
+    </div>
+  );
+}
+
 export function Share({
   title,
   content,
   url,
   copy,
+  friendStop,
 }: {
   title: string;
   content: string;
   url: string;
   copy: (text: string, msg: string) => void;
+  friendStop?: string;
 }) {
   const [error, setError] = useState(false);
   async function send() {
@@ -416,11 +455,12 @@ export function Share({
         <MapPinned />
         <strong>{title}</strong>
       </div>
-      <p>아래 내용을 복사해 친구에게 보내세요.</p>
+      {friendStop ? <FriendPass url={url} destination={friendStop} /> :
+        <p>아래 내용을 복사해 친구에게 보내세요.</p>}
       <textarea
         readOnly
         aria-label="공유할 내용"
-        rows={7}
+        rows={friendStop ? 4 : 7}
         value={content}
         onFocus={(e) => e.target.select()}
       />

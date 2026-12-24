@@ -23,6 +23,7 @@ type ControlLayout = { bounds: Bounds[]; rightInset: number };
 type Props = {
   spots: Spot[];
   step: number;
+  split?: boolean;
   active: string;
   onSelect: (id: string) => void;
   focus?: Focus;
@@ -45,6 +46,7 @@ function layout(
   { w, h }: MapSize,
   active: string,
   controls: Bounds[],
+  split: boolean,
 ) {
   const compact = points.some(([x, y], i) =>
     points.some(([a, b], j) => i < j && Math.hypot(x - a, y - b) < 51),
@@ -101,7 +103,7 @@ function layout(
 
   const distances = points.map(([x, y], i) => {
     if (!i) return null;
-    const [a, b] = points[i - 1];
+    const [a, b] = points[split ? 0 : i - 1];
     const length = Math.hypot(x - a, y - b);
     if (length < 44) return null;
     for (const offset of [0, 17, -17, 30, -30, 43, -43]) {
@@ -165,6 +167,7 @@ const separation = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export function StreetMap({
   spots,
   step,
+  split = false,
   active,
   focus,
   onSelect,
@@ -194,7 +197,7 @@ export function StreetMap({
   currentCamera.current = camera;
 
   const points = coords.map((point) => screenPoint(point, camera, size));
-  const labels = spots.map((spot, i) => (i ? distanceLabel(spots[i - 1], spot) : ''));
+  const labels = spots.map((spot, i) => (i ? distanceLabel(spots[split ? 0 : i - 1], spot) : ''));
   const { names, distances, compact, reserved, visible } = layout(
     points,
     spots,
@@ -202,6 +205,7 @@ export function StreetMap({
     size,
     active,
     controls.bounds,
+    split,
   );
   const ready = w > 0 && h > 0;
   const local = ready && hasLocalStreets(camera, size);
@@ -511,7 +515,7 @@ export function StreetMap({
         {ready && (
           <svg aria-hidden className="mapLines" width={w} height={h}>
             {points.slice(1).map(([x, y], i) => {
-              const [a, b] = points[i];
+              const [a, b] = points[split ? 0 : i];
               return (
                 <g key={spots[i + 1].id}>
                   <line x1={a} y1={b} x2={x} y2={y} stroke="#fffdfa" strokeWidth={6} />
@@ -553,8 +557,8 @@ export function StreetMap({
                     {spot.short}
                   </span>
                 )}
-                <span className="marker">
-                  {number ? number === 1 ? 'B' : 'C' : <Coffee strokeWidth={2.6} size={18} />}
+                <span className={split && number === 2 ? 'marker friendMarker' : 'marker'}>
+                  {number ? split ? number === 1 ? '나' : '친구' : number === 1 ? 'B' : 'C' : <Coffee strokeWidth={2.6} size={18} />}
                 </span>
               </button>
             );

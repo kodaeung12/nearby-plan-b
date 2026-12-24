@@ -12,6 +12,10 @@ import {
   meters,
   week,
   weeks,
+  meetingPath,
+  resolveOrigin,
+  routeChange,
+  type Route,
 } from '../src/together/engine';
 const group = initial.map((id) => all.find((v) => v.id === id)!);
 test('every group candidate has at least two separate weeks from one AI in the local snapshot', () => {
@@ -75,4 +79,38 @@ test('use the same distance rules for both GenRank sets', async () => {
     const { both, soloWins, sharedWins, onlySolo, onlyShared } = scenario();
     assert.deepEqual([both, soloWins, sharedWins, onlySolo, onlyShared], [223, 210, 13, 147, 7]);
   }
+});
+
+test('resolve only known 성수 cafes and link to the public destination', () => {
+  const catalog = cafes.find((cafe) => /^[a-f0-9]{10}$/.test(cafe.id))!;
+  assert.equal(resolveOrigin('daelim')?.name, '대림창고');
+  assert.equal(resolveOrigin(catalog.id), catalog);
+  assert.equal(resolveOrigin(`11200-${catalog.id}`), catalog);
+  for (const id of [null, 's2', '11200-daelim', '11110-' + catalog.id, 'unknown']) {
+    assert.equal(resolveOrigin(id), undefined);
+  }
+  assert.equal(meetingPath(catalog), `meet/?id=11200-${catalog.id}`);
+  assert.equal(meetingPath(resolveOrigin('farben')!), 'meet/farben/');
+  assert.equal(meetingPath(resolveOrigin('onion')!), 'meet/?id=onion');
+});
+
+test('name a friend only when they hold the unique longest leg at both cafes', () => {
+  const route = (...dist: number[]): Route => ({
+    stop: qualified[0],
+    dist,
+    worst: Math.max(...dist),
+    total: dist.reduce((sum, value) => sum + value, 0),
+  });
+  assert.deepEqual(routeChange(route(108, 400, 994), route(581, 280, 588)), {
+    own: 473,
+    longest: -406,
+    friend: 2,
+  });
+  assert.deepEqual(routeChange(route(108, 400, 994), route(581, 600, 449)), {
+    own: 473,
+    longest: -394,
+    friend: null,
+  });
+  assert.equal(routeChange(route(108, 600, 994), route(581, 600, 600)).friend, null);
+  assert.equal(routeChange(route(190, 100), route(220, 180)).friend, null);
 });

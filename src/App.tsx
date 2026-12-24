@@ -20,12 +20,18 @@ import {
   RotateCcw,
   Route,
   Send,
+  Split,
+  Users,
   Share2,
 } from 'lucide-react';
 import { Finder, NearbyFinder, type NearbyState, type FinderSnapshot } from './Finder';
 import { findNearby } from './nearMe';
 import { Home } from './Home';
 import { StreetMap } from './StreetMap';
+import { Branches } from './Branches';
+import { Proof, SourceStamp, unseenByStart } from './PlanProof';
+import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan, type RoutePlan } from './scout';
+import { splitFacts } from './split';
 import { Dialog, ext, Guide, Method, SaveButton, Saved, Share, VenueInfo } from './Details';
 import {
   areaMap,
@@ -45,19 +51,16 @@ import {
   questionLink,
   registerSource,
   storeDate,
-  isPick,
   metres,
   nextPair,
   options,
   place,
   planFor,
   planUrl,
-  readPlan,
   shareText,
   span,
   type Origin,
   type Pick,
-  type Plan,
   type Key,
 } from './places';
 
@@ -71,6 +74,8 @@ type Popup =
   | 'method'
   | 'map'
   | 'route'
+  | 'invite'
+  | 'join'
   | { info: Key }
   | { share: Pick };
 type Props = { home?: boolean; start: Origin; meet?: Pick; base: string };
@@ -84,6 +89,8 @@ const headline: Record<string, string> = {
   method: '카페 선정 기준',
   map: '동선 크게 보기',
   route: '동선 공유하기',
+  invite: '친구 몫 보내기',
+  join: '자리 잡은 곳으로 부르기',
 };
 
 function OriginChooser({ start, choose }: { start: Origin; choose: () => void }) {
@@ -108,7 +115,7 @@ function OriginChooser({ start, choose }: { start: Origin; choose: () => void })
 
 export function App({ home: initialHome = false, start: initial, meet, base }: Props) {
   const [home, setHome] = useState(initialHome);
-  const [plan, setPlan] = useState(() => planFor(initial));
+  const [plan, setPlan] = useState<RoutePlan>(() => planFor(initial));
   const start = plan.start;
   const source = place(start);
   const [around, setAround] = useState<NearbyState>({});
@@ -127,13 +134,18 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const routeRef = useRef<HTMLElement>(null);
   const [stack, setStack] = useState<Popup[]>([]);
   const [bookmarks, setBookmarks] = useState<Pick[]>([]);
-  const visibleBookmarks = bookmarks.filter(isPick);
+  const visibleBookmarks = bookmarks.filter(isKey);
   const [mobileMap, showMap] = useState(false);
   const [toast, setToast] = useState('');
   const [manual, setManual] = useState('');
   const [hover, setHover] = useState<Key | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const { current, left, spots, total } = describe(plan);
+  const { current, left, spots: serialSpots, total } = describe(plan);
+  const split = !!plan.scout;
+  const { mine, friend } = assignments(plan);
+  const spots = split ? [source, mine, friend] : serialSpots;
+  const facts = split ? splitFacts(start, plan.pair) : null;
+  const fork = !home && !meet && !plan.step ? splitPlan(start) : null;
   const previous = place(current);
   const modal = stack.at(-1);
   const meeting = meet && place(meet);
@@ -164,17 +176,20 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     try {
       if (!origins.some((key) => key === id)) await loadArea(base, areaCode(id));
       if (version !== changeId.current) return;
-      const next = planFor(id);
-      const url = base + originPath(id);
+      const next: RoutePlan = (split && splitPlan(id)) || planFor(id);
+      const url = next.scout ? routeUrl(absolute(), next) : base + originPath(id);
       if (meet) {
         location.assign(url);
         return;
       }
-      if (location.pathname + location.search === url && stack.length) {
+      const parsed = new URL(url, location.href);
+      const nextPath = parsed.pathname + parsed.search;
+      const samePage = location.pathname + location.search === nextPath;
+      if (samePage && stack.length) {
         close();
         return;
       }
-      if (location.pathname + location.search !== url) history.pushState(null, '', url);
+      if (!samePage) history.pushState(null, '', nextPath);
       activeRoute.current = location.pathname + location.search;
       setHome(false);
       setPlan(next);
@@ -282,7 +297,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
         activeRoute.current = route;
         setHome(!kind || kind === 'index.html');
         const origin = fromUrl(base);
-        setPlan(readPlan(origin, location.search));
+        setPlan(readRoute(origin, location.search));
         setFocus(undefined);
         showMap(false);
         setHover(null);
@@ -297,7 +312,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
         const ids = [
           ...new Set(
             saved.filter(
-              (id): id is string => typeof id === 'string' && (isPick(id) || !!tokenCode(id)),
+              (id): id is string => typeof id === 'string' && (isKey(id) || !!tokenCode(id)),
             ),
           ),
         ];
@@ -322,13 +337,15 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     if (!entryTitle.current) entryTitle.current = document.title;
     if (home) document.title = '여기 옆, 플랜B | 가려던 카페가 만석이라면?';
     else if (meeting) document.title = meeting.name + '에서 만나요 | 여기 옆, 플랜B';
+    else if (plan.scout) document.title = mine.name + ' 확인하기 | 여기 옆, 플랜B';
     else
       document.title =
         !initialHome && start === initial
           ? entryTitle.current
           : source.name + ' 근처 카페 | 여기 옆, 플랜B';
-  }, [home, initialHome, start, meeting, initial, source.name]);
+  }, [home, initialHome, start, meeting, initial, source.name, plan.scout, mine.name]);
   function toggle(id: Pick) {
+    if (!isKey(id)) return;
     const saved = bookmarks.includes(id);
     const values = saved ? bookmarks.filter((v) => v !== id) : [id, ...bookmarks];
     setBookmarks(values);
@@ -340,12 +357,12 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     }
   }
   const absolute = () => new URL(base, location.origin).href;
-  function update(p: Plan) {
+  function update(p: RoutePlan) {
     setFocus(undefined);
     setPlan(p);
     showMap(false);
     setHover(null);
-    history.pushState(null, '', planUrl(absolute(), p));
+    history.pushState(null, '', routeUrl(absolute(), p));
     activeRoute.current = location.pathname + location.search;
   }
   async function copy(value: string, msg: string) {
@@ -363,6 +380,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       <StreetMap
         key={spots.map((s) => s.id).join()}
         spots={meeting ? [meeting] : spots}
+        split={split}
         step={step}
         active={focus?.id || hover || current}
         focus={focus}
@@ -388,7 +406,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
           네이버 지도
           <ArrowUpRight />
         </a>
-        {isPick(selected.id) && (
+        {isKey(selected.id) && (
           <button className="inspectShare" onClick={() => share(selected.id)}>
             <Send />
             여기서 만나자
@@ -455,6 +473,10 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     if (panel === 'saved') return <Saved keys={visibleBookmarks} open={info} toggle={toggle} />;
     if (panel === 'method') return <Method venue={source} />;
     if (panel === 'guide') return <Guide />;
+    if (panel === 'invite' || panel === 'join') {
+      const message = panel === 'join' ? joinHere(absolute(), plan) : invite(absolute(), plan);
+      return <Share {...message} copy={copy} friendStop={panel === 'invite' ? friend.name : undefined} />;
+    }
     if (panel === 'route') {
       const url = planUrl(absolute(), plan);
       const title = spots.map((v) => v.short).join(' → ');
@@ -523,7 +545,10 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 <MapPin />
                 {meeting.areaLabel} 약속 장소
               </span>
-              <h1>{meeting.name}</h1>
+              <div className="meetName">
+                <h1>{meeting.name}</h1>
+                <SaveButton id={meet} saved={visibleBookmarks.includes(meet)} toggle={toggle} />
+              </div>
               <button className="textLink" onClick={() => copy(meeting.fullAddr, '주소를 복사했어요')}>
                 <Copy />
                 {meeting.fullAddr}
@@ -553,7 +578,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
           </section>
         ) : (
           <>
-            <section className="hero">
+            <section className={'hero' + (split ? ' splitHero' : '')}>
               <div className="intro">
                 <button
                   className="eyebrow regionSelect"
@@ -567,8 +592,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 <h1>
                   {step === 0 ? (
                     <>
-                      <OriginChooser start={start} choose={() => open('local')} />에{' '}
-                      <span>자리가 없다면?</span>
+                      <OriginChooser start={start} choose={() => open('local')} />{split ? ' 앞에서' : '에'}{' '}
+                      <span>{split ? '나눠 찾기' : '자리가 없다면?'}</span>
                     </>
                   ) : step === 1 ? (
                     <>
@@ -582,8 +607,16 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 </h1>
                 {step === 0 ? (
                   <p>
-                    {distant ? (
+                    {facts?.outside ? (
+                      <>{source.short} 언급 AI {source.active}곳의 답에는 <strong>없던 두 곳</strong>이에요.</>
+                    ) : facts?.distinct ? (
+                      <>서로 다른 AI가 <strong>각자 반복해서</strong> 언급한 두 곳이에요.</>
+                    ) : facts ? (
+                      <>각자 한 곳씩 확인하고 먼저 자리를 잡은 쪽으로 모이세요.</>
+                    ) : distant ? (
                       '거리가 있는 후보도 포함했어요. 이동 전에 실제 경로를 확인하세요.'
+                    ) : strict && unseenByStart(source, spots.slice(1)) ? (
+                      <>{source.short} 언급 AI {source.active}곳의 답에 없던 <strong>두 곳</strong>을 찾았어요.</>
                     ) : strict ? (
                       <>
                         AI 6곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
@@ -611,6 +644,26 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 fetchPriority="high"
               />
             </section>
+            {fork && (
+              <div className="routeModes">
+                <div role="group" aria-label="카페 찾는 방법">
+                  <button aria-pressed={!split} onClick={() => { if (split) update(planFor(start)); }}>
+                    <Route size={17}/> 차례로 가기
+                  </button>
+                  <button aria-pressed={split} onClick={() => { if (!split) update(fork); }}>
+                    <Split size={17}/> 둘이 나눠 찾기
+                  </button>
+                </div>
+                {facts ? (
+                  <span><small>같은 두 곳 · 합류 전 직선거리</small>
+                    <strong>차례로 {metres(facts.serial)}</strong>
+                    <strong>나눠서 먼 쪽 {metres(facts.parallel)}</strong>
+                  </span>
+                ) : (isLocal(start) || source.dong.startsWith('성수')) && (
+                  <a href={base+'together/?from='+start}><Users size={16}/>따로 오는 친구가 있다면? <b>성수에서 중간 지점 찾기</b><ChevronRight size={15}/></a>
+                )}
+              </div>
+            )}
             <div className="mobileTabs">
               <button aria-pressed={!mobileMap} onClick={() => showMap(false)}>
                 <List />
@@ -621,7 +674,10 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 지도 보기
               </button>
             </div>
-            <div className={'workspace' + (mobileMap ? ' viewMap' : '')}>
+            <div className={'workspace' + (mobileMap ? ' viewMap' : '') + (split ? ' withBranches' : '')}>
+              {split ? <Branches plan={plan} update={update} info={info} jump={jump}
+                saved={visibleBookmarks} toggle={toggle} focused={selected?.id}
+                openInvite={() => open('invite')} openJoin={() => open('join')} /> : (
               <section className="choices" aria-label="대안 카페">
                 <div className="rowHead">
                   <h2>
@@ -720,6 +776,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                             )}
                             <Info />
                           </button>
+                          {v.active > 0 && <SourceStamp venue={v}/>}
                           <div className="actions">
                             <button
                               className="btn primary"
@@ -795,22 +852,22 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                     </div>
                   )}
                 </div>
-              </section>
+              </section>)}
               <section ref={routeRef} className="route" aria-label="카페 동선">
                 <div className="rowHead">
                   <h2>
                     {left.length ? (
                       <>
-                        이동 동선<small>직선거리 기준</small>
+                        {split ? '각자 갈 곳' : '이동 동선'}<small>직선거리 기준</small>
                       </>
                     ) : (
                       '마지막 장소'
                     )}
                   </h2>
                   {left.length > 0 && (
-                    <button onClick={() => open('route')}>
+                    <button onClick={() => open(split ? 'invite' : 'route')}>
                       <Share2 />
-                      동선 공유
+                      {split ? '친구 몫 공유' : '동선 공유'}
                     </button>
                   )}
                 </div>
@@ -825,15 +882,15 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                           onClick={() => jump(v.id)}
                           aria-pressed={selected?.id === v.id}
                         >
-                          {i > 0 && <ChevronRight />}
-                          <span className={'dot dot' + (i ? i + step : 0)}>
-                            {i ? i + step === 1 ? 'B' : 'C' : <Coffee />}
+                          {i > 0 && !split && <ChevronRight />}
+                          <span className={'dot dot' + (i ? i + step : 0) + (split && i === 2 ? ' friendDot' : '')}>
+                            {i ? split ? i === 1 ? '나' : '친구' : i + step === 1 ? 'B' : 'C' : <Coffee />}
                           </span>
                           {v.short}
                         </button>
                       ))}
                     </div>
-                    {left.length > 0 && <span className="total">직선 {metres(total)}</span>}
+                    {left.length > 0 && !split && <span className="total">직선 {metres(total)}</span>}
                   </div>
                 </div>
                 <button className="btn mobileReturn" onClick={() => showMap(false)}>
@@ -852,6 +909,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 <ChevronRight />
               </button>
             </div>
+            {step < 2 && <Proof plan={plan} info={info}/>}
           </>
         )}
       </main>
@@ -860,7 +918,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
           <a
             href={
               home
-                ? 'https://www.genrank.com/ko-kr/'
+                ? questionLink(place('daelim'))
                 : questionLink(meeting || spots.find((v) => v.active) || source)
             }
             {...ext}

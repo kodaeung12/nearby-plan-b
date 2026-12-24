@@ -43,6 +43,8 @@ jobs:
           npm run preview -- --port 4173 --strictPort &
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:4173/nearby-plan-b/
           node tests/ui-smoke.mjs http://127.0.0.1:4173/nearby-plan-b/
+          node tests/split-smoke.mjs http://127.0.0.1:4173/nearby-plan-b/
+          node tests/together-smoke.mjs http://127.0.0.1:4173/nearby-plan-b/together/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:

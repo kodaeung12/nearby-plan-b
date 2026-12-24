@@ -1,0 +1,201 @@
+/* Opening scene: the two labels point to the two destinations in the café illustration. */
+.illustratedFork {
+  grid-column: 2; grid-row: 1 / 3; align-self: center;
+  position: relative; isolation: isolate; margin: 12px 0 28px;
+}
+.landing .illustratedFork .cafeScene { width: 100%; margin: 0; }
+.forkDemo { position:absolute; inset:0; display:block; border-radius:32px }
+.forkCallout,.forkLaunch,.quickStarts,.groupEntry,.sourceStamp,.branchLinks,.branchMap,.branchMeta,.branchMeta button,
+.routeModes,.routeModes>*,.routeModes button,.legNote,.swapWho,.pairSend,.proofHead,.proofCopy>span,.proofCopy a,.proofSheet button {
+  display:flex; align-items:center;
+}
+.forkCallout {
+  --pin:#c84721;
+  position:absolute; top:24%; left:13%; padding:6px 13px 6px 6px; background:#fffefa;
+  border-radius:26px; font-weight:780; gap:8px; color:#1b302b; font-size:16px;
+  box-shadow:0 5px 18px #4123092b,0 1px 4px #572f131e; transition:transform .2s;
+}
+.forkCallout:after {content:''; position:absolute; left:44%; bottom:-7px; border:8px solid transparent; border-bottom:0; border-top-color:#fffefa}
+.forkCallout b { border-radius:20px; background:var(--pin); padding:5px 9px; color:white; font-size:14px }
+.forkCallout.flag1 {--pin:var(--green); top:8%; left:68%}
+.forkLaunch {
+  position:absolute; bottom:-19px; left:50%; transform:translateX(-50%); white-space:nowrap;
+  padding:15px 22px; gap:9px; border-radius:30px; background:var(--pine); color:#fffdf5; font-weight:730; font-size:17px;
+  box-shadow:0 4px 17px #1d4e3829; transition:background .2s;
+}
+.forkLaunch small { color:#d5e7df; font-size:13px; font-weight:540; margin:0 2px; }
+.forkDemo:hover .forkLaunch { background:var(--green) }
+.forkDemo:hover .forkCallout { transform:translateY(-4px) }
+.quickStarts { margin-top:13px; gap:23px; flex-wrap:wrap }
+.quickStarts .fromHere { margin:0 }
+.groupEntry { color:var(--pine); gap:7px; font-weight:630; font-size:15px; min-height:40px }
+.groupEntry:hover,.sourceStamp:hover,.branchMap:hover,.routeModes a:hover b,.proofCopy a:hover,.proofSheet th button:hover { text-decoration:underline; text-underline-offset:3px }
+.sourceStamp { font-size:12px; color:#566d64; gap:4px; font-weight:500; width:fit-content; letter-spacing:-.015em; line-height:1.45; min-height:20px }
+.demoNote .sourceStamp { display:inline-flex; margin-left:14px; font-size:13px; }
+.demoIntro h2 { line-height:1.35 }
+.demoIntro h2 svg { flex-shrink:0 }
+.demoIntro>span { flex-shrink:0 }
+.card .badge:has(+.sourceStamp) { margin:9px 0 2px }
+.card .sourceStamp { margin-bottom:12px; }
+.routeModes { gap:16px; justify-content:space-between; margin:0 0 18px; flex-wrap:wrap; }
+.routeModes>div { padding:4px; background:#e9ece4; gap:3px; border-radius:14px; flex:none }
+.routeModes button { gap:7px; border-radius:10px; min-height:41px; padding:0 20px; font-weight:660; font-size:15px; color:#495e55; justify-content:center }
+.routeModes button[aria-pressed="true"] { background:var(--green); color:white; box-shadow:0 1px 5px #194e3322 }
+.routeModes button[aria-pressed="false"]:hover { background:#fafbf5 }
+.routeModes a,.routeModes>span { font-size:14px; color:#52645b; gap:7px; line-height:1.45 }
+.routeModes a b,.routeModes>span strong { color:var(--green); font-weight:720 }
+.routeModes>span strong:first-of-type { margin-left:8px; color:#4c5c54; }
+.routeModes>span strong+strong:before { content:'/'; color:#adb9af; margin-right:7px }
+.pairTicket { border:1px solid #dedfd4; background:#fffefa; border-radius:22px; overflow:hidden; box-shadow:var(--shadow) }
+.halves { position:relative }
+.half { padding:18px 22px; gap:19px; display:flex; position:relative; align-items:center }
+.half:first-child { padding-bottom:26px; border-bottom:1.5px dashed #d4d6c9 }
+.half:nth-child(2) { padding-top:26px; }
+.half.checking { background:#edf5ed }
+.half .photo { position:relative; flex:none; width:clamp(88px,8vw,105px); aspect-ratio:1; border-radius:16px; }
+.half .photo span { position:absolute; top:6px; left:5px; background:#ce4d26; color:white; padding:4px 10px; border:2px solid #fff; font-weight:750; border-radius:18px; font-size:14px }
+.half:nth-child(2) .photo span { background:var(--green); }
+.branchBody { flex:1; min-width:0; overflow-wrap:anywhere }
+.branchMeta { margin:3px 0 6px; flex-wrap:wrap; gap:3px 9px; font-size:14px; color:var(--pine) }
+.branchMeta button { background:#edf4ec; color:var(--green); font-weight:620; font-size:13px; padding:5px 6px 5px 9px; border-radius:7px }
+.branchLinks { flex-wrap:wrap; justify-content:space-between; gap:2px 8px }
+.branchMap { font-size:14px; min-height:26px; font-weight:650; color:var(--green); gap:3px }
+.swapWho { background:#fffefa; color:#43594e; border:1px solid #dadfd5; font-size:13px; gap:7px; font-weight:670; padding:7px 14px; border-radius:24px;
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); box-shadow:0 2px 3px #293a2309; white-space:nowrap;
+}
+.swapWho:hover { border-color:var(--green); color:var(--green); }
+.pairSend { padding:0 22px; gap:10px }
+.pairSend .btn { flex:1; min-height:48px; gap:7px }
+.friendPass { display:flex; gap:14px; padding:14px; border-radius:17px; margin-top:15px; align-items:center; background:#eef3e9; overflow-wrap:anywhere; word-break:keep-all }
+.friendPass svg { --qr-size:clamp(132px,40vw,184px); flex:none; width:var(--qr-size); height:var(--qr-size); background:white; border-radius:8px }
+.friendPass strong { display:block; margin:4px 0 7px; color:var(--pine); font-size:18px; line-height:1.3 }
+.friendPass small { font-size:13px; color:var(--green); font-weight:700 }
+.sharing .friendPass p { font-size:14px; margin:0; line-height:1.5; color:#435b52 }
+@media(max-width:420px) {
+  .friendPass { gap:10px; padding:10px }
+  .friendPass strong { font-size:16px }
+  .sharing .friendPass p { font-size:13px }
+}
+.pairTicket>p { margin:11px 14px 17px; color:#647268; text-align:center; font-size:13px; line-height:1.45 }
+.legNote { padding:13px 0 2px; gap:8px; font-size:14px; color:#586a60; line-height:1.45 }
+.legNote b,.legNote svg { color:var(--green) }
+.pin .marker.friendMarker { white-space:nowrap; font-size:13px; letter-spacing:-.04em; line-height:1 }
+.pin.compact .marker.friendMarker { font-size:11px }
+.dot.friendDot { flex:none; min-width:34px; border-radius:14px; font-size:12px; white-space:nowrap }
+.meetName { display:flex; align-items:center; gap:12px }
+.meetName .save { position:static; flex:none; width:44px; height:44px; border:1px solid #dedfd4; background:#fffefa }
+.meetName h1 { overflow-wrap:anywhere }
+.pairTicket>p { text-wrap:balance; word-break:keep-all; overflow-wrap:anywhere }
+.withBranches .stops { gap:12px }
+.planProof { background:#eff2e9; border-radius:23px; margin:2px 0 36px; padding:32px 40px; display:grid; grid-template-columns: .92fr 1.08fr; gap:5%; align-items:center }
+.proofCopy>span,.proofCopy a { color:var(--green); font-size:14px; font-weight:680; gap:6px }
+.proofCopy h2 { margin:12px 0; line-height:1.35; font-size:clamp(21px,1.9vw,28px); letter-spacing:-.05em; overflow-wrap:anywhere }
+.proofCopy p { max-width:385px; color:#4f6259; line-height:1.6; font-size:15px; margin-bottom:12px }
+.proofCopy a { width:fit-content; padding:4px 0 }
+.study { margin-top:12px; border-top:1px solid #d5dccf; padding-top:8px; color:var(--pine); font-size:14px; }
+.study summary { cursor:pointer; font-weight:680; line-height:1.6; padding:5px 0; }
+.study dl { padding:10px 12px; margin:10px 0; border-radius:12px; background:#fffefa; font-size:13px; }
+.study dl div,.study dd { display:flex; align-items:center; gap:8px; margin:0; min-height:27px; }
+.study dd { flex:1; min-width:0 }
+.study dt { width:6.4em }
+.study b { white-space:nowrap }
+.study meter { width:100%; min-width:0; flex:1; height:14px; }
+.study meter::-webkit-meter-optimum-value { background:#207862 }
+.study dl div:first-child meter::-webkit-meter-optimum-value { background:#82908a }
+.study p { font-size:13px; margin:6px 0; }
+.proofSheet { background:#fffef9; color:var(--pine); border-radius:15px; padding:17px 22px; }
+.proofHead { justify-content:space-between; font-size:14px; gap:7px; flex-wrap:wrap; margin-bottom:6px }
+.proofHead span,.proofSheet p { color:#58695e; font-size:12px; line-height:1.5 }
+.proofSheet p { margin-top:6px }
+.proofSheet table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px }
+.proofSheet th,.proofSheet td { text-align:center; padding:5px 2px; border-bottom:1px solid #e5e9de; font-weight:530; color:#67766c; line-height:1.38; overflow-wrap:anywhere }
+.proofSheet tr th:first-child { width:28%; text-align:left; color:var(--ink) }
+.proofSheet th button { font-weight:700; color:var(--green); width:100%; justify-content:center; min-height:28px; text-align:center; overflow-wrap:anywhere; line-height:1.3 }
+.proofSheet td b { color:var(--green); font-weight:760; background:#e7f3e7; border-radius:6px; padding:2px 7px; display:inline-block }
+.proofSheet th button svg { flex:none }
+@media(max-width:1110px) {
+  .half { padding:15px; gap:12px }
+  .half .photo { width:80px }
+  .planProof { padding:25px; gap:3% }
+  .branchLinks .sourceStamp { font-size:11.5px }
+  .routeModes>span { flex-wrap:wrap; font-size:13px; gap:4px; }
+  .routeModes button { padding:0 15px }
+}
+@media(max-width:880px) {
+  .illustratedFork { width:min(82%,360px); margin:17px auto 24px }
+  .forkCallout { padding:4px 8px 4px 4px; font-size:13px; gap:4px; left:6%; top:16% }
+  .forkCallout b { font-size:12px; padding:3px 7px }
+  .forkCallout.flag1 { top:2%; left:68% }
+  .forkLaunch { padding:11px 17px; font-size:15px; gap:7px; bottom:-17px }
+  .forkLaunch small { font-size:12px }
+  .quickStarts { gap:18px; justify-content:center; margin-top:7px }
+  .quickStarts .fromHere,.groupEntry { font-size:14px; gap:5px }
+  .routeModes { flex-direction:column; gap:7px; margin-bottom:13px; }
+  .routeModes>div { width:100%; }
+  .routeModes button { flex:1; min-height:40px; padding:0; font-size:15px }
+  .routeModes > a { font-size:13px; min-height:28px; }
+  .routeModes > span { justify-content:center; }
+  .routeModes>span strong:first-of-type { margin-left:0 }
+  .planProof { grid-template-columns:1fr; gap:14px; padding:24px; }
+  .proofCopy p { max-width:100% }
+  .half .photo { width:98px }
+  .scouting .half .cardTitle .save { position:static; margin:0 -5px 0 0 }
+  .scouting .half .cardTitle { padding:0 }
+}
+@media(max-width:670px) {
+  .illustratedFork { width:min(83%,295px) }
+  .forkCallout.flag1 { left:auto; right:0 }
+  .welcome .searchDock { margin-top:12px }
+  .demoIntro { align-items:start; gap:6px; }
+  .demoIntro h2 { font-size:17px; gap:6px }
+  .demoIntro>span { display:none }
+  .demoIntro h2 { font-size:clamp(15px,4.35vw,18px); word-break:keep-all }
+  .demoNote .sourceStamp { display:flex; margin:5px 0 0 }
+  .quickStarts { gap:2px 16px }
+  .groupEntry,.quickStarts .fromHere { font-size:13.5px; }
+  .quickStarts svg { width:17px }
+  .splitHero.hero .street { display:none }
+  .hero.splitHero { margin-bottom:10px }
+  .routeModes>span { font-size:13px; line-height:1.45; row-gap:1px }
+  .routeModes>span strong:first-of-type { margin-left:1px }
+  .routeModes>span small { font-size:12px; width:100%; text-align:center }
+  .routeModes > a { font-size:12.5px; gap:4px; }
+  .half { padding:12px; align-items:center; gap:11px; }
+  .half .photo { width:clamp(64px,20vw,89px); border-radius:12px }
+  .half .photo span { font-size:12px; padding:2px 7px; top:4px; left:4px }
+  .half .cardTitle h3 { font-size:clamp(16px,4.4vw,19px) }
+  .branchMeta { gap:4px 7px; font-size:12px; margin:1px 0 3px }
+  .branchMeta button { font-size:12px; padding:4px 5px }
+  .branchLinks { gap:0 5px }
+  .branchLinks .sourceStamp { font-size:11px; }
+  .branchMap { font-size:12px; min-height:26px; }
+  .swapWho { padding:7px 14px; font-size:12px }
+  .pairSend { padding:0 12px; gap:6px }
+  .pairSend .btn { padding:0 5px; gap:5px; min-height:45px }
+  .pairTicket>p { font-size:12px; margin:10px 16px 13px; }
+  .legNote { font-size:13px; }
+  .planProof { padding:16px 12px; border-radius:18px; margin-bottom:24px }
+  .proofCopy { padding:2px 4px }
+  .proofCopy h2 { font-size:20px; margin:9px 0 }
+  .proofCopy p { font-size:14px; margin:0 0 4px }
+  .proofCopy>span,.proofCopy a { font-size:13px }
+  .proofSheet { padding:12px 10px }
+  .proofSheet table { font-size:12px }
+  .proofSheet th button svg { display:none }
+  .proofHead { font-size:13px }
+  .card .badge:has(+.sourceStamp) { margin:0 }
+  .card .sourceStamp { margin:0; grid-column:2; grid-row:4; font-size:11.5px }
+  .card:has(.sourceStamp) .actions { grid-row:5 }
+  .card:has(.sourceStamp) .photo { grid-row:1/5 }
+  .card:has(.sourceStamp) { row-gap:6px }
+}
+@media (max-width:359px) {
+  .quickStarts { gap:7px }
+  .groupEntry,.quickStarts .fromHere { font-size:12px }
+  .routeModes > a { font-size:11.5px }
+  .forkLaunch { padding:11px 14px }
+  .planProof { padding:15px 9px }
+  .branchMeta { margin-top:4px }
+  .proofSheet th,.proofSheet td { font-size:11px; }
+  .pairSend .btn { font-size:12px }
+}

@@ -1,8 +1,9 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './style.css';
+import './branches.css';
 import { App } from './App';
-import { isPick, isOrigin, tokenCode, loadArea, registerArea, areaByCode, fromUrl } from './places';
+import { isOrigin, tokenCode, loadArea, registerArea, areaByCode, fromUrl } from './places';
 
 const root = document.getElementById('root')!;
 const base = import.meta.env.BASE_URL;
@@ -21,13 +22,13 @@ async function boot() {
       await loadArea(base, zone);
     }
   }
-  if (kind === 'meet' && !isPick(meet)) throw Error('약속한 카페를 찾을 수 없어요.');
+  if (kind === 'meet' && !isOrigin(meet)) throw Error('약속한 카페를 찾을 수 없어요.');
   const start = root.dataset.start || fromUrl(base);
   const app = (
     <App
       home={!kind || kind === 'index.html'}
       start={isOrigin(start) ? start : 'daelim'}
-      meet={isPick(meet) ? meet : undefined}
+      meet={isOrigin(meet) ? meet : undefined}
       base={base}
     />
   );

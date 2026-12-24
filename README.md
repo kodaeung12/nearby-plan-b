@@ -1,6 +1,33 @@
 # 여기 옆, 플랜B
 
-## 성수동에서 친구와 만날 곳 찾기
+약속한 카페가 만석일 때, 친구와 한 곳씩 나눠 확인하고 먼저 자리 잡은 곳에서 만나는 지도입니다.
+
+**[둘이 나눠 찾기 체험](https://kodaeung12.github.io/nearby-plan-b/seongsu/daelim/?pair=brewing%2Chaerye&split=1)** · [전국에서 카페 검색](https://kodaeung12.github.io/nearby-plan-b/) · [같이 차례로 가기](https://kodaeung12.github.io/nearby-plan-b/seongsu/daelim/) · [기존 순차 탐색 시연 영상](https://www.youtube.com/watch?v=V9tiQgVh91o)
+
+## 대림창고 앞에서 둘이 나눠 찾기
+
+1. 성수동 대림창고 앞에서 나는 브루잉 세레모니(직선 약 210m), 친구는 클래식 해례커피 성수본점(약 390m)을 확인합니다. **역할 바꾸기**로 담당을 바꿀 수 있습니다.
+2. **친구 몫 보내기**를 누르면 친구가 내 화면의 QR을 찍거나 링크를 받아 자기 담당 카페가 먼저 나오는 지도를 엽니다. QR은 브라우저에서 생성합니다. 링크에 현재 위치나 개인정보를 넣지 않습니다.
+3. 자리를 구한 사람이 **자리 잡았어**를 누르면 자기 카페의 주소와 지도, 약속 페이지를 보낼 수 있습니다. 공유 후 바뀐 조합은 새 링크로 전달하세요. 상대의 위치와 매장 좌석을 실시간으로 추적하지 않습니다.
+
+같은 두 후보를 비교할 때 ‘차례로’는 가까운 곳을 먼저 거쳐 다른 곳까지 간 직선거리의 합입니다. ‘나눠서’는 두 사람이 각각 출발지에서 한 곳씩 갈 때 더 긴 쪽의 직선거리입니다. 합류는 별도로 계산합니다. 도보 시간이나 절약량을 추정하지 않습니다.
+
+## 같은 질문에서 다른 답을 찾는 이유
+
+[성수 카페 질문](https://www.genrank.com/ko-kr/q/places-cafes--seoul-seongdong)의 2026.11.29~12.20 측정분에서 대림창고를 언급한 AI 서비스 4곳은 위 두 후보를 모두 언급하지 않았습니다. 브루잉 세레모니는 네이버 AI 브리핑에 2주, 해례커피는 네이버 AI탭에 3주 나왔습니다. [결과 화면](https://kodaeung12.github.io/nearby-plan-b/seongsu/daelim/?pair=brewing%2Chaerye&split=1)의 표에서 세 카페를 비교하고 이름을 누르면 주별 기록과 출처를 볼 수 있습니다.
+
+[분담 계산](src/split.ts)은 동일 매장과 주소가 겹치는 조합을 제외한 뒤 두 곳이 직선 1.4km 안에 드는 조합, 서로 다른 AI가 각각 단독으로 반복 언급한 조합, 출발지를 언급한 AI들의 답에 두 곳 모두 없던 조합을 우선합니다. 이어서 단독 반복과 언급 기록 유무, 더 먼 사람의 거리와 합류 거리를 비교합니다.
+
+**두 방식의 첫 번째 조합을 비교했습니다.** 4주간 AI 언급과 연결된 전국 매장 2,066곳과 성수 별도 확인 8곳에서 각각 출발했습니다. 출발지와 두 후보가 같은 지역 질문에 연결되고 표 밖 서비스 언급이 없을 때만 ‘출발지를 언급한 AI들의 답에 두 곳 모두 없었다’고 셌습니다.
+
+| 출발지 2,074곳의 첫 조합 | 차례로 가기 | 둘이 나눠 찾기 |
+| --- | ---: | ---: |
+| 출발지 언급 AI들의 답에 두 후보 모두 없던 경우 | 619곳 | 937곳 |
+| 서로 다른 AI가 각각 단독으로 반복 언급한 경우 | 678곳 | 856곳 |
+
+첫 조건에 새로 해당하는 출발지는 340곳, 빠진 출발지는 22곳입니다. 추천 규칙에 따른 결과 차이입니다. 매장의 혼잡도나 좌석 확보 성공률을 측정하지 않았습니다. `npm run study`로 [계산을 재현](scripts/split-study.ts)할 수 있고, 빌드마다 [화면에 쓰는 집계](src/splitStudy.json)를 다시 만듭니다.
+
+## 서로 다른 곳에서 오는 2~5명이라면
 
 **[Plan B. 성수 커피 산책 열기](https://kodaeung12.github.io/nearby-plan-b/together/)**
 
@@ -10,9 +37,9 @@
 
 먼저 도착한 사람의 이동 한도 안에서 일행의 최장 거리와 총거리를 비교합니다. GenRank.com에서 한 AI만 언급한 카페와 여러 AI가 함께 언급한 카페의 결과를 직접 전환할 수 있습니다.
 
-Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/together/index.html`을 여세요. `npm run build`와 `npm run dev`도 이 화면을 자동 생성합니다. 빌드한 사이트에서는 홈의 **성수동에서 친구와 만날 곳 찾기**로 이동합니다.
+Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/together/index.html`을 여세요. 독립 실행 파일에서 복사한 약속 주소도 공개 사이트로 연결됩니다. 배포판은 모임 화면의 글꼴, CSS, 자바스크립트를 별도 파일로 만들며 홈의 **성수 모임 장소 찾기**에서 열 수 있습니다.
 
-## 기존 전국 카페 지도
+## 전국에서 차례로 가기
 
 [전국 카페 찾기](https://kodaeung12.github.io/nearby-plan-b/) · [서울 마포구](https://kodaeung12.github.io/nearby-plan-b/area/11440/) · [부산 해운대구](https://kodaeung12.github.io/nearby-plan-b/area/26350/) · [제주 제주시](https://kodaeung12.github.io/nearby-plan-b/area/50110/)
 
@@ -54,11 +81,30 @@ npm run build
 npm run preview -- --port 4173
 ```
 
-미리보기 서버가 실행되는 동안 별도 터미널에서 `node tests/ui-smoke.mjs http://127.0.0.1:4173/`를 실행합니다. 설치된 Chrome을 사용하며 실행 경로를 지정하려면 `CHROME_PATH`를 설정합니다.
+미리보기 서버가 실행되는 동안 별도 터미널에서 아래 명령을 실행합니다. 설치된 Chrome을 사용하며 실행 경로를 지정하려면 `CHROME_PATH`를 설정합니다.
+
+```sh
+node tests/ui-smoke.mjs http://127.0.0.1:4173/
+node tests/split-smoke.mjs http://127.0.0.1:4173/
+node tests/together-smoke.mjs http://127.0.0.1:4173/together/
+```
 
 [GitHub Actions](.github/workflows/pages.yml)는 main에 푸시하면 `SITE_BASE=/nearby-plan-b/`로 빌드합니다. 메인, 성수 출발지 3곳, 약속 장소 5곳, 시군구 256곳을 정적 HTML로 만들고 전국 약속 공유용 페이지를 추가합니다. 홈에는 WebApplication, 지역과 출발지에는 ItemList, 고정 약속 장소에는 CafeOrCoffeeShop 구조화 데이터를 제공합니다. 데스크톱·모바일 크롬 검사를 통과하면 GitHub Pages에 배포합니다.
 
-## 자료를 갱신하는 방법
+모임 페이지까지 총 266개 색인 대상 URL을 사이트맵에 기록합니다. 동적 약속 공유 주소용 페이지까지 포함해 267개 페이지에 제목, 설명과 개별 1200×630 공유 이미지를 만듭니다.
+
+## GenRank.com API v2와 갱신 방법
+
+기본 URL은 `https://www.genrank.com/api/v2`입니다. [수집기](scripts/sync.mjs)와 [전국 집계](scripts/regions.mjs)에서만 인증 키를 사용합니다. 모든 요청은 `language=ko`를 포함합니다.
+
+| GET 경로 | 결과가 쓰이는 곳 |
+| --- | --- |
+| `/runs?scope=regional` | 측정이 끝난 최신 주 선택 |
+| `/regions` | 지역별 카페 질문 식별 |
+| `/questions/results?slugs={slugs}` | 여러 질문의 답, 매장 ID, 모델별 4주 집계로 주변 후보 구성 |
+| `/questions/{slug}/results?week={YYYY-MM-DD}` | 주별 언급과 4주 합계 대조, 매장 상세 근거 |
+
+API 장애나 주차 누락으로 수집이 실패하면 공개 중인 검토본을 유지합니다. 서비스에서 지역 자료를 못 읽으면 재시도 안내를 표시합니다.
 
 [주간 워크플로](.github/workflows/sync.yml)는 수요일 오전 10시 17분(한국 시간) 또는 수동 실행 시 GitHub Secret `GENRANK_API_KEY`로 성동구와 전국 검토 후보만 수집합니다. 산출물은 14일 보관합니다. 공개 데이터는 검토 후 별도 커밋으로 갱신합니다.
 

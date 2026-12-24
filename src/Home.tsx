@@ -1,4 +1,6 @@
-import { ArrowRight, ChevronDown, LocateFixed, MapPin, Route } from 'lucide-react';
+import { ArrowRight, ChevronDown, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
+import { scoutPath, splitPlan } from './scout';
+import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
 import { areas, planFor, place, span, originPath } from './places';
 
@@ -33,6 +35,8 @@ export function Home({
 }: HomeProps) {
   const demo = planFor('daelim');
   const cafes = [demo.start, ...demo.pair].map(place);
+  const fork = splitPlan(demo.start);
+  const team = fork?.pair.map(place) || [];
   return (
     <div className="landing">
       <section className="welcome" aria-labelledby="welcomeTitle">
@@ -53,19 +57,23 @@ export function Home({
             ?
           </h1>
           <p className="pitch">
-            카페 한 곳만 고르세요.
+            AI의 4주 추천 기록과 거리로 두 곳을 골라요.
             <br />
-            AI 추천 기록과 거리를 비교해 근처 두 곳을 찾아드려요.
+            같이 가거나, 둘이 한 곳씩 확인하고 만나요.
           </p>
         </div>
-        <img
-          className="cafeScene"
-          src={base + 'alleys.webp'}
-          width="1536"
-          height="1024"
-          alt=""
-          fetchPriority="high"
-        />
+        <div className="illustratedFork">
+          <img className="cafeScene" src={base+'alleys.webp'} width="1536" height="1024" alt="" fetchPriority="high"/>
+          {fork && (
+            <a className="forkDemo" aria-label="대림창고에서 둘이 나눠 찾기 체험"
+              href={base + scoutPath(fork)}>
+              {team.map((v,i) => <span key={v.id} className={'forkCallout flag'+i}>
+                <b>{i ? '친구' : '나'}</b>{span(fork.start,v.id)}
+              </span>)}
+              <span className="forkLaunch"><Split size={18} /> 둘이 나눠 찾기 <small>성수 예시</small><ArrowRight size={17}/></span>
+            </a>
+          )}
+        </div>
         <div className="searchDock">
           <Finder
             home
@@ -97,26 +105,29 @@ export function Home({
               전국 <ChevronDown />
             </button>
           </div>
-          <button className="fromHere" onClick={locate} aria-haspopup="dialog">
-            <LocateFixed />내 주변 카페 찾기
-          </button>
-          <a href={base+'together/'} className="groupEntry">
-            <Route size={21}/> 성수동에서 친구와 만날 곳 찾기 <ArrowRight size={18}/>
-          </a>
+          <div className="quickStarts">
+            <button className="fromHere" onClick={locate} aria-haspopup="dialog">
+              <LocateFixed />내 주변 카페 찾기
+            </button>
+            <a href={base+'together/'} className="groupEntry">
+              <Users size={18}/> 성수 모임 장소 찾기 <ArrowRight size={16}/>
+            </a>
+          </div>
         </div>
       </section>
       <section className="routeDemo" aria-labelledby="demoTitle">
         <div className="demoIntro">
           <h2 id="demoTitle">
             <Route />
-            이렇게 추천해요
+            {unseenByStart(cafes[0],cafes.slice(1)) ?
+              <>대림창고를 언급한 AI {cafes[0].active}곳의 답에 없던 카페</> : '한 곳씩 차례로 둘러보기'}
           </h2>
-          <span>서울 성수동 예시</span>
+          <span>성수 예시</span>
         </div>
         <a
           className="exampleRoute"
           href={base + originPath(demo.start)}
-          aria-label="성수동 예시로 체험하기"
+          aria-label="차례로 가기 · 성수동 예시로 체험하기"
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
@@ -142,12 +153,12 @@ export function Home({
             ))}
           </ol>
           <span className="demoAction">
-            성수동 예시로 체험하기 <ArrowRight />
+            차례로 가기 <ArrowRight />
           </span>
         </a>
         <p className="demoNote">
-          4주 중 2주 이상 AI 한 곳만 언급한 카페를 우선해요. AI 기록이 없는 곳은 ‘거리 기준’으로
-          표시해요.
+          한 AI만 4주 중 2주 이상 언급한 카페를 우선해요. 빈자리는 직접 확인해 주세요.
+          <SourceStamp venue={cafes[0]}/>
         </p>
       </section>
     </div>

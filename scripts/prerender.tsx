@@ -13,20 +13,17 @@ import {
   type Origin,
   type Pick,
 } from '../src/places';
+import { base, brand, escapeMarkup, metadata, site, togetherPage, type SharePage } from './page-meta';
+import { writeShareImage } from './share-image';
+import { writeTogether } from './together-build';
 
-type Page = {
-  path: string;
+type Page = SharePage & {
   start?: Origin;
   meet?: Pick;
   areaCode?: string;
   listName?: string;
-  title: string;
-  description: string;
 };
 
-const brand = '여기 옆, 플랜B';
-const base = process.env.SITE_BASE || '/';
-const site = new URL(base, 'https://kodaeung12.github.io');
 const output = 'dist';
 const rootPlaceholder = '<div id="root"></div>';
 const metaPlaceholder = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
@@ -34,11 +31,12 @@ const metaPlaceholder = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 const pages: Page[] = [
   {
     path: '',
-    title: brand + ' | 가려던 카페가 만석이라면?',
+    title: `가려던 카페가 만석이라면? | ${brand}`,
     description:
-      '전국에서 가려던 카페를 고르세요. GenRank의 4주간 AI 추천 기록과 직선거리를 비교해 근처 카페 두 곳을 찾고 새 약속 장소를 공유할 수 있어요.',
+      '전국에서 가려던 카페를 고르세요. GenRank의 4주간 AI 추천 기록과 직선거리로 근처 두 곳을 골라요. 친구와 한 곳씩 나눠 확인하고 자리 잡은 곳의 지도를 보내세요.',
+    card: { headline: ['가려던 카페가', '만석이라면?'], caption: '친구와 한 곳씩 나눠 찾아요', map: 'alternatives' },
   },
-  ...origins.map((start) => {
+  ...origins.map((start): Page => {
     const venue = place(start);
     return {
       path: `seongsu/${start}/`,
@@ -46,9 +44,10 @@ const pages: Page[] = [
       listName: `${venue.name} 근처 대안 카페`,
       title: `${venue.name} 근처 대안 카페 | ${brand}`,
       description: `${venue.name}에서 자리를 찾기 어렵다면, AI 한 곳이 반복해 언급한 근처 대안 카페와 직선거리를 지도에서 살펴보세요.`,
+      card: { headline: [venue.name, '근처 대안 카페'], caption: '거리와 AI 추천 기록을 비교해요', map: 'alternatives' },
     };
   }),
-  ...picks.map((meet) => {
+  ...picks.map((meet): Page => {
     const venue = place(meet);
     return {
       path: `meet/${meet}/`,
@@ -56,31 +55,26 @@ const pages: Page[] = [
       meet,
       title: `${venue.name}에서 만나요 | ${brand}`,
       description: `${venue.fullAddr}. ${venue.desc}`,
+      card: { headline: [venue.name, '여기서 만나요'], caption: '카페 위치와 주소를 확인해요', map: 'meeting' },
     };
   }),
-  ...areas.map(({ code, label, start }) => ({
+  ...areas.map(({ code, label, start }): Page => ({
     path: `area/${code}/`,
     start,
     areaCode: code,
     listName: `${label} 근처 대안 카페`,
     title: `${label} 카페가 만석일 때 갈 곳 | ${brand}`,
     description: `${label}에서 약속한 카페가 만석이라면, 근처 카페 후보와 직선거리를 확인하고 새 약속 장소를 공유하세요.`,
+    card: { headline: [label, '카페가 만석일 때'], caption: '근처 카페 두 곳을 찾아봐요', map: 'alternatives' },
   })),
   {
     path: 'meet/',
     title: `전국 카페 약속 장소 공유 | ${brand}`,
     description: '친구가 공유한 전국 카페의 이름과 주소를 확인하고 지도에서 약속 장소를 찾아보세요.',
+    noindex: true,
+    card: { headline: ['새 약속 장소', '여기서 만나요'], caption: '친구가 공유한 카페를 확인해요', map: 'meeting' },
   },
 ];
-
-function escapeMarkup(value: string) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 function cafe(id: Pick, url: URL) {
   const venue = place(id);
@@ -129,43 +123,12 @@ function structuredData(page: Page, url: URL) {
   }
 }
 
-function metadata(page: Page) {
-  const title = escapeMarkup(page.title);
-  const description = escapeMarkup(page.description);
-  const canonical = new URL(page.path, site);
-  const url = escapeMarkup(canonical.href);
-  const image = escapeMarkup(new URL('share.jpg', site).href);
-  const schema = structuredData(page, canonical);
-  const tags = [
-    `<title>${title}</title>`,
-    `<meta name="description" content="${description}" />`,
-    page.start || !page.path
-      ? `<link rel="canonical" href="${url}" />`
-      : '<meta name="robots" content="noindex" />',
-    '<meta property="og:type" content="website" />',
-    '<meta property="og:locale" content="ko_KR" />',
-    `<meta property="og:site_name" content="${brand}" />`,
-    `<meta property="og:title" content="${title}" />`,
-    `<meta property="og:description" content="${description}" />`,
-    `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:image" content="${image}" />`,
-    '<meta property="og:image:width" content="1200" />',
-    '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="여기 옆, 플랜B 전국 카페 안내" />',
-    '<meta name="twitter:card" content="summary_large_image" />',
-  ];
-  if (schema) {
-    const json = JSON.stringify(schema).replaceAll('<', '\\u003c');
-    tags.push(`<script type="application/ld+json">${json}</script>`);
-  }
-  return tags.join('\n    ');
-}
-
 const template = await readFile(join(output, 'index.html'), 'utf8');
 if (!template.includes(rootPlaceholder) || !metaPlaceholder.test(template)) {
   throw new Error('Vite에서 생성한 HTML에서 정적 페이지의 삽입 위치를 찾지 못했습니다.');
 }
 
+await mkdir(join(output, 'share'), { recursive: true });
 for (const page of pages) {
   let areaData = '';
   if (page.areaCode) {
@@ -185,16 +148,21 @@ for (const page of pages) {
     const meetAttribute = page.meet ? ` data-meet="${escapeMarkup(page.meet)}"` : '';
     root = `<div id="root" data-start="${escapeMarkup(page.start)}"${meetAttribute}>${markup}</div>`;
   }
+  const schema = structuredData(page, new URL(page.path, site));
   const html = template
-    .replace(metaPlaceholder, () => metadata(page))
+    .replace(metaPlaceholder, () => metadata(page, schema))
     .replace(rootPlaceholder, () => root + areaData);
   const directory = join(output, page.path);
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'index.html'), html);
+  await writeShareImage(output, page);
 }
 
-const sitemapEntries = pages
-  .filter(({ path, start }) => !path || start !== undefined)
+await writeTogether(join(output, togetherPage.path), 'hosted');
+await writeShareImage(output, togetherPage);
+
+const sitemapEntries = [...pages, togetherPage]
+  .filter(({ noindex }) => !noindex)
   .map(({ path }) => `  <url><loc>${escapeMarkup(new URL(path, site).href)}</loc></url>`);
 await writeFile(
   join(output, 'sitemap.xml'),
@@ -247,4 +215,4 @@ ${returnLinks.join('\n')}
 `,
 );
 
-console.log(`정적 페이지 ${pages.length}개와 사이트맵, robots.txt, 404 페이지를 생성했습니다.`);
+console.log(`정적 페이지와 공유 이미지 ${pages.length + 1}개, 사이트맵, robots.txt, 404 페이지를 생성했습니다.`);

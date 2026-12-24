@@ -34,6 +34,9 @@ import {
   select,
   compromise,
   scenario,
+  resolveOrigin,
+  meetingPath,
+  routeChange,
   genrank,
   models,
   weeks,
@@ -47,11 +50,21 @@ const groups = ['단독 언급', '공통 언급'];
 
 const source = 'https://www.data.go.kr/data/15083033/fileData.do';
 const planKey = 'planB:seongsu:journal-map-v1';
-const dataStamp = week.replaceAll('-', '.');
+const dateRange = `${weeks[0].replaceAll('-', '.')}–${week.replaceAll('-', '.')}`;
 const m = (n: number) => n.toLocaleString('ko-KR') + 'm';
 const eventStats = scenario();
 const norm = (v: string) => v.replace(/\s/g, '').toLowerCase();
 const nameOnly = (s: Stop) => s.name.replace('클래식 해례커피 성수본점', '해례커피');
+const changeText = (n: number) =>
+  n === 0 ? '그대로예요' : `${m(Math.abs(n))} ${n > 0 ? '늘어요' : '줄어요'}`;
+const sourceLink = (
+  <span className="sourceNote">
+    <a href={genrank} target="_blank" rel="noreferrer">
+      출처: GenRank.com
+    </a>
+    <span>{dateRange}</span>
+  </span>
+);
 function Dialog({ children, title, close }: { children: ReactNode; title: string; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -155,7 +168,9 @@ function stored(): Plan | null {
   } catch {}
   return null;
 }
-export function Together() {
+declare const __TOGETHER_SITE_URL__: string;
+
+export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string }) {
   const [ids, setIds] = useState(initial),
     [cap, setCap] = useState(600),
     [mode, setMode] = useState(0);
@@ -222,6 +237,8 @@ export function Together() {
   }
   useEffect(() => {
     save(stored());
+    const origin = resolveOrigin(new URLSearchParams(window.location.search).get('from'));
+    if (origin) setIds([origin.id, ...initial.slice(1)]);
   }, []);
   useEffect(() => {
     if (note) {
@@ -230,13 +247,13 @@ export function Together() {
     }
   }, [note]);
   const alternative = closest(pool);
-  const message = r
-    ? '원래 가려던 곳이 만석이래. 우리 ' +
-      r.stop.name +
-      '에서 만나자!\n' +
-      r.stop.addr +
-      '\n' +
-      r.stop.map
+  const message = r && pop === 'share'
+    ? [
+        `원래 가려던 곳이 만석이래. 우리 ${r.stop.name}에서 만나자!`,
+        r.stop.addr,
+        `네이버 지도 ${r.stop.map}`,
+        `약속 장소 ${new URL(meetingPath(r.stop), siteUrl).href}`,
+      ].join('\n')
     : '';
   async function send(native = false) {
     try {
@@ -302,11 +319,10 @@ export function Together() {
   );
   const mapTitle = r?.stop.name || '약속 장소';
   const active = !!pick && r?.stop.id === pick && r !== best;
-  const main = () => selectTab(0);
   const additional = other && r && (
     <button className="offer" onClick={() => choose(other.stop.id)}>
       <span>
-        <b>내가 {m(r.dist[0] - other.dist[0])} 덜 가기</b> · 최장 거리 {m(other.worst - r.worst)} 증가
+        <b>{nameOnly(other.stop)}</b> · 나 {m(r.dist[0] - other.dist[0])} 덜 가고 최장 {m(other.worst - r.worst)} 늘어요
       </span>
       <ChevronRight size={15} />
     </button>
@@ -368,18 +384,23 @@ export function Together() {
   const metric = (item: NonNullable<typeof r>) =>
     mode === 1 ? item.total : mode === 2 ? item.dist[0] : item.worst;
   const title = ['최장 이동 거리', '일행 총거리', '내 이동 거리'][mode];
-  const story = r && (
+  const changeFromNear = r && near && routeChange(near, r);
+  const story = r && near && changeFromNear && (
     <button className="insight" onClick={() => show('distances')} aria-label="거리 비교 자세히 보기">
       <span>
         {near === r ? (
           <>
-            내게 가장 가까운 후보예요. <strong>{m(r.dist[0])}</strong>
+            내게 가장 가까운 후보 · 나 <strong>{m(r.dist[0])}</strong> · 최장 <strong>{m(r.worst)}</strong>
           </>
         ) : (
           <>
-            내 옆 {nameOnly(near.stop)}보다 {title}가 {footnote(metric(near), metric(r))}
+            내게 가장 가까운 {nameOnly(near.stop)}보다{' '}
+            {changeFromNear.own > 0 ? <>내가 <strong>{m(changeFromNear.own)}</strong> 더 가면</> : '내 거리는 같고'}{' '}
+            {changeFromNear.friend === null ? '일행 최장 거리가' : `${who(changeFromNear.friend)}의 이동 거리가`}{' '}
+            <strong>{changeText(changeFromNear.longest)}</strong>.
           </>
         )}
+        <small>직선거리 · 자세히</small>
       </span>
       <ChevronRight size={15} />
     </button>
@@ -529,19 +550,23 @@ export function Together() {
       <div className="rationale">
         {story}
         {evidence}
+        {sourceLink}
+        <div className="quickGroups" aria-label={`AI 언급 그룹별 ${aiMetric}`}>
+          {choices.map((v, i) => (
+            <button key={i} aria-pressed={i === group && !active} disabled={!v} onClick={() => switchGroup(i)}>
+              {groups[i]} <b>{v ? `${aiMetric} ${m(aiDistances[i])}` : '후보 없음'}</b>
+            </button>
+          ))}
+        </div>
       </div>
       {actions}
     </>
   );
   const cover = (
     <div className="folio">
-      <span>
-        SEOUL <i>/</i> SEONGSU
-      </span>
+      <span>성수동 모임 데모</span>
       <span className="rule" />
-      <span>
-        CAFÉ MAP <i>№</i> 01
-      </span>
+      <span>2–5명 출발지 비교</span>
     </div>
   );
   const comparison = r && pop === 'distances' && (
@@ -578,6 +603,13 @@ export function Together() {
                   <p>
                     {nameOnly(r.stop)}의 {title}가 {footnote(metric(before), metric(r))}
                   </p>
+                  <button className="wide alt" onClick={() => {
+                    if (i) switchGroup(1 - group);
+                    else choose(before.stop.id);
+                    close();
+                  }}>
+                    {nameOnly(before.stop)} 선택
+                  </button>
                 </>
               )}
             </section>
@@ -619,10 +651,10 @@ export function Together() {
     <>
       <header>
         <div className="wrap top">
-          <button className="brand" aria-label="플랜B 홈" onClick={main}>
-            <i>Plan B.</i>
-            <span>성수 커피 산책</span>
-          </button>
+          <a className="brand" aria-label="전국 카페 찾기로 돌아가기" href={siteUrl}>
+            <i>여기 옆, 플랜<b>B</b></i>
+            <span>전국 카페 찾기</span>
+          </a>
           <nav>
             {tabs.map((s, i) => (
               <button key={i} aria-current={tab === i ? 'page' : undefined} onClick={() => selectTab(i)}>
@@ -852,21 +884,13 @@ export function Together() {
                     </div>
                   </>
                 )}
-                <a className="go" href={genrank} target="_blank" rel="noreferrer">
-                  GenRank.com에서 원문 보기
-                  <ArrowUpRight size={16} />
-                </a>
+                {sourceLink}
               </section>
             )}
           </div>
         )}
         <footer>
-          <span>
-            <a href={genrank} target="_blank" rel="noreferrer">
-              출처: GenRank.com
-            </a>{' '}
-            · {dataStamp} 기준 4주
-          </span>
+          {sourceLink}
           <span>직선거리 기준 · 좌석과 영업 여부는 방문 전에 확인해 주세요.</span>
           <button onClick={reset}>
             <RotateCcw size={14} />
@@ -896,7 +920,7 @@ export function Together() {
       )}
       {pop === 'share' && r && (
         <Dialog title="약속 장소 보내기" close={close}>
-          <p>친구에게는 목적지와 지도 링크만 보내요. 출발 위치는 포함되지 않아요.</p>
+          <p>목적지의 주소, 네이버 지도, 약속 페이지 링크를 보내요. 공유 문구에는 출발지가 없어요.</p>
           <textarea readOnly value={message} onFocus={(e) => e.target.select()} />
           <a className="go" href={r.stop.map} target="_blank" rel="noreferrer">
             네이버 지도 열기 <ArrowUpRight size={16} />

@@ -281,7 +281,8 @@ export function loadArea(base: string, code: string): Promise<void> {
 }
 export const questionLink = (v: Venue) =>
   v.slug ? 'https://www.genrank.com/ko-kr/q/' + v.slug : 'https://www.genrank.com/ko-kr/';
-export const meetPath = (id: string) => (isLocal(id) ? 'meet/' + id + '/' : 'meet/?id=' + id);
+export const meetPath = (id: string) =>
+  picks.some((pick) => pick === id) ? 'meet/' + id + '/' : 'meet/?id=' + id;
 export const originPath = (id: string) =>
   isPresetOrigin(id)
     ? 'seongsu/' + id + '/'

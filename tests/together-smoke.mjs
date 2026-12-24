@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import snapshot from '../data/published.json' with { type: 'json' };
 const { week } = snapshot;
@@ -16,11 +17,59 @@ try {
   const destination = () => page.locator('.destination').innerText();
   const press = (name) => page.getByRole('button', { name, exact: true }).click();
   const reset = () => press('예시로 초기화');
-  await page.goto(process.argv[2] || new URL('../public/together/index.html', import.meta.url).href);
+  const entry = new URL(process.argv[2] || new URL('../public/together/index.html', import.meta.url));
+  const publicRoot = new URL(process.argv[3] || 'https://kodaeung12.github.io/nearby-plan-b/');
+  const assertPublicLinks = async () => {
+    assert.equal(
+      await page.getByRole('link', { name: '전국 카페 찾기로 돌아가기' }).getAttribute('href'),
+      publicRoot.href,
+    );
+    await press('여기서 만나자');
+    const message = await page.locator('textarea').inputValue();
+    const meeting = new URL(message.match(/^약속 장소 (.+)$/m)[1]);
+    assert.equal(meeting.origin, publicRoot.origin);
+    assert.ok(meeting.pathname.startsWith(publicRoot.pathname + 'meet/'));
+    await press('닫기');
+  };
+  if (entry.protocol === 'file:') {
+    const html = await readFile(entry, 'utf8');
+    await page.route('http://127.0.0.1:4173/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    for (const alias of ['together', 'together/index.html', 'together/']) {
+      await page.goto('http://127.0.0.1:4173/nearby-plan-b/' + alias);
+      await assertPublicLinks();
+    }
+    await page.unroute('http://127.0.0.1:4173/**');
+  }
+  await page.goto(entry.href);
+  await assertPublicLinks();
+  assert.match(await page.locator('.rationale .sourceNote').innerText(), /출처: GenRank\.com/);
+  assert.equal(
+    await page.locator('.rationale .sourceNote a').getAttribute('href'),
+    `https://www.genrank.com/ko-kr/q/${snapshot.slug}`,
+  );
+  const sourceText = await page.locator('.rationale .sourceNote').innerText();
+  assert.ok(sourceText.includes(snapshot.weeks[0].replaceAll('-', '.')));
+  assert.ok(sourceText.includes(week.replaceAll('-', '.')));
+  const defaultUrl = page.url();
+  const withOrigin = new URL(defaultUrl);
+  withOrigin.searchParams.set('from', 'onion');
+  await page.goto(withOrigin.href);
+  await page.getByRole('button', { name: '나 출발지 변경, 어니언 성수' }).waitFor();
+  if (week === '2026-12-20') {
+    withOrigin.searchParams.set('from', '11200-abf56de04f');
+    await page.goto(withOrigin.href);
+    await page.getByRole('button', { name: '나 출발지 변경, 라에비뉴' }).waitFor();
+  }
+  withOrigin.searchParams.set('from', '11200-unknown');
+  await page.goto(withOrigin.href);
+  await page.getByRole('button', { name: '나 출발지 변경, 대림창고' }).waitFor();
+  await page.goto(defaultUrl);
   for (const width of [320, 850, 1024, 1440, 1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.waitForFunction(() => document.querySelector('canvas').width > 100);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    const actions = await page.locator('.quickGroups').boundingBox();
+    assert.ok(actions && actions.y + actions.height <= 844);
   }
   await press('선정 기준');
   assert.match(await page.locator('dialog').innerText(), /직선거리/);
@@ -40,12 +89,18 @@ try {
       await page.waitForFunction(() => document.querySelectorAll('.tagPin').length === 3);
       assert.equal(await destination(), '라에비뉴');
 
-      assert.match(await page.locator('.insight').innerText(), /406m/);
+      assert.match(await page.locator('.insight').innerText(), /473m 더 가면 친구 2의 이동 거리가 406m 줄어요/);
+      await press('공통 언급 최장 거리 646m');
+      assert.equal(await destination(), '삼옥');
+      await press('단독 언급 최장 거리 588m');
+      assert.equal(await destination(), '라에비뉴');
       await press('거리 비교 자세히 보기');
       const details = await page.locator('dialog').innerText();
       assert.match(details, /58m/);
       assert.match(details, /406m/);
-      await press('닫기');
+      await press('파벤 선택');
+      assert.equal(await destination(), '파벤');
+      await press('먼 친구 배려 추천으로 돌아가기');
       await press('다음 카페');
       assert.equal(await destination(), '차백도 성수점');
       assert.match(await page.locator('.goal').innerText(), /차백도/);
@@ -81,6 +136,7 @@ try {
       const msg = await page.locator('textarea').inputValue();
       assert.match(msg, /라에비뉴/);
       assert.match(msg, /https:\/\/map.naver.com/);
+      assert.match(msg, /\/meet\/\?id=11200-abf56de04f/);
       assert.doesNotMatch(msg, /대림창고|성수역|뚝섬역/);
       await press('닫기');
       await page.locator('#limit').press('Home');
