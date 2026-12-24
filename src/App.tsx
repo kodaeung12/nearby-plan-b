@@ -568,6 +568,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 <Info />
                 {meeting.active ? '카페 정보와 AI 언급 기록' : '카페 정보와 출처'}
               </button>
+              <SourceStamp venue={meeting} />
               <img className="street" src={base + 'street.webp'} alt="" />
             </div>
             <div className="mapShell">{renderMap(false)}</div>
