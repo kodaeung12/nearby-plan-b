@@ -15,6 +15,7 @@ import {
   meetingPath,
   resolveOrigin,
   routeChange,
+  distanceText,
   type Route,
 } from '../src/together/engine';
 const group = initial.map((id) => all.find((v) => v.id === id)!);
@@ -113,4 +114,14 @@ test('name a friend only when they hold the unique longest leg at both cafes', (
   });
   assert.equal(routeChange(route(108, 600, 994), route(581, 600, 600)).friend, null);
   assert.equal(routeChange(route(190, 100), route(220, 180)).friend, null);
+});
+
+test('모임 화면도 1km 이상은 km 소수 한 자리로 적는다', () => {
+  assert.equal(distanceText(0), '0m');
+  assert.equal(distanceText(581), '581m');
+  assert.equal(distanceText(999), '999m');
+  assert.equal(distanceText(1000), '1.0km');
+  assert.equal(distanceText(1054), '1.1km');
+  assert.equal(distanceText(1949), '1.9km');
+  assert.equal(distanceText(12345), '12.3km');
 });

@@ -41,6 +41,7 @@ import {
   models,
   weeks,
   week,
+  distanceText,
   type Stop,
 } from './engine';
 import { MeetingMap, who, lines } from './MeetingMap';
@@ -51,7 +52,9 @@ const groups = ['단독 언급', '공통 언급'];
 const source = 'https://www.data.go.kr/data/15083033/fileData.do';
 const planKey = 'planB:seongsu:journal-map-v1';
 const dateRange = `${weeks[0].replaceAll('-', '.')}–${week.replaceAll('-', '.')}`;
-const m = (n: number) => n.toLocaleString('ko-KR') + 'm';
+const m = distanceText;
+// The limit moves in 50 m steps, so it stays in metres. In km, 1,050 m and 1,100 m would read the same.
+const limit = (n: number) => n.toLocaleString('ko-KR') + 'm';
 const eventStats = scenario();
 const norm = (v: string) => v.replace(/\s/g, '').toLowerCase();
 const nameOnly = (s: Stop) => s.name.replace('클래식 해례커피 성수본점', '해례커피');
@@ -622,7 +625,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
   const rangeInput = (
     <div className="rangeControl">
       <label htmlFor="limit">
-        <Footprints size={17} />내 이동 한도 <b>{m(cap)}</b>
+        <Footprints size={17} />내 이동 한도 <b>{limit(cap)}</b>
       </label>
       <input
         id="limit"
@@ -639,7 +642,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
             (cap - 100) / 14 +
             '%)',
         }}
-        aria-valuetext={m(cap)}
+        aria-valuetext={limit(cap)}
         onChange={(e) => {
           setCap(+e.target.value);
           setPick('');
@@ -971,7 +974,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
             <>
               <p>{saved.ids.map((i) => find(i).name).join(' · ')}</p>
               <p>
-                {m(saved.cap)} 이내 · {saved.pick ? find(saved.pick)?.name : methods[saved.mode]}
+                {limit(saved.cap)} 이내 · {saved.pick ? find(saved.pick)?.name : methods[saved.mode]}
               </p>
               <button
                 className="wide"

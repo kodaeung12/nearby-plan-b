@@ -178,3 +178,7 @@ export function scenario() {
   }
   return { compared, shorter, lessSum, both, soloWins, sharedWins, onlySolo, onlyShared };
 }
+
+// The same rule as the main pages: a kilometre or more is written in km with one decimal.
+export const distanceText = (metres: number) =>
+  metres >= 1000 ? (metres / 1000).toFixed(1) + 'km' : metres.toLocaleString('ko-KR') + 'm';

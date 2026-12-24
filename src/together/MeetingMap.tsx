@@ -3,7 +3,7 @@ import { Coffee, Crosshair, Minus, Plus } from 'lucide-react';
 
 import { drawLocalStreets, loadLocalStreets } from '../mapStreets';
 import { fitCamera, mercator, pixels, screenPoint, type MapSize, type Point } from '../mapProjection';
-import { type Stop, type Route } from './engine';
+import { distanceText, type Stop, type Route } from './engine';
 export const who = (i: number) => (i ? '친구 ' + i : '나');
 export const lines = ['#bc532b', '#34679b', '#18725e', '#8c478a', '#89611b'];
 type Rect = [number, number, number, number];
@@ -25,7 +25,7 @@ export function MeetingMap({
   const [zoom, setZoom] = useState(0),
     [offset, setOffset] = useState<Point>([0, 0]);
   const drag = useRef<{ id: number; x: number; y: number; at: Point } | null>(null);
-  const distance = (num: number) => num.toLocaleString('ko-KR') + 'm';
+  const distance = distanceText;
   const { w, h } = size,
     compact = w < 500;
   const positions = route ? [...pts, route.stop] : pts;
