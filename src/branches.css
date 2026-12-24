@@ -28,6 +28,9 @@
 .forkDemo:hover .forkCallout { transform:translateY(-4px) }
 .quickStarts { margin-top:13px; gap:23px; flex-wrap:wrap }
 .quickStarts .fromHere { margin:0 }
+.quickStarts .resume { flex-basis:100%; justify-content:inherit; min-height:44px; min-width:0; white-space:nowrap }
+.resume b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+.resume svg { flex-shrink:0 }
 .groupEntry { color:var(--pine); gap:7px; font-weight:630; font-size:15px; min-height:40px }
 .groupEntry:hover,.sourceStamp:hover,.branchMap:hover,.routeModes a:hover b,.proofCopy a:hover,.proofSheet th button:hover { text-decoration:underline; text-underline-offset:3px }
 .sourceStamp { font-size:12px; color:#566d64; gap:4px; font-weight:500; width:fit-content; letter-spacing:-.015em; line-height:1.45; min-height:20px }

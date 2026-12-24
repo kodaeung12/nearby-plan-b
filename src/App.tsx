@@ -46,6 +46,8 @@ import {
   tokenCode,
   isKey,
   isLocal,
+  lastStart,
+  lastStartKey,
   origins,
   originPath,
   meetPath,
@@ -359,6 +361,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     };
   }, [base, home, meet, start]);
   const nearest = closest?.start === start ? closest : undefined;
+  useEffect(() => {
+    if (home || meet) return;
+    try {
+      localStorage.setItem(lastStartKey, JSON.stringify(lastStart(start)));
+    } catch {
+      /* Private browsing may not provide storage. */
+    }
+  }, [home, meet, start]);
   useEffect(() => {
     if (!entryTitle.current) entryTitle.current = document.title;
     if (home) document.title = '가려던 카페가 만석이라면? | 여기 옆, 플랜B';

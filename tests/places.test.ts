@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, nearestCafe, lastStart, readLastStart, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -294,4 +294,27 @@ test('직선거리로 가장 가까운 카페는 추천 조합을 바꾸지 않�
   }
   assert.ok(differs > 0, '추천 플랜 B와 가장 가까운 곳이 다른 출발지가 있어야 이 줄이 뜻이 있다');
   assert.equal(nearestCafe('unknown'), undefined);
+});
+
+test('지난번 출발지는 장소 ID와 이름, 지역만 남기고 좌표나 모르는 값은 버린다', () => {
+  const saved = lastStart('daelim');
+  assert.deepEqual(saved, { id: 'daelim', name: '대림창고', label: '서울 성수동' });
+  assert.deepEqual(readLastStart(JSON.stringify(saved)), saved);
+  const national = { id: '51130-0123456789', name: '어느 카페', label: '강원 원주시' };
+  assert.deepEqual(readLastStart(JSON.stringify({ ...national, lat: 37.1, lon: 127.9 })), national);
+  for (const raw of [
+    null,
+    '',
+    '{',
+    'null',
+    '[]',
+    JSON.stringify({ id: 'unknown', name: 'a', label: 'b' }),
+    JSON.stringify({ id: '99999-0123456789', name: 'a', label: 'b' }),
+    JSON.stringify({ id: 'daelim', name: '', label: 'b' }),
+    JSON.stringify({ id: 'daelim', name: 'a'.repeat(81), label: 'b' }),
+    JSON.stringify({ id: 'daelim', name: 1, label: 'b' }),
+    JSON.stringify({ id: 'haerye', name: '해례커피', label: '서울 성수동' }),
+  ]) {
+    assert.equal(readLastStart(raw), undefined, String(raw));
+  }
 });

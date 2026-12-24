@@ -1,8 +1,9 @@
-import { ArrowRight, ChevronDown, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, ChevronDown, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
 import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
-import { areas, planFor, place, span, originPath } from './places';
+import { areas, planFor, place, span, originPath, lastStartKey, readLastStart, type LastStart } from './places';
 
 const neighborhoods = [
   ['성수', '성수'],
@@ -37,6 +38,15 @@ export function Home({
   const cafes = [demo.start, ...demo.pair].map(place);
   const fork = splitPlan(demo.start);
   const team = fork?.pair.map(place) || [];
+  // Storage is read after the first paint so the prerendered home page hydrates unchanged.
+  const [last, setLast] = useState<LastStart>();
+  useEffect(() => {
+    try {
+      setLast(readLastStart(localStorage.getItem(lastStartKey)));
+    } catch {
+      /* Private browsing may not provide storage. */
+    }
+  }, []);
   return (
     <div className="landing">
       <section className="welcome" aria-labelledby="welcomeTitle">
@@ -106,6 +116,19 @@ export function Home({
             </button>
           </div>
           <div className="quickStarts">
+            {last && (
+              <a
+                className="groupEntry resume"
+                href={base + originPath(last.id)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  if (!loading) choose(last.id);
+                }}
+              >
+                <History size={18} /> 지난번 출발지 <b>{last.name}</b> 이어 보기 <ArrowRight size={16} />
+              </a>
+            )}
             <button className="fromHere" onClick={locate} aria-haspopup="dialog">
               <LocateFixed />내 주변 카페 찾기
             </button>

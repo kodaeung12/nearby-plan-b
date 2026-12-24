@@ -280,6 +280,24 @@ export function loadArea(base: string, code: string): Promise<void> {
   requests.set(code, request);
   return request;
 }
+// The home page offers the last start again. Only the place ID and its public name and area are kept.
+export const lastStartKey = 'nearby-plan-b:last-start';
+export type LastStart = { id: string; name: string; label: string };
+export function lastStart(id: Origin): LastStart {
+  const { name, areaLabel } = place(id);
+  return { id, name, label: areaLabel };
+}
+export function readLastStart(raw: string | null): LastStart | undefined {
+  try {
+    const { id, name, label } = JSON.parse(raw || 'null') ?? {};
+    const text = (value: unknown): value is string =>
+      typeof value === 'string' && value.length > 0 && value.length <= 80;
+    if (typeof id !== 'string' || !(isPresetOrigin(id) || tokenCode(id)) || !text(name) || !text(label)) return;
+    return { id, name, label };
+  } catch {
+    return;
+  }
+}
 export const questionLink = (v: Venue) =>
   v.slug ? 'https://www.genrank.com/ko-kr/q/' + v.slug : 'https://www.genrank.com/ko-kr/';
 export const meetPath = (id: string) =>
