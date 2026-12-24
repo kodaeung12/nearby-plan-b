@@ -632,6 +632,10 @@ async function checkDiscoveries(viewport, mobile) {
     assert.match(await finding.getByRole('heading').innerText(), /둘이 나눠 찾으면 전국 [\d,]+곳에서\s*AI 답에 없던 두 곳이 나와요/);
     assert.match(await finding.innerText(), /출발지 [\d,]+곳의 첫 조합[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
     assert.match(await finding.locator('.sourceStamp').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+    const calendar = finding.getByRole('link', { name: '달력에 넣기' });
+    const file = await page.request.get(new URL(await calendar.getAttribute('href'), page.url()).href);
+    assert.ok(file.ok(), '달력 파일 응답 상태: ' + file.status());
+    assert.match(await file.text(), /BEGIN:VCALENDAR[^]*RRULE:FREQ=WEEKLY;BYDAY=WE[^]*END:VCALENDAR/);
     await page.locator('.areaJumps').getByRole('button', { name: '강남' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('heading', { name: /나눠 찾을 출발 카페/ }).waitFor();

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight, CalendarCheck, ChevronDown, ChevronRight, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarCheck, CalendarPlus, ChevronDown, ChevronRight, History, LocateFixed, MapPin, Route, Split, Users } from 'lucide-react';
 import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
@@ -247,6 +247,12 @@ export function Home({
               {weekLabel()}에 AI {dataset.models.length}곳이 말한 성수 카페 {news.now}곳 중 {news.fresh}곳은
               한 주 전 답에 없던 곳이에요. 한 주 전에 있던 {news.gone}곳은 빠졌어요. 그래서 4주 기록을 함께
               봐요.
+            </p>
+            <p className="nextWeek">
+              새 주 자료는 수요일 오전에 받아 검토한 뒤 올려요.
+              <a href={base + 'weekly.ics'} download="plan-b-weekly.ics">
+                <CalendarPlus size={15} /> 달력에 넣기
+              </a>
             </p>
           </div>
           <div className="findingSheet">
