@@ -13,7 +13,17 @@ import {
   type Origin,
   type Pick,
 } from '../src/places';
-import { base, brand, escapeMarkup, metadata, site, togetherPage, type SharePage } from './page-meta';
+import {
+  areaPage,
+  base,
+  brand,
+  escapeMarkup,
+  metadata,
+  site,
+  startPage,
+  togetherPage,
+  type SharePage,
+} from './page-meta';
 import { writeShareImage } from './share-image';
 import { writeTogether } from './together-build';
 
@@ -28,6 +38,14 @@ const output = 'dist';
 const rootPlaceholder = '<div id="root"></div>';
 const metaPlaceholder = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 
+// Whether a district's default plan is far can only be told once its cafes are known.
+const areaRows = new Map<string, string>();
+for (const { code } of areas) {
+  const data = await readFile(join('public', 'korea', `${code}.json`), 'utf8');
+  registerArea(code, JSON.parse(data));
+  areaRows.set(code, data);
+}
+
 const pages: Page[] = [
   {
     path: '',
@@ -36,17 +54,7 @@ const pages: Page[] = [
       '전국에서 가려던 카페를 고르세요. GenRank의 4주간 AI 추천 기록과 직선거리로 근처 두 곳을 골라요. 친구와 한 곳씩 나눠 확인하고 자리 잡은 곳의 지도를 보내세요.',
     card: { headline: ['가려던 카페가', '만석이라면?'], caption: '친구와 한 곳씩 나눠 찾아요', map: 'alternatives' },
   },
-  ...origins.map((start): Page => {
-    const venue = place(start);
-    return {
-      path: `seongsu/${start}/`,
-      start,
-      listName: `${venue.name} 근처 대안 카페`,
-      title: `${venue.name} 근처 대안 카페 | ${brand}`,
-      description: `${venue.name}에서 자리를 찾기 어렵다면, AI 한 곳이 반복해 언급한 근처 대안 카페와 직선거리를 지도에서 살펴보세요.`,
-      card: { headline: [venue.name, '근처 대안 카페'], caption: '거리와 AI 추천 기록을 비교해요', map: 'alternatives' },
-    };
-  }),
+  ...origins.map((start): Page => ({ path: `seongsu/${start}/`, start, ...startPage(start) })),
   ...picks.map((meet): Page => {
     const venue = place(meet);
     return {
@@ -58,14 +66,11 @@ const pages: Page[] = [
       card: { headline: [venue.name, '여기서 만나요'], caption: '카페 위치와 주소를 확인해요', map: 'meeting' },
     };
   }),
-  ...areas.map(({ code, label, start }): Page => ({
-    path: `area/${code}/`,
-    start,
-    areaCode: code,
-    listName: `${label} 근처 대안 카페`,
-    title: `${label} 카페가 만석일 때 갈 곳 | ${brand}`,
-    description: `${label}에서 약속한 카페가 만석이라면, 근처 카페 후보와 직선거리를 확인하고 새 약속 장소를 공유하세요.`,
-    card: { headline: [label, '카페가 만석일 때'], caption: '근처 카페 두 곳을 찾아봐요', map: 'alternatives' },
+  ...areas.map((area): Page => ({
+    path: `area/${area.code}/`,
+    start: area.start,
+    areaCode: area.code,
+    ...areaPage(area),
   })),
   {
     path: 'meet/',
@@ -132,9 +137,7 @@ await mkdir(join(output, 'share'), { recursive: true });
 for (const page of pages) {
   let areaData = '';
   if (page.areaCode) {
-    const data = await readFile(join('public', 'korea', `${page.areaCode}.json`), 'utf8');
-    const rows = JSON.parse(data);
-    registerArea(page.areaCode, rows);
+    const rows = JSON.parse(areaRows.get(page.areaCode)!);
     // Hydrate a direct district visit without waiting for a second network request.
     const json = JSON.stringify(rows).replaceAll('<', '\\u003c');
     areaData = `<script type="application/json" id="area-data" data-code="${page.areaCode}">${json}</script>`;

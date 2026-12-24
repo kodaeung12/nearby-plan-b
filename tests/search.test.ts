@@ -220,7 +220,7 @@ test('검색어와 도시에 맞는 색인 조각만 고른다', () => {
 
 test('나눈 색인을 합치면 원래 색인과 같고, 필요한 조각만으로도 검색 결과가 같다', async () => {
   const whole: Record<string, [string, string, string][]> = JSON.parse(
-    readFileSync(new URL('../public/korea/search.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../data/search.json', import.meta.url), 'utf8'),
   );
   const shards = splitSearch(whole);
   const merged = Object.assign({}, ...Object.values(shards));

@@ -1,3 +1,5 @@
+import { farLegs, place, planFor, type Origin } from '../src/places';
+
 export const brand = '여기 옆, 플랜B';
 export const base = process.env.SITE_BASE || '/';
 export const publishedSite = new URL('https://kodaeung12.github.io/nearby-plan-b/');
@@ -27,6 +29,34 @@ export const togetherPage: SharePage = {
     map: 'group',
   },
 };
+
+type ListPage = Omit<SharePage, 'path'> & { listName: string };
+
+// Past the wording limit the title, description and share image stop calling the plan nearby, as the page itself does.
+const farStart = (start: Origin) => farLegs(start, planFor(start).pair).length > 0;
+
+export function startPage(start: Origin): ListPage {
+  const { name } = place(start);
+  const far = farStart(start);
+  const tail = far ? '대신 갈 카페' : '근처 대안 카페';
+  return {
+    listName: `${name} ${tail}`,
+    title: `${name} ${tail} | ${brand}`,
+    description: `${name}에서 자리를 찾기 어렵다면, AI 한 곳이 반복해 언급한 ${far ? '' : '근처 '}대안 카페와 직선거리를 지도에서 살펴보세요.`,
+    card: { headline: [name, tail], caption: '거리와 AI 추천 기록을 비교해요', map: 'alternatives' },
+  };
+}
+
+// The district's rows have to be registered before this is called.
+export function areaPage({ label, start }: { label: string; start: Origin }): ListPage {
+  const near = farStart(start) ? '' : '근처 ';
+  return {
+    listName: `${label} ${near}대안 카페`,
+    title: `${label} 카페가 만석일 때 갈 곳 | ${brand}`,
+    description: `${label}에서 약속한 카페가 만석이라면, ${near}카페 후보와 직선거리를 확인하고 새 약속 장소를 공유하세요.`,
+    card: { headline: [label, '카페가 만석일 때'], caption: `${near}카페 두 곳을 찾아봐요`, map: 'alternatives' },
+  };
+}
 
 export function escapeMarkup(value: string) {
   return value

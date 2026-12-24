@@ -174,7 +174,8 @@ for (const z of labels.values()) {
 }
 assert.equal(meta.areas.length, 256);
 meta.areas.sort((a, b) => a.label.localeCompare(b.label, 'ko'));
-writeFileSync(join(out, 'search.json'), JSON.stringify(search) + '\n');
+// The whole index is only the input of scripts/build-search.ts, so it stays out of the published folder.
+writeFileSync('data/search.json', JSON.stringify(search) + '\n');
 writeFileSync('data/areas.json', JSON.stringify(meta, null, 2) + '\n');
 console.log(
   'Areas, venues, AI, one-service repeats, questions with matches:',

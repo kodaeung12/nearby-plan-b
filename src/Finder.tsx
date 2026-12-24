@@ -634,12 +634,15 @@ export function Finder({
           {discoveries.length > 0 && (
             <>
               <h3>
-                언급한 AI의 답엔 없던 두 곳
+                나눠 찾을 출발 카페
                 <small>
-                  나눠 찾기 · {lead.length > top.length ? lead.length + '곳 중 ' : ''}
+                  {lead.length > top.length ? lead.length + '곳 중 ' : ''}
                   {top.length}곳
                 </small>
               </h3>
+              <p className="leadNote">
+                여기서 나눠 찾으면 언급한 AI의 답엔 없던 두 곳이 나와요.
+              </p>
               <SourceStamp venue={place(discoveries[0].id)} />
               <CafeLinks
                 hits={discoveries}

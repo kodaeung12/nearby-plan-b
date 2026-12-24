@@ -12,8 +12,10 @@ export function splitSearch(search: Record<string, Rows>) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  // The whole index lives outside public/, so only the shards are served and deployed.
   const dir = new URL('../public/korea/', import.meta.url);
-  const shards = splitSearch(JSON.parse(readFileSync(new URL('search.json', dir), 'utf8')));
+  const whole = new URL('../data/search.json', import.meta.url);
+  const shards = splitSearch(JSON.parse(readFileSync(whole, 'utf8')));
   for (const file of readdirSync(dir)) if (/^search-\d\d\.json$/.test(file)) rmSync(new URL(file, dir));
   for (const [shard, rows] of Object.entries(shards))
     writeFileSync(new URL(`search-${shard}.json`, dir), JSON.stringify(rows) + '\n');

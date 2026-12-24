@@ -627,10 +627,11 @@ async function checkDiscoveries(viewport, mobile) {
   page.setDefaultTimeout(15000);
   try {
     await page.goto(base.href);
-    assert.match(await page.locator('.demoNote').innerText(), /전국 [\d,]+곳의 출발지/);
+    assert.match(await page.locator('.demoNote').innerText(), /전국 [\d,]+곳의 출발지[^]*지역을 고르면 그 출발지부터 보여요/);
     await page.locator('.areaJumps').getByRole('button', { name: '강남' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('heading', { name: /언급한 AI의 답엔 없던 두 곳/ }).waitFor();
+    await dialog.getByRole('heading', { name: /나눠 찾을 출발 카페/ }).waitFor();
+    assert.match(await dialog.locator('.leadNote').innerText(), /여기서 나눠 찾으면 언급한 AI의 답엔 없던 두 곳이 나와요/);
     await assertNoOverflow(page, '답에 없던 두 곳 목록');
     assert.match(await dialog.locator('.sourceStamp').first().getAttribute('href'), /genrank\.com/);
     await dialog.locator('.hitList').first().getByRole('link').first().click();

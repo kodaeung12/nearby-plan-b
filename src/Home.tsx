@@ -186,7 +186,7 @@ export function Home({
             <>
               {' '}
               전국 {study.splitOutside.toLocaleString('ko-KR')}곳의 출발지에서는 둘이 나눠 찾을 때 그 카페를
-              언급한 AI의 답엔 없던 두 곳이 나와요. 지역을 고르면 먼저 보여요.
+              언급한 AI의 답엔 없던 두 곳이 나와요. 지역을 고르면 그 출발지부터 보여요.
             </>
           )}
           <SourceStamp venue={cafes[0]}/>
