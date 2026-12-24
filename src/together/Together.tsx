@@ -811,6 +811,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
                 </div>
                 {!valid.length && <p>이 조건에 맞는 후보가 없어요. 내 이동 한도를 늘려 보세요.</p>}
                 <p>‘최장’은 가장 멀리 이동하는 사람의 거리예요. 모든 수치는 직선거리예요.</p>
+                {sourceLink}
               </section>
             )}
             {tab === 2 && (
