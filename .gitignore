@@ -1,5 +1,6 @@
 node_modules/
 public/together/index.html
+public/korea/search-*.json
 tmp/
 dist/
 .env*

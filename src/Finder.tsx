@@ -23,6 +23,8 @@ import {
   matchesRegion,
   regionAreaCode,
   parseCafeQuery,
+  searchShard,
+  searchShards,
   type SearchIndex,
 } from './searchIndex';
 
@@ -45,8 +47,42 @@ const cities = [
   '경남',
   '제주',
 ];
-let index: SearchIndex | undefined;
-let download: Promise<SearchIndex> | undefined;
+// The national index arrives in regional pieces. A search that names a region only needs its piece.
+type Directory = { index: SearchIndex; shards: ReadonlySet<string> };
+const shardCount = new Set(areas.map(({ code }) => searchShard(code))).size;
+const shardRows: Record<string, [string, string, string][]> = {};
+const shardRequests = new Map<string, Promise<void>>();
+const shardsLoaded = new Set<string>();
+let built: Directory | undefined;
+function loadShards(base: string, shards: string[]) {
+  const requests = shards.map((shard) => {
+    let request = shardRequests.get(shard);
+    if (!request) {
+      request = fetch(base + 'korea/search-' + shard + '.json')
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json();
+        })
+        .then((rows) => {
+          Object.assign(shardRows, rows);
+          shardsLoaded.add(shard);
+        })
+        .catch((e) => {
+          shardRequests.delete(shard);
+          throw e;
+        });
+      shardRequests.set(shard, request);
+    }
+    return request;
+  });
+  return Promise.all(requests).then(async () => {
+    if (built && shards.every((shard) => built!.shards.has(shard))) return built;
+    const included = new Set(shardsLoaded);
+    const next = { index: await buildSearchIndex(shardRows, areas), shards: included };
+    if (!built || next.shards.size >= built.shards.size) built = next;
+    return next;
+  });
+}
 const featuredCafes = [...origins, ...picks].map((id) => {
   const v = place(id);
   return {
@@ -233,7 +269,7 @@ export function Finder({
 }: FinderProps) {
   const [input, setInput] = useState(snapshot?.input ?? '');
   const [city, setCity] = useState(snapshot?.city ?? (cities.includes(region) ? region : ''));
-  const [directory, setDirectory] = useState(index);
+  const [directory, setDirectory] = useState(built);
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(0);
@@ -248,7 +284,9 @@ export function Finder({
   const zone = areaByCode.get(code);
   const local = !!zone;
   const areaName = region === '홍대' || region === '성수' ? region : zone?.label;
-  const wantIndex = !local && (!!input || expanded);
+  const need = useMemo(() => (local ? [] : searchShards(delayed, city)), [local, delayed, city]);
+  const needKey = need.join();
+  const ready = !!directory && need.every((shard) => directory.shards.has(shard));
   useEffect(() => {
     if (home || snapshot || !window.matchMedia('(pointer:fine)').matches) return;
     const id = window.setTimeout(() => ref.current?.focus(), 0);
@@ -268,6 +306,7 @@ export function Finder({
   }, [home, expanded]);
   useEffect(() => {
     let live = true;
+    let wait: number | undefined;
     const onError = () => {
       if (live) setFailed(true);
     };
@@ -277,28 +316,23 @@ export function Finder({
           if (live) setLoaded((n) => n + 1);
         })
         .catch(onError);
-    else if (wantIndex && !directory) {
-      download ??= fetch(base + 'korea/search.json')
-        .then((r) => {
-          if (!r.ok) throw Error();
-          return r.json();
-        })
-        .then((data) => buildSearchIndex(data, areas))
-        .then((data) => (index = data))
-        .catch((e) => {
-          download = undefined;
-          throw e;
-        });
-      download
-        .then((data) => {
-          if (live) setDirectory(data);
-        })
-        .catch(onError);
+    else if (need.length && !ready) {
+      const start = () =>
+        loadShards(base, need)
+          .then((data) => {
+            if (live) setDirectory(data);
+          })
+          .catch(onError);
+      // A name without a region needs every piece. Wait for a pause so that
+      // typing a region name does not fetch the whole country on its first letter.
+      if (need.length < shardCount) start();
+      else wait = window.setTimeout(start, 400);
     }
     return () => {
       live = false;
+      clearTimeout(wait);
     };
-  }, [base, code, local, directory, retry, wantIndex]);
+  }, [base, code, local, needKey, ready, retry]);
   const localCafes = useMemo(
     () =>
       local
@@ -327,8 +361,8 @@ export function Finder({
     () =>
       local
         ? localCafes.filter((v) => matchCafeQuery(query, v.search, true) !== null)
-        : searchIndex(delayed, city, directory),
-    [local, localCafes, query, delayed, city, directory],
+        : searchIndex(delayed, city, ready ? directory.index : undefined),
+    [local, localCafes, query, delayed, city, directory, ready],
   );
   const hits = local || q ? [...featured, ...scoped] : [];
   // Exact place names use the same geographic scope as the results below the buttons.
@@ -352,7 +386,7 @@ export function Finder({
                     : !q || keys.some((key) => key.includes(q))),
             )
             .map(({ area }) => area);
-  const busy = local ? !areaVenues(code).length : !!q && !directory;
+  const busy = local ? !areaVenues(code).length : !!q && !ready;
   // Keep the search on its own navigation entry. No queries or coordinates go into share URLs.
   function listElement() {
     return home ? root.current?.querySelector('.suggestions') : root.current?.closest('dialog');

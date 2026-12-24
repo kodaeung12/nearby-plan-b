@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import catalog from '../data/areas.json';
 import {
@@ -9,7 +10,10 @@ import {
   parseCafeQuery,
   regionAreaCode,
   searchIndex,
+  searchShard,
+  searchShards,
 } from '../src/searchIndex';
+import { splitSearch } from '../scripts/build-search';
 
 const areas = [
   { code: '11200', city: '서울', label: '서울 성동구', aliases: ['성수'] },
@@ -198,4 +202,64 @@ test('동일 상호와 동의 지점이 화면 결과 한도를 벗어나도 주
     ['11200-a'],
   );
   assert.equal(searchIndex('카페', '부산', index)[0].needsAddress, undefined);
+});
+
+test('검색어와 도시에 맞는 색인 조각만 고른다', () => {
+  const gangnam = { code: '11680', city: '서울', label: '서울 강남구', aliases: ['강남'] };
+  const all = [...areas, gangnam];
+  assert.equal(searchShard('26350'), '26');
+  assert.deepEqual(searchShards('성수 투썸', '', all), ['11']);
+  assert.deepEqual(searchShards('해운대', '', all), ['26']);
+  assert.deepEqual(searchShards('부산 비비비당', '', all), ['26']);
+  assert.deepEqual(searchShards('카페', '부산', all), ['26']);
+  assert.deepEqual(searchShards('강남', '부산', all), ['26']);
+  assert.deepEqual(searchShards('스타벅스', '', all), ['11', '26']);
+  assert.deepEqual(searchShards('강남커피', '', all), ['11', '26']);
+  assert.deepEqual(searchShards(' - ', '', all), []);
+});
+
+test('나눈 색인을 합치면 원래 색인과 같고, 필요한 조각만으로도 검색 결과가 같다', async () => {
+  const whole: Record<string, [string, string, string][]> = JSON.parse(
+    readFileSync(new URL('../public/korea/search.json', import.meta.url), 'utf8'),
+  );
+  const shards = splitSearch(whole);
+  const merged = Object.assign({}, ...Object.values(shards));
+  assert.deepEqual(merged, whole);
+  assert.deepEqual(Object.keys(merged).sort(), catalog.areas.map(({ code }) => code).sort());
+  for (const [shard, part] of Object.entries(shards)) {
+    assert.match(shard, /^\d\d$/);
+    for (const code of Object.keys(part)) assert.equal(searchShard(code), shard);
+  }
+  assert.deepEqual(
+    Object.keys(shards).sort(),
+    [...new Set(catalog.areas.map(({ code }) => searchShard(code)))].sort(),
+  );
+
+  const full = await buildSearchIndex(whole, catalog.areas);
+  const cases: [string, string][] = [
+    ['성수 투썸플레이스', ''],
+    ['홍대 아지트', ''],
+    ['부산 비비비당', ''],
+    ['성남 스타벅스', ''],
+    ['서울특별시 강남구', ''],
+    ['강원 춘천시 온의동', ''],
+    ['경남 고성군 카페', ''],
+    ['중구 스타벅스', ''],
+    ['강남', '부산'],
+    ['스타벅스', '제주'],
+    ['스타벅스', ''],
+    ['강남커피', ''],
+    ['업소명없음', ''],
+  ];
+  for (const [query, city] of cases) {
+    const need = searchShards(query, city);
+    assert.ok(need.length, query);
+    const partial = await buildSearchIndex(
+      Object.assign({}, ...need.map((shard) => shards[shard])),
+      catalog.areas,
+    );
+    assert.deepEqual(searchIndex(query, city, partial), searchIndex(query, city, full), query + '|' + city);
+  }
+  assert.equal(searchShards('성수 투썸플레이스', '').length, 1);
+  assert.equal(searchShards('스타벅스', '').length, Object.keys(shards).length);
 });
