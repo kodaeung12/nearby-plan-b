@@ -71,6 +71,30 @@ test('지역 쪽 설명은 그 지역의 카페 수와 AI 기록 수, 질문을 
   for (const text of [withRecord, plain]) assert.match(text, /만석이라면, (근처 )?카페 후보와 직선거리/);
 });
 
+test('AI 기록의 질문이 둘인 지역의 설명은 두 질문을 기록이 많은 순서로 함께 적는다', () => {
+  const tallies: [string, string, [string, number][]][] = [];
+  for (const { code, label } of areas) {
+    registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
+    const tally = new Map<string, number>();
+    for (const id of areaVenues(code)) {
+      const { active, question } = place(id);
+      if (active && question) tally.set(question, (tally.get(question) || 0) + 1);
+    }
+    if (tally.size > 1) tallies.push([code, label, [...tally].sort((x, y) => y[1] - x[1])]);
+  }
+  // 2026-12-20 게시본: 다섯 지역, 모두 질문 둘
+  assert.deepEqual(tallies.map(([, label]) => label).sort(), ['광주 서구', '대구 수성구', '대전 서구', '부산 부산진구', '인천 연수구']);
+  for (const [code, label, tally] of tallies) {
+    assert.equal(tally.length, 2, label);
+    const zone = areaByCode.get(code)!;
+    assert.equal(tally[0][1] + tally[1][1], zone.ai, label);
+    const text = areaPage(zone).description;
+    assert.ok(text.includes(`GenRank의 4주 AI 추천 기록(‘${tally[0][0]}’, ‘${tally[1][0]}’)이 있어요.`), text);
+  }
+  // 대전 서구: 둔산 질문 20곳, 대전 질문 12곳
+  assert.match(areaPage(areaByCode.get('30170')!).description, /32곳에 GenRank의 4주 AI 추천 기록\(‘둔산 카페 추천해 줘’, ‘대전 카페 추천해 줘’\)이 있어요\./);
+});
+
 test('AI 3곳 이상이 언급한 카페는 제 이름과 플랜 B·C, 직선거리를 적은 쪽을 따로 갖는다', () => {
   for (const { code } of areas)
     registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
