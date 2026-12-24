@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   areaMap, areaVenues, dataset, describe, distance, genrank, isKey, isOrigin, isPick, metres, nextPair,
   options, origins, picks, place, planFor, planUrl, readPlan, registerArea, routeTotal, shareText,
-  sourceUrl, span, type Plan,
+  sourceUrl, span, farLegs, nearLimit, areaByCode, type Plan,
 } from '../src/places';
 import { splitFacts, splitOptions } from '../src/split';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan } from '../src/scout';
@@ -246,4 +246,25 @@ test('둘이 나눠 찾기는 잘못된 ID와 중복 목적지를 거른다', ()
   ]) {
     assert.throws(() => splitFacts('daelim', pair as [string, string]), RangeError);
   }
+});
+
+test('직선 500m를 넘는 구간이 있으면 근처라고 부르지 않는다', () => {
+  assert.equal(nearLimit, 500);
+  // 대림창고 → 해례커피 약 390m → 따우전드 약 260m
+  const seongsu = planFor('daelim');
+  assert.deepEqual(farLegs(seongsu.start, seongsu.pair), []);
+
+  const code = '51130';
+  registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
+  const wonju = planFor(areaByCode.get(code)!.start);
+  const first = distance(wonju.start, wonju.pair[0]);
+  assert.ok(first > 500 && first <= 1400, String(first));
+  const far = farLegs(wonju.start, wonju.pair);
+  assert.deepEqual(far[0], { from: wonju.start, to: wonju.pair[0], metres: first });
+  assert.equal(far.length, distance(...wonju.pair) > 500 ? 2 : 1);
+  // 두 번째 카페로 넘어간 뒤에는 남은 구간만 본다.
+  assert.deepEqual(
+    farLegs(wonju.pair[0], wonju.pair.slice(1)).map(({ from }) => from),
+    far.slice(1).map(({ from }) => from),
+  );
 });

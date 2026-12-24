@@ -39,6 +39,7 @@ import {
   dateLabel,
   describe,
   distance,
+  farLegs,
   loadArea,
   areaCode,
   validCode,
@@ -156,6 +157,11 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const selected = focus && spots.find((v) => v.id === focus.id);
   const strict = left.length > 0 && left.every((id) => place(id).qualified);
   const distant = left.some((id, i) => distance(id, spots[i].id) > 1700);
+  // Past the limit the copy gives the straight-line distance instead of calling the stop nearby.
+  const far = split ? [] : farLegs(current, left);
+  const farText = far
+    .map((leg) => (leg.from === start ? '플랜 B까지' : '플랜 B에서 C까지') + ' 직선 ' + metres(leg.metres))
+    .join(', ');
   function jump(id: string) {
     if (meet) {
       info(meet);
@@ -334,6 +340,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       clearTimeout(timer.current);
     };
   }, [base, meet]);
+  const farStart = farLegs(start, plan.pair).length > 0;
   useEffect(() => {
     if (!entryTitle.current) entryTitle.current = document.title;
     if (home) document.title = '가려던 카페가 만석이라면? | 여기 옆, 플랜B';
@@ -343,8 +350,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       document.title =
         !initialHome && start === initial
           ? entryTitle.current
-          : source.name + ' 근처 카페 | 여기 옆, 플랜B';
-  }, [home, initialHome, start, meeting, initial, source.name, plan.scout, mine.name]);
+          : source.name + (farStart ? ' 대신 갈 카페' : ' 근처 카페') + ' | 여기 옆, 플랜B';
+  }, [home, initialHome, start, meeting, initial, source.name, plan.scout, mine.name, farStart]);
   function toggle(id: Pick) {
     if (!isKey(id)) return;
     const saved = bookmarks.includes(id);
@@ -621,13 +628,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       <>{source.short} 언급 AI {source.active}곳의 답에 없던 <strong>두 곳</strong>을 찾았어요.</>
                     ) : strict ? (
                       <>
-                        AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
+                        AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 {far.length ? '' : '근처 '}카페를 찾아봤어요.
                       </>
                     ) : left.some((id) => place(id).active) ? (
                       'AI 언급 기록이 있는 곳을 우선했어요. 카페를 누르면 지도가 이동해요.'
                     ) : (
                       '두 곳 모두 AI 언급 기록이 없어 거리 기준으로 골랐어요.'
                     )}
+                    {far.length > 0 && ' ' + farText + '예요.'}
                   </p>
                 ) : (
                   <p>
@@ -683,7 +691,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
               <section className="choices" aria-label="대안 카페">
                 <div className="rowHead">
                   <h2>
-                    {!step ? '근처 플랜 B · C' : step === 1 ? '다음 플랜 C' : '주변 카페'}
+                    {!step ? (far.length ? '플랜 B · C' : '근처 플랜 B · C') : step === 1 ? '다음 플랜 C' : '주변 카페'}
                     {step < 2 && <span>{left.length}곳</span>}
                   </h2>
                   {step > 0 ? (

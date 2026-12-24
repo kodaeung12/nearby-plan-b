@@ -327,6 +327,15 @@ export type Plan = { start: Origin; pair: [Pick, Pick]; step: number };
 export function routeTotal(start: Key, pair: Pick[]) {
   return pair.reduce((sum, x, i) => sum + distance(i ? pair[i - 1] : start, x), 0);
 }
+// A stop farther than this in a straight line is not called "nearby" on screen.
+// The 1.4 km below is how far the search looks, not how far counts as close.
+export const nearLimit = 500;
+export function farLegs(current: Key, left: readonly Pick[]) {
+  return left
+    .map((to, i) => ({ from: i ? left[i - 1] : current, to }))
+    .map((leg) => ({ ...leg, metres: distance(leg.from, leg.to) }))
+    .filter((leg) => leg.metres > nearLimit);
+}
 const combinations = new Map<string, [string, string][]>();
 const nearbyRadius = 1400;
 
