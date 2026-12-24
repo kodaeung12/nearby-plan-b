@@ -35,6 +35,7 @@ import { splitFacts } from './split';
 import { Dialog, ext, Guide, Method, SaveButton, Saved, Share, VenueInfo } from './Details';
 import {
   areaMap,
+  dataset,
   dateLabel,
   describe,
   distance,
@@ -335,7 +336,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   }, [base, meet]);
   useEffect(() => {
     if (!entryTitle.current) entryTitle.current = document.title;
-    if (home) document.title = '여기 옆, 플랜B | 가려던 카페가 만석이라면?';
+    if (home) document.title = '가려던 카페가 만석이라면? | 여기 옆, 플랜B';
     else if (meeting) document.title = meeting.name + '에서 만나요 | 여기 옆, 플랜B';
     else if (plan.scout) document.title = mine.name + ' 확인하기 | 여기 옆, 플랜B';
     else
@@ -568,6 +569,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 <Info />
                 {meeting.active ? '카페 정보와 AI 언급 기록' : '카페 정보와 출처'}
               </button>
+              <SourceStamp venue={meeting} />
               <img className="street" src={base + 'street.webp'} alt="" />
             </div>
             <div className="mapShell">{renderMap(false)}</div>
@@ -619,7 +621,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       <>{source.short} 언급 AI {source.active}곳의 답에 없던 <strong>두 곳</strong>을 찾았어요.</>
                     ) : strict ? (
                       <>
-                        AI 6곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
+                        AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 근처 카페를 찾아봤어요.
                       </>
                     ) : left.some((id) => place(id).active) ? (
                       'AI 언급 기록이 있는 곳을 우선했어요. 카페를 누르면 지도가 이동해요.'
@@ -732,6 +734,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                           <span className="number" aria-label={'플랜 ' + (n === 1 ? 'B' : 'C')}>
                             {n === 1 ? 'B' : 'C'}
                           </span>
+                          <small className="sample">예시 이미지</small>
                         </button>
                         <div className="cardInfo">
                           <div className="cardTitle">

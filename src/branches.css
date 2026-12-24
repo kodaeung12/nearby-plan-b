@@ -199,3 +199,14 @@
   .proofSheet th,.proofSheet td { font-size:11px; }
   .pairSend .btn { font-size:12px }
 }
+
+/* Phones: keep the standalone controls at least 44px tall for one-handed taps. */
+@media (max-width:880px) {
+  .topbar nav button,.topbar .findBar { min-height:44px; min-width:44px; justify-content:center }
+  .homeFinder .searchField input { min-height:44px }
+  .areaJumps button,.quickStarts .fromHere,.groupEntry { min-height:44px }
+  .routeModes button,.mobileTabs button,.rowHead button,.disclaimer button { min-height:44px }
+  .btn,.btn.primary,.actions .skip,.swapWho { min-height:44px }
+  .sheetHead .iconBtn { min-width:44px; min-height:44px }
+  .card .save.iconBtn,.half .save.iconBtn { min-width:44px; min-height:44px; margin:-6px -8px -6px 0 }
+}

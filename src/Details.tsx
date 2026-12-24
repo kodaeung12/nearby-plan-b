@@ -28,6 +28,7 @@ import {
   isLocal,
   origins,
   areas,
+  questionCount,
   type Key,
   type Pick,
   type Venue,
@@ -174,9 +175,9 @@ export function Method({ venue }: { venue: Venue }) {
         <div>
           <dt>한 AI만 여러 번 언급한 곳</dt>
           <dd>
-            GenRank의 지역별 카페 질문 75개에서 4주간의 응답을 비교했어요. 여섯 서비스 중 한 곳에서만 2주
-            이상 나온 카페를 우선하고, 추가 모델에도 나온 곳은 단독 표시에서 제외해요. 네이버 AI탭과 AI
-            브리핑은 따로 세요.
+            GenRank의 지역별 카페 질문 {questionCount}개에서 4주간의 응답을 비교했어요.{' '}
+            {dataset.models.length}개 서비스 중 한 곳에서만 2주 이상 나온 카페를 우선하고, 추가 모델에도
+            나온 곳은 단독 표시에서 제외해요. 네이버 AI탭과 AI 브리핑은 따로 세요.
           </dd>
         </div>
         <div>
@@ -269,7 +270,7 @@ export function Evidence({ venue: v }: { venue: Venue }) {
       <p>
         {v.qualified
           ? v.model + '만 4주 중 ' + v.count + '주 언급했어요.'
-          : '6개 서비스 중 ' + v.active + '곳이 언급했어요.'}{' '}
+          : dataset.models.length + '개 서비스 중 ' + v.active + '곳이 언급했어요.'}{' '}
         {v.id === 'thousand' && '지점이 불분명한 ‘따우전드 커피’ 기록은 뺐어요.'}
       </p>
       {!isLocal(v.id) && (

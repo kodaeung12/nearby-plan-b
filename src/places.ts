@@ -198,6 +198,7 @@ export function place(id: Key): Venue {
 type Evidence = [string, string, string, number[], number, number[][] | null];
 type Row = [string, string, string, number, number, string, string, Evidence?];
 const questions: Record<string, string> = catalog.questions;
+export const questionCount = Object.keys(questions).length;
 function registerVenue(zone: Area, [token, name, addr, lat, lon, dong, cat, e]: Row) {
   const id = zone.code + '-' + token;
   if (!tokenCode(id) || !Number.isFinite(lat) || !Number.isFinite(lon))
@@ -313,8 +314,11 @@ export function distance(a: Key, b: Key) {
     )
   );
 }
-export const metres = (value: number) =>
-  value >= 1000 ? (value / 1000).toFixed(1) + 'km' : Math.max(1, Math.round(value / 10)) * 10 + 'm';
+export const metres = (value: number) => {
+  // 995 m rounds up to a full kilometre, so it uses the same unit as 1,000 m.
+  const rounded = Math.max(1, Math.round(value / 10)) * 10;
+  return rounded >= 1000 ? (value / 1000).toFixed(1) + 'km' : rounded + 'm';
+};
 export const span = (a: Key, b: Key) => metres(distance(a, b));
 export const dateLabel = dataset.week.replaceAll('-', '.');
 export const areaMap = (key: Key) =>

@@ -579,9 +579,52 @@ async function run(viewport, mobile) {
   }
 }
 
+async function checkLoadFailure(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(base.href);
+    let blocked = true;
+    await context.route('**/korea/*.json', (r) => (blocked ? r.abort() : r.continue()));
+    const field = page.getByRole('textbox', { name: '지역 또는 카페 이름 검색' });
+    const failure = page.locator('.finder').getByRole('alert');
+    const retry = page.getByRole('button', { name: '카페 정보를 다시 불러오기' });
+
+    // The national index fails on the first keystroke.
+    await field.fill('스타벅스');
+    await failure.waitFor();
+    assert.match(await failure.innerText(), /불러오지 못했어요/);
+    await assertNoOverflow(page, '검색 색인 실패 안내');
+    blocked = false;
+    await retry.click();
+    await page.locator('.hitList a').first().waitFor();
+    assert.equal(await failure.count(), 0, '다시 불러온 뒤에는 실패 안내가 사라져야 합니다.');
+
+    // A district list fails inside the dialog.
+    blocked = true;
+    await field.fill('');
+    await page.locator('.areaJumps').getByRole('button', { name: '강남' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('alert').waitFor();
+    assert.match(await dialog.getByRole('alert').innerText(), /불러오지 못했어요/);
+    blocked = false;
+    await dialog.getByRole('button', { name: '카페 정보를 다시 불러오기' }).click();
+    await dialog.locator('.hitList a').first().waitFor();
+    assert.equal(await dialog.getByRole('alert').count(), 0);
+    console.log(`통과 불러오기 실패 안내 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 불러오기 실패 안내 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await run({ width: 1440, height: 900 }, false);
   await run({ width: 360, height: 800 }, true);
+  await checkLoadFailure({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();
 }

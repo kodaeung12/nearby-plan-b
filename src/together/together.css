@@ -1952,3 +1952,34 @@ dialog input {
     animation: none;
   }
 }
+
+/* Phones: keep the standalone controls at least 44px for one-handed taps. */
+@media (max-width: 760px) {
+  .cycler button,
+  .dialogBody .round,
+  .friends .add {
+    width: 44px;
+    height: 44px;
+  }
+  .cycler {
+    gap: 6px;
+  }
+  .mark {
+    width: 44px;
+    height: 44px;
+  }
+  .tools button {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .person,
+  .quickGroups button,
+  .groups button,
+  .wide {
+    min-height: 44px;
+  }
+}

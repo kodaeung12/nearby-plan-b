@@ -40,6 +40,7 @@ export function Branches({
             <div className={'half' + (v.id === focused ? ' checking' : '')} key={v.id}>
               <button className={'photo pic' + v.picture} onClick={() => jump(v.id)} aria-label={v.name+' 지도에서 보기'}>
                 <span>{i ? '친구' : '나'}</span>
+                <small className="sample">예시 이미지</small>
               </button>
               <div className="branchBody">
                 <div className="cardTitle">

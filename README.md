@@ -4,6 +4,23 @@
 
 **[둘이 나눠 찾기 체험](https://kodaeung12.github.io/nearby-plan-b/seongsu/daelim/?pair=brewing%2Chaerye&split=1)** · [전국에서 카페 검색](https://kodaeung12.github.io/nearby-plan-b/) · [같이 차례로 가기](https://kodaeung12.github.io/nearby-plan-b/seongsu/daelim/) · [기존 순차 탐색 시연 영상](https://www.youtube.com/watch?v=V9tiQgVh91o)
 
+## 화면
+
+| 휴대폰 375×812 · 홈 | 둘이 나눠 찾기 | 2~5명 모임 |
+| --- | --- | --- |
+| ![홈 화면](docs/screens/phone-home.png) | ![둘이 나눠 찾기 화면](docs/screens/phone-split.png) | ![모임 화면](docs/screens/phone-together.png) |
+
+![PC 1280×800 둘이 나눠 찾기 화면](docs/screens/desktop-split.png)
+
+| 구분 | 본 화면 | 모임 화면 |
+| --- | --- | --- |
+| 색 | 바탕 `#fbfaf6`, 글자 `#1b302b`, 초록 `#17634d`, 주황 `#ed5a31`, 선 `#e4e5dd` | 바탕 `#fbfaf6`, 글자 `#1b372f`, 강조 `#12654e`, 선 `#d8ded4` |
+| 글꼴 | Pretendard Variable | Pretendard, 제목은 바탕체 계열 |
+| 값이 있는 곳 | [src/style.css](src/style.css)의 `:root` | [src/together/together.css](src/together/together.css)의 `:root` |
+| 화면 폭 기준 | 880px 이하에서 카페 목록과 지도를 탭으로 나눕니다. | 760px 이하에서 카페와 지도를 한 단으로 쌓습니다. |
+
+휴대폰에서는 주요 버튼과 탭, 검색 칸의 높이를 44px 이상으로 둡니다. 가로 스크롤이 생기지 않는지 360px 폭은 [본 화면 검사](tests/ui-smoke.mjs)로, 375px 폭은 [나눠 찾기 검사](tests/split-smoke.mjs)로 확인합니다.
+
 ## 대림창고 앞에서 둘이 나눠 찾기
 
 1. 성수동 대림창고 앞에서 나는 브루잉 세레모니(직선 약 210m), 친구는 클래식 해례커피 성수본점(약 390m)을 확인합니다. **역할 바꾸기**로 담당을 바꿀 수 있습니다.

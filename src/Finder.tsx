@@ -527,15 +527,20 @@ export function Finder({
           )}
           {loading && <p role="status">근처 카페를 찾고 있어요…</p>}
           {failed && (
-            <button
-              className="textLink"
-              onClick={() => {
-                setFailed(false);
-                setRetry((n) => n + 1);
-              }}
-            >
-              카페 정보를 다시 불러오기
-            </button>
+            <>
+              <p className="findError" role="alert">
+                카페 목록을 불러오지 못했어요. 연결을 확인한 뒤 다시 불러와 주세요.
+              </p>
+              <button
+                className="textLink"
+                onClick={() => {
+                  setFailed(false);
+                  setRetry((n) => n + 1);
+                }}
+              >
+                카페 정보를 다시 불러오기
+              </button>
+            </>
           )}
           {(zones.length > 0 || hongdaeQuery) && (
             <>

@@ -432,6 +432,23 @@ h1 > span {
   border-radius: 100%;
   box-shadow: 0 1px 6px #2d20112e;
 }
+/* The picture is a generated example, not a photo of this cafe. */
+.photo .sample {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: 9px 4px 4px;
+  color: white;
+  background: linear-gradient(#0000, #1c2a2599);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
 .cardInfo {
   min-width: 0;
   display: flex;
