@@ -1,5 +1,5 @@
-import { meetPath, originPath, place, planUrl, readPlan, span, type Plan } from './places';
-import { splitOptions } from './split';
+import { isOrigin, meetPath, originPath, place, planUrl, readPlan, span, type Plan } from './places';
+import { splitFacts, splitOptions } from './split';
 
 export type Scout = 1 | 2;
 export type RoutePlan = Plan & { scout?: Scout };
@@ -7,6 +7,14 @@ export type RoutePlan = Plan & { scout?: Scout };
 export function splitPlan(start: string, scout: Scout = 1, index = 0): RoutePlan | null {
   const pair = splitOptions(start)[index];
   return pair ? { start, pair, scout, step: 0 } : null;
+}
+
+// The split plan for a start whose own AI services named neither of its two candidates.
+// scripts/split-study.ts counts the same starts as splitOutside.
+export function unseenSplit(start: string): RoutePlan | null {
+  if (!isOrigin(start) || !place(start).active) return null;
+  const plan = splitPlan(start);
+  return plan && splitFacts(start, plan.pair).outside ? plan : null;
 }
 
 export function readRoute(start: string, search: string): RoutePlan {

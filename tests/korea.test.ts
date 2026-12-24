@@ -16,6 +16,7 @@ import {
   nextPair,
   options,
   originPath,
+  origins,
   picks,
   place,
   planFor,
@@ -29,6 +30,10 @@ import {
   tokenCode,
   validCode,
 } from '../src/places';
+
+import study from '../src/splitStudy.json';
+import { readRoute, scoutPath, unseenSplit } from '../src/scout';
+import { splitFacts } from '../src/split';
 
 const base = new URL('https://example.com/nearby-plan-b/');
 const areas = catalog.areas;
@@ -328,4 +333,22 @@ test('AI 주별 근거는 집계와 일치하며 공공데이터에만 있는 �
     totalMentioned += mentioned;
   }
   assert.ok(totalMentioned > 0 && unmentioned > totalMentioned);
+});
+
+test('언급한 AI의 답에 없던 두 곳이 나오는 출발지는 집계한 수와 같고 나눠 찾기 링크로 열린다', () => {
+  const starts = [
+    ...new Set([...origins, ...picks, ...areas.flatMap(({ code }) => areaVenues(code))]),
+  ].filter((id) => isOrigin(id) && place(id).active > 0);
+  const found = starts.filter((id) => unseenSplit(id));
+  assert.equal(study.week, dataset.week);
+  assert.equal(found.length, study.splitOutside);
+  for (const start of found.filter((_, index) => index % 40 === 0)) {
+    const plan = unseenSplit(start)!;
+    assert.equal(plan.scout, 1);
+    assert.equal(splitFacts(start, plan.pair).outside, true);
+    assert.deepEqual(readRoute(start, new URL(scoutPath(plan), base).search), plan);
+  }
+  const plain = areaVenues('11680').find((id) => isOrigin(id) && !place(id).active)!;
+  assert.equal(unseenSplit(plain), null);
+  assert.equal(unseenSplit('unknown'), null);
 });

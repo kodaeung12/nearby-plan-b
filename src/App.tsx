@@ -179,14 +179,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       );
     }
   }
-  async function choose(id: string) {
+  async function choose(id: string, asSplit = false) {
     const version = ++changeId.current;
     setLoading(true);
     setLoadError('');
     try {
       if (!origins.some((key) => key === id)) await loadArea(base, areaCode(id));
       if (version !== changeId.current) return;
-      const next: RoutePlan = (split && splitPlan(id)) || planFor(id);
+      const next: RoutePlan = ((split || asSplit) && splitPlan(id)) || planFor(id);
       const url = next.scout ? routeUrl(absolute(), next) : base + originPath(id);
       if (meet) {
         location.assign(url);
@@ -493,6 +493,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
             base={base}
             browse={browse}
             region={panel === 'local' ? areaCode(start) : typeof panel === 'object' ? panel.region : ''}
+            discover={home && typeof panel === 'object'}
             choose={choose}
             loading={loading}
           />

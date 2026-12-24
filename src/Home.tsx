@@ -3,7 +3,8 @@ import { ArrowRight, ChevronDown, History, LocateFixed, MapPin, Route, Split, Us
 import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
-import { areas, planFor, place, span, originPath, lastStartKey, readLastStart, type LastStart } from './places';
+import study from './splitStudy.json';
+import { areas, dataset, planFor, place, span, originPath, lastStartKey, readLastStart, type LastStart } from './places';
 
 const neighborhoods = [
   ['성수', '성수'],
@@ -17,7 +18,7 @@ type HomeProps = {
   snapshot?: FinderSnapshot;
   clearInline: () => void;
   base: string;
-  choose: (id: string) => void;
+  choose: (id: string, split?: boolean) => void;
   browse: (area: string) => void;
   locate: () => void;
   loading: boolean;
@@ -181,6 +182,13 @@ export function Home({
         </a>
         <p className="demoNote">
           한 AI만 4주 중 2주 이상 언급한 카페를 우선해요. 빈자리는 직접 확인해 주세요.
+          {study.week === dataset.week && study.splitOutside > 0 && (
+            <>
+              {' '}
+              전국 {study.splitOutside.toLocaleString('ko-KR')}곳의 출발지에서는 둘이 나눠 찾을 때 그 카페를
+              언급한 AI의 답엔 없던 두 곳이 나와요. 지역을 고르면 먼저 보여요.
+            </>
+          )}
           <SourceStamp venue={cafes[0]}/>
         </p>
       </section>
