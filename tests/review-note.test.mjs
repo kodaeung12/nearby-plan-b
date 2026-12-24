@@ -56,3 +56,29 @@ test('주간 워크플로는 후보를 올린 뒤 검토 PR을 열고 게시본�
   assert.doesNotMatch(workflow, /(cp|mv|git add)[^\n]*published\.json/);
   assert.doesNotMatch(workflow, /uses: (?!actions\/)/, '새 외부 액션을 쓰지 않습니다.');
 });
+
+test('API 키를 쓰는 수집 job에는 쓰기 권한이 없고, PR을 여는 job에는 키가 없다', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/sync.yml', import.meta.url), 'utf8');
+  const [top, jobs] = workflow.split(/^jobs:\n/m);
+  assert.match(top, /^permissions:\n  contents: read\n/m);
+  // Each job starts at a two-space key and runs to the next one.
+  const starts = [...jobs.matchAll(/^  ([a-z-]+):\n/gm)];
+  const job = Object.fromEntries(
+    starts.map((start, index) => [start[1], jobs.slice(start.index, starts[index + 1]?.index)]),
+  );
+  assert.deepEqual(Object.keys(job), ['collect', 'review']);
+  assert.match(job.collect, /secrets\.GENRANK_API_KEY/);
+  assert.match(job.collect, /permissions:\n      contents: read\n/);
+  assert.doesNotMatch(job.collect, /write|github\.token|GITHUB_TOKEN|git push|gh pr/);
+  assert.match(job.collect, /uses: actions\/upload-artifact@/);
+
+  assert.match(job.review, /needs: collect\n/);
+  assert.match(job.review, /permissions:\n(      #[^\n]*\n)*      contents: write\n      pull-requests: write\n/);
+  assert.doesNotMatch(job.review, /secrets\./);
+  assert.match(job.review, /uses: actions\/download-artifact@/);
+  // Both jobs name the same artifact, and the second one reads the files where the first one wrote them.
+  const names = [...workflow.matchAll(/name: (genrank-review-candidates)\n/g)];
+  assert.equal(names.length, 2);
+  assert.ok(job.review.indexOf('download-artifact') < job.review.indexOf('gh pr create'));
+  for (const text of Object.values(job)) assert.match(text, /persist-credentials: false/);
+});
