@@ -131,7 +131,7 @@ export function Guide() {
         <li>
           <MapPinned />
           <div>
-            <strong>둘이라면 나눠서 찾아보세요</strong>
+            <strong>둘이라면 나눠서 찾아요</strong>
             <p>‘둘이 나눠 찾기’를 누르고 ‘친구 몫 보내기’로 링크를 전해요. 친구에게는 친구가 갈 카페가 먼저 나와요. 자리를 잡은 사람이 ‘자리 잡았어’로 합류할 주소를 전하면 돼요.</p>
           </div>
         </li>

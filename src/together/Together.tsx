@@ -49,7 +49,7 @@ import { isStale } from '../places';
 import { dotPath, miniMap } from '../dotMap';
 const find = (id: string) => all.find((p) => p.id === id)!;
 const methods = ['먼 친구 배려', '총거리 최소', '내게 가까운 곳'];
-const groups = ['한 AI 언급', '여러 AI 언급'];
+const groups = ['한 AI만 언급', '여러 AI 언급'];
 
 const source = 'https://www.data.go.kr/data/15083033/fileData.do';
 const planKey = 'planB:seongsu:journal-map-v1';
@@ -1073,11 +1073,11 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
           </p>
           <p>
             앞 계산은 한 AI만 언급한 후보 기준이에요. 한 AI만 언급한 후보와 여러 AI가 언급한 후보가 모두 있는 {eventStats.both}곳에서 두
-            그룹의 최적지를 비교하면, 한 AI만 쪽의 최장 거리가 짧은 곳은 {eventStats.soloWins}곳, 여러 AI 쪽은{' '}
+            그룹의 최적지를 비교하면, 한 AI만 언급한 쪽의 최장 거리가 짧은 곳은 {eventStats.soloWins}곳, 여러 AI가 언급한 쪽은{' '}
             {eventStats.sharedWins}곳이에요. 후보 수와 위치의 영향을 받는 지역 한정 결과예요.
           </p>
           <p>
-            성수동 1·2가 상가 좌표와 기존 플랜B 검토 지점을 기준으로 했어요. 역 위치는 대략 가운데 점이에요. 지점
+            성수동 1·2가 상가 좌표와 기존 플랜B 검토 지점을 기준으로 했어요. 역 위치는 대략적인 중심점이에요. 지점
             매칭과 영업 상태는 실제와 다를 수 있어요.
           </p>
           <a className="go" href={source} target="_blank" rel="noreferrer">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DotLegend, neighbours, useDistricts } from './DotMaps';
-import { forkScene, sceneBox, sceneRects } from './forkScene';
+import { forkScene, ifFull, sceneBox, sceneRects } from './forkScene';
 import { drawLocalStreets, hasLocalStreets, loadLocalStreets } from './mapStreets';
 import { span, type Venue } from './places';
 
@@ -79,8 +79,8 @@ export function ForkScene({ start, team, href }: { start: Venue; team: Venue[]; 
             <i className={'forkSpot flag' + i} key={i} style={spot(at)} />
           ))}
           <span className={'forkTag' + (scene.startBelow ? ' under' : '')} style={spot(here)}>
-            <b>만석</b>
-            {start.short}
+            <b>{ifFull(start.short)[0]}</b>
+            {ifFull(start.short)[1]}
           </span>
           {team.map((v, i) => (
             <span className={'forkCallout flag' + i + (scene.below[i] ? ' under' : '')} key={v.id} style={spot(stops[i])}>

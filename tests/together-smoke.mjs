@@ -92,7 +92,7 @@ try {
       assert.match(await page.locator('.insight').innerText(), /473m 더 가면 친구 2의 이동 거리가 406m 줄어요/);
       await press('여러 AI 언급 최장 거리 646m');
       assert.equal(await destination(), '삼옥');
-      await press('한 AI 언급 최장 거리 588m');
+      await press('한 AI만 언급 최장 거리 588m');
       assert.equal(await destination(), '라에비뉴');
       await press('거리 비교 자세히 보기');
       const details = await page.locator('dialog').innerText();

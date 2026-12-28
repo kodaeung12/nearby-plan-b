@@ -8,7 +8,12 @@ export type Rect = [left: number, top: number, right: number, bottom: number];
 export const sceneBox = { w: 300, h: 164 };
 // A name card with its distance, the start's label, and the gap each keeps from its mark.
 const card = { w: 102, h: 43, gap: 9 };
-const tag = { w: 104, h: 27, gap: 9 };
+const tag = { w: 102, h: 43, gap: 9 };
+// "대림창고가 만석이라면": the scene supposes the cafe is full and does not report its seats.
+export const ifFull = (name: string) => {
+  const last = name.charCodeAt(name.length - 1) - 0xac00;
+  return [name + (last >= 0 && last < 11172 && last % 28 ? '이' : '가'), '만석이라면'];
+};
 const markRadius = 8;
 const side = 53;
 

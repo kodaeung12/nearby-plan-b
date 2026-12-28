@@ -30,6 +30,7 @@ import {
   togetherPage,
   type SharePage,
 } from './page-meta';
+import { ifFull } from '../src/forkScene';
 import { splitPlan } from '../src/scout';
 import { weeklyCalendar } from './calendar';
 import { writeShareImage } from './share-image';
@@ -184,7 +185,7 @@ for (const page of pages) {
     spots,
     page.path || !homeScene
       ? undefined
-      : homeScene.map((v, i) => (i ? (i > 1 ? '친구 ' : '나 ') + span(homeScene[0].id, v.id) : v.short + ' 만석')),
+      : homeScene.map((v, i) => (i ? (i > 1 ? '친구 ' : '나 ') + span(homeScene[0].id, v.id) : ifFull(v.short).join(' '))),
   );
 }
 

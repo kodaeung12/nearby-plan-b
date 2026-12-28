@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { forkScene, sceneBox, sceneRects } from '../src/forkScene';
+import { forkScene, ifFull, sceneBox, sceneRects } from '../src/forkScene';
 import { mercator, screenPoint } from '../src/mapProjection';
 import { cafesAround, distance, origins, place, registerArea } from '../src/places';
 import { splitPlan } from '../src/scout';
@@ -100,4 +100,10 @@ test('a preset Seongsu cafe draws its district only once that list has been aske
   const withList = cafesAround('daelim', ['11200']);
   assert.ok(withList.length > alone.length);
   assert.ok(alone.every((id) => !id.startsWith('11200-')), 'no cafe of the own district before its list is asked for');
+});
+
+test('출발 카페 이름표는 만석을 가정으로 말하고 받침에 맞는 조사를 쓴다', () => {
+  assert.equal(ifFull('대림창고').join(' '), '대림창고가 만석이라면');
+  assert.equal(ifFull('어니언 성수').join(' '), '어니언 성수가 만석이라면');
+  assert.equal(ifFull('센터커피 서울숲점').join(' '), '센터커피 서울숲점이 만석이라면');
 });

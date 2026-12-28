@@ -636,7 +636,7 @@ async function checkDiscoveries(viewport, mobile) {
     assert.ok(field.y + field.height <= scene.y, '검색 칸이 삽화보다 위에 있어야 합니다.');
     // The opening scene is drawn from the Seongsu example's coordinates: the full cafe, and a cafe each with its distance.
     assert.equal(await page.locator('.illustratedFork img').count(), 0);
-    assert.match(await page.locator('.forkTag').innerText(), /^만석\s*대림창고$/);
+    assert.match(await page.locator('.forkTag').innerText(), /^대림창고가\s*만석이라면$/);
     const callouts = await page.locator('.forkCallout').allInnerTexts();
     assert.equal(callouts.length, 2);
     assert.match(callouts[0], /^나\s*\d+m\s*\S+/);

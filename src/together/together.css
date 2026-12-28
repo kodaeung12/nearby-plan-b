@@ -1493,10 +1493,19 @@ dialog input {
     top: 4%;
     right: -2%;
   }
+  /* The legend takes a strip of its own under the drawing, so it never covers the dotted lines. */
   .arch small {
     font-size: 12px;
-    left: 8px;
-    bottom: 7px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    padding: 3px 8px 5px;
+    border-radius: 0;
+    background: #edf3ea;
+  }
+  .arch .menu {
+    height: calc(100% - 42px);
   }
   .copy {
     grid-column: 2;

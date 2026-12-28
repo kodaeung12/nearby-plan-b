@@ -92,9 +92,11 @@ export function DotLegend({ dots }: { dots: ReturnType<typeof neighbours> }) {
           <ExternalLink size={12} />
         </a>
       )}
-      <span>
-        <i />그 밖의 카페
-      </span>
+      {dots.rest && (
+        <span>
+          <i />그 밖의 카페
+        </span>
+      )}
     </figcaption>
   );
 }
