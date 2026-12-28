@@ -741,6 +741,15 @@ async function checkRemote(viewport, mobile) {
       firstDots.length,
     );
     assert.deepEqual(errors, [], '옆 지역 카페를 더 그린 뒤에도 오류가 없어야 합니다.');
+    // The legend's AI dots name the measured weeks and link to the GenRank question they come from.
+    await page.goto(new URL('area/11440/', base).href);
+    const stamp = page.locator('.dotMap figcaption a.sourceStamp');
+    await stamp.waitFor();
+    assert.match(await stamp.innerText(), /^GenRank · \d{2}\.\d{2}–\d{2}\.\d{2}$/);
+    assert.match(await stamp.getAttribute('href'), /^https:\/\/www\.genrank\.com\/ko-kr\/q\//);
+    assert.ok((await stamp.boundingBox()).height >= 44, '범례 링크의 높이');
+    assert.ok((await page.locator('.dotMap figcaption').boundingBox()).height < 50, '범례는 휴대폰에서 한 줄이어야 합니다.');
+    await assertNoOverflow(page, '범례의 출처 링크');
     await page.goto(new URL('seongsu/daelim/', base).href);
     await page.locator('.cardList .photo .sample').nth(1).waitFor();
     assert.equal(await page.locator('.dotMap, .spotMap').count(), 0);

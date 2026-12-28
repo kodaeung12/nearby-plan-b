@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { ExternalLink } from 'lucide-react';
+import { ext } from './Details';
 import { districtsIn, dotPath, miniMap, spread, type Ground, type MiniBox } from './dotMap';
 import type { Point } from './mapProjection';
-import { areaCode, cafesAround, loadArea, place, type Key, type Venue } from './places';
+import { areaCode, cafesAround, dataset, loadArea, place, questionLink, type Key, type Venue } from './places';
 
 // The districts whose lists were fetched for a drawing after the page came up.
 // The first HTML is drawn from the starting cafe's district alone, because that is all the browser holds when it
@@ -41,11 +43,23 @@ function neighbours(map: ReturnType<typeof miniMap>, shown: Venue[], around: Key
   const near = cafesAround(around, districts)
     .filter((id) => !skip.has(id))
     .map(place);
-  const path = (rows: Venue[]) => dotPath(rows.map(map.project).filter(map.inside));
-  return { said: path(near.filter((v) => v.active > 0)), rest: path(near.filter((v) => !v.active)) };
+  const within = near.filter((v) => map.inside(map.project(v)));
+  const path = (rows: Venue[]) => dotPath(rows.map(map.project));
+  const said = within.filter((v) => v.active > 0);
+  // The GenRank question most of the drawn records were matched to, for the link beside the legend.
+  const tally = new Map<string, number>();
+  for (const v of said) if (v.slug) tally.set(v.slug, (tally.get(v.slug) || 0) + 1);
+  const [slug] = [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || [];
+  return {
+    said: path(said),
+    rest: path(within.filter((v) => !v.active)),
+    record: said.find((v) => v.slug === slug),
+  };
 }
 
 const field: MiniBox = { w: 300, h: 76, pad: 14, span: 250 };
+// The four measured weeks, written as the home page writes them, so the legend stays on one line on a phone.
+const measured = dataset.weeks[0].slice(5).replace('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
 const percent = (value: number, whole: number) => ((value / whole) * 100).toFixed(2) + '%';
 // Half the width of the start mark and of a lettered pin on a phone, in drawing units, with a little air.
 const pinRadii = [9, 12.5, 12.5];
@@ -80,8 +94,8 @@ export function AreaMap({
   const [here, ...stops] = view.at;
   const pins = view.pins.slice(1);
   return (
-    <figure className="street dotMap" aria-hidden="true">
-      <div className="dotField">
+    <figure className="street dotMap">
+      <div className="dotField" aria-hidden="true">
         <svg viewBox={`0 0 ${field.w} ${field.h}`}>
           {dots.rest && <path className="rest" d={dots.rest} />}
           {dots.said && <path className="said" d={dots.said} />}
@@ -112,10 +126,23 @@ export function AreaMap({
         ))}
       </div>
       <figcaption>
-        <span>
-          <i className="said" />
-          AI가 말한 카페
-        </span>
+        {dots.said && (
+          <span>
+            <i className="said" />
+            AI가 말한 카페
+          </span>
+        )}
+        {dots.record && (
+          <a
+            className="sourceStamp"
+            href={questionLink(dots.record)}
+            {...ext}
+            aria-label={'점으로 찍은 AI 언급 기록의 GenRank 원본 질문 · ' + measured}
+          >
+            GenRank · {measured}
+            <ExternalLink size={12} />
+          </a>
+        )}
         <span>
           <i />그 밖의 카페
         </span>
