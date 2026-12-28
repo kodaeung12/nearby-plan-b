@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dotPath, miniMap, spread } from '../src/dotMap';
+import { districtsIn, dotPath, miniMap, spread } from '../src/dotMap';
 
 const box = { w: 300, h: 90, pad: 14 };
 // Daelim Changgo in Seongsu, a point 400 m east of it and one 100 m north.
@@ -63,6 +63,24 @@ test('the same input gives the same markup on the server and in the browser', ()
   };
   assert.equal(draw(), draw());
   assert.match(draw(), /^(M-?\d+(\.\d)? -?\d+(\.\d)?h0)+$/);
+});
+
+test('the frame reports the ground it covers, so the districts it reaches into can be found', () => {
+  const map = miniMap([start, east], box);
+  const { south, west, north, east: right } = map.bounds;
+  assert.ok(south < start.lat && north > start.lat && west < start.lon && right > east.lon);
+  // The four corners of that ground are the four corners of the drawing.
+  assert.deepEqual(map.project({ lat: north, lon: west }), [0, 0]);
+  assert.deepEqual(map.project({ lat: south, lon: right }), [box.w, box.h]);
+});
+
+test('a frame inside one district reaches no other, and one on a border reaches the district across it', () => {
+  // Daelim Changgo is well inside Seongdong-gu.
+  assert.deepEqual(districtsIn(miniMap([start], { w: 100, h: 100, pad: 28, span: 220 }).bounds, '11200'), []);
+  // Apgujeong sits across the river from Seongdong-gu: a frame over both banks reaches Gangnam-gu.
+  const river = miniMap([start, { lat: 37.527, lon: 127.04 }], box);
+  assert.ok(districtsIn(river.bounds, '11200').includes('11680'));
+  assert.ok(!districtsIn(river.bounds, '11200').includes('11200'));
 });
 
 const frame = { w: 300, h: 76 };

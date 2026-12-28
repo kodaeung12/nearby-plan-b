@@ -252,10 +252,11 @@ for (const [code, row, neighboringCodes] of neighborCafes as unknown as [string,
   }
 }
 
-// Every registered cafe a drawing of this cafe's surroundings may show: its district's and the ones just over the border.
-export function cafesAround(id: Key) {
+// Every registered cafe a drawing of this cafe's surroundings may show: its district's, the recorded ones just over
+// the border, and all of any other district named, as far as that district's list has been fetched.
+export function cafesAround(id: Key, districts: readonly string[] = []) {
   const code = areaCode(id);
-  return [...areaVenues(code), ...(neighborhood.get(code) || [])];
+  return [...new Set([...areaVenues(code), ...(neighborhood.get(code) || []), ...districts.flatMap(areaVenues)])];
 }
 export function registerArea(code: string, rows: Row[]) {
   if (groups.has(code)) return;

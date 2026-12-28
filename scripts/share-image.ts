@@ -2,8 +2,8 @@ import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
-import { dotPath, miniMap, spread } from '../src/dotMap';
-import { cafesAround, place, type Venue } from '../src/places';
+import { districtsIn, dotPath, miniMap, spread } from '../src/dotMap';
+import { areaCode, cafesAround, place, type Venue } from '../src/places';
 import { brand, escapeMarkup, imageHeight, imagePath, imageWidth, type SharePage } from './page-meta';
 
 const require = createRequire(import.meta.url);
@@ -76,7 +76,8 @@ function placedMap(spots: Venue[]) {
   // Cafes next door to each other would be drawn cup on cup, so the cups step aside and keep a line to their cafe.
   const marks = spread(placed, [18, 40, 40], panel).map(onPanel);
   const shown = new Set(spots.map((v) => v.id));
-  const near = cafesAround(spots[0].id)
+  // Every district's list is at hand while the pages are built, so cafes across a border are drawn too.
+  const near = cafesAround(spots[0].id, districtsIn(map.bounds, areaCode(spots[0].id)))
     .filter((id) => !shown.has(id))
     .map(place);
   const dots = (rows: Venue[], stroke: string, width: number) => {

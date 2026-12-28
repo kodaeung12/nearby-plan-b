@@ -1,14 +1,44 @@
-import { useMemo } from 'react';
-import { dotPath, miniMap, spread, type MiniBox } from './dotMap';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { districtsIn, dotPath, miniMap, spread, type Ground, type MiniBox } from './dotMap';
 import type { Point } from './mapProjection';
-import { cafesAround, place, type Key, type Venue } from './places';
+import { areaCode, cafesAround, loadArea, place, type Key, type Venue } from './places';
+
+// The districts whose lists were fetched for a drawing after the page came up.
+// The first HTML is drawn from the starting cafe's district alone, because that is all the browser holds when it
+// takes the page over. A frame that reaches over a border then asks for the district across it and draws again.
+const fetched = new Set<string>();
+const watchers = new Set<() => void>();
+let fetches = 0;
+const watch = (watcher: () => void) => {
+  watchers.add(watcher);
+  return () => void watchers.delete(watcher);
+};
+function useDistricts(ground: Ground, around: Key) {
+  useSyncExternalStore(watch, () => fetches, () => 0);
+  const codes = districtsIn(ground, areaCode(around)).join();
+  useEffect(() => {
+    // A visitor who asked the browser to save data keeps the lighter drawing.
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    for (const code of codes ? codes.split(',') : []) {
+      if (fetched.has(code)) continue;
+      loadArea(import.meta.env.BASE_URL, code).then(
+        () => {
+          fetched.add(code);
+          fetches++;
+          watchers.forEach((watcher) => watcher());
+        },
+        // The drawing is an extra. Without the other district it stays as it was.
+        () => {},
+      );
+    }
+  }, [codes]);
+  return codes ? codes.split(',').filter((code) => fetched.has(code)) : [];
+}
 
 // The other registered cafes inside the frame: the ones an AI service named in the four weeks, and the rest.
-// They are looked up by the page's starting cafe. An alternative may sit in the next district, whose list
-// the browser has not fetched, and the first HTML has to match what the browser draws.
-function neighbours(map: ReturnType<typeof miniMap>, shown: Venue[], around: Key) {
+function neighbours(map: ReturnType<typeof miniMap>, shown: Venue[], around: Key, districts: string[]) {
   const skip = new Set(shown.map((v) => v.id));
-  const near = cafesAround(around)
+  const near = cafesAround(around, districts)
     .filter((id) => !skip.has(id))
     .map(place);
   const path = (rows: Venue[]) => dotPath(rows.map(map.project).filter(map.inside));
@@ -39,17 +69,22 @@ export function AreaMap({
     const map = miniMap(spots, field);
     const at = spots.map(map.project);
     // Cafes next door to each other would hide one another's pins, so those pins step aside.
-    return { at, pins: spread(at, pinRadii, field), ...neighbours(map, spots, around) };
+    return { map, at, pins: spread(at, pinRadii, field) };
     // The ids name the cafes, and a cafe's coordinates do not change while the page is open.
-  }, [key, around]);
+  }, [key]);
+  const districts = useDistricts(view.map.bounds, around).join();
+  const dots = useMemo(
+    () => neighbours(view.map, spots, around, districts ? districts.split(',') : []),
+    [view, around, districts],
+  );
   const [here, ...stops] = view.at;
   const pins = view.pins.slice(1);
   return (
     <figure className="street dotMap" aria-hidden="true">
       <div className="dotField">
         <svg viewBox={`0 0 ${field.w} ${field.h}`}>
-          {view.rest && <path className="rest" d={view.rest} />}
-          {view.said && <path className="said" d={view.said} />}
+          {dots.rest && <path className="rest" d={dots.rest} />}
+          {dots.said && <path className="said" d={dots.said} />}
           {stops.map(([x, y], i) => {
             const [fx, fy] = split || !i ? here : stops[i - 1];
             return <path className={'leg leg' + i} key={i} d={`M${fx} ${fy}L${x} ${y}`} />;
@@ -98,13 +133,18 @@ export function SpotTile({ to, from, around = to.id }: { to: Venue; from?: Venue
     // The frame is fitted to the leg and its mirror image, so the cafe stays in the middle, clear of the corner badge.
     const mirror = from && { lat: 2 * to.lat - from.lat, lon: 2 * to.lon - from.lon };
     const map = miniMap(mirror ? [...shown, mirror] : shown, tile);
-    return { at: spread(shown.map(map.project), [7.5, 5.5], tile), ...neighbours(map, shown, around) };
-  }, [to.id, from?.id, around]);
+    return { map, shown, at: spread(shown.map(map.project), [7.5, 5.5], tile) };
+  }, [to.id, from?.id]);
+  const districts = useDistricts(view.map.bounds, around).join();
+  const dots = useMemo(
+    () => neighbours(view.map, view.shown, around, districts ? districts.split(',') : []),
+    [view, around, districts],
+  );
   const [[x, y], origin] = view.at;
   return (
     <svg className="spotMap" viewBox={`0 0 ${tile.w} ${tile.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      {view.rest && <path className="rest" d={view.rest} />}
-      {view.said && <path className="said" d={view.said} />}
+      {dots.rest && <path className="rest" d={dots.rest} />}
+      {dots.said && <path className="said" d={dots.said} />}
       {origin && <path className="leg" d={`M${origin[0]} ${origin[1]}L${x} ${y}`} />}
       {origin && <circle className="from" cx={origin[0]} cy={origin[1]} r="3.8" />}
       <circle className="to" cx={x} cy={y} r="6" />

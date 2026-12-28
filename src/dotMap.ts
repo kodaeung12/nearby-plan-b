@@ -1,10 +1,13 @@
+import areaBounds from './areaBounds.json';
 import { mercator, type Coordinate, type Point } from './mapProjection';
 
 export type MiniBox = { w: number; h: number; pad: number; span?: number };
+export type Ground = { south: number; west: number; north: number; east: number };
 
 const equator = 40_075_017;
 // Never -0, which would print as "-0" in a path.
 const tenth = (value: number) => Math.round(value * 10) / 10 || 0;
+const latitude = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 
 // A small north-up drawing fitted to a few cafes. It uses the same projection as the street map,
 // and one scale both ways, so a straight-line distance keeps its proportion.
@@ -33,7 +36,21 @@ export function miniMap(focus: Coordinate[], { w, h, pad, span = 150 }: MiniBox)
     inside: ([x, y]: Point) => x >= 0 && x <= w && y >= 0 && y <= h,
     // Drawing units for one metre on the ground.
     perMetre: scale * metre,
+    // The ground under the whole frame, padding included.
+    bounds: {
+      north: latitude(cy - h / 2 / scale),
+      south: latitude(cy + h / 2 / scale),
+      west: (cx - w / 2 / scale) * 360 - 180,
+      east: (cx + w / 2 / scale) * 360 - 180,
+    } as Ground,
   };
+}
+
+// The other districts whose cafes may fall on this ground. Each district's box is the box round its own cafes.
+export function districtsIn({ south, west, north, east }: Ground, own: string) {
+  return Object.entries(areaBounds)
+    .filter(([code, [s, w, n, e]]) => code !== own && s <= north && n >= south && w <= east && e >= west)
+    .map(([code]) => code);
 }
 
 // Moves pins that would cover each other apart, by the least that leaves each its own radius.

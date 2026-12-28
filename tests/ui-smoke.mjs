@@ -731,6 +731,16 @@ async function checkRemote(viewport, mobile) {
     assert.doesNotMatch(await page.locator('footer').innerText(), /AI로 만든 예시/);
     assert.deepEqual(errors, [], '첫 HTML과 브라우저가 그린 결과가 같아야 합니다.');
     await assertNoOverflow(page, '좌표로 그린 지도');
+    // Dongdaemun's default plan lies on the district's edge. The first HTML draws its own cafes,
+    // and the cafes across the border join them once that district's list has arrived.
+    const border = new URL('area/11230/', base);
+    const firstDots = (await (await page.request.get(border.href)).text()).match(/<path class="rest" d="([^"]*)"/)[1];
+    await page.goto(border.href);
+    await page.waitForFunction(
+      (first) => (document.querySelector('.dotField .rest')?.getAttribute('d') || '').length > first,
+      firstDots.length,
+    );
+    assert.deepEqual(errors, [], '옆 지역 카페를 더 그린 뒤에도 오류가 없어야 합니다.');
     await page.goto(new URL('seongsu/daelim/', base).href);
     await page.locator('.cardList .photo .sample').nth(1).waitFor();
     assert.equal(await page.locator('.dotMap, .spotMap').count(), 0);
