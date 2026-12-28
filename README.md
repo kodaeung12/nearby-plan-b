@@ -24,9 +24,9 @@ Node.js 22.9 이상이 필요하고 키는 필요 없습니다. [실행과 배�
 | --- | --- | --- |
 | ![홈 화면](docs/screens/phone-home.png) | ![둘이 나눠 찾기 화면](docs/screens/phone-split.png) | ![모임 화면](docs/screens/phone-together.png) |
 
-| 홈 · 전국 집계와 가장 최근 주 변화 | 홈 · 다시 왔을 때 |
-| --- | --- |
-| ![전국 집계 화면](docs/screens/phone-finding.png) | ![다시 왔을 때 홈 화면](docs/screens/phone-return.png) |
+| 홈 · 전국 집계와 가장 최근 주 변화 | 홈 · 다시 왔을 때 | 성수 밖 · 서울 마포구 |
+| --- | --- | --- |
+| ![전국 집계 화면](docs/screens/phone-finding.png) | ![다시 왔을 때 홈 화면](docs/screens/phone-return.png) | ![서울 마포구 결과 화면](docs/screens/phone-area.png) |
 
 ![PC 1280×800 둘이 나눠 찾기 화면](docs/screens/desktop-split.png)
 
