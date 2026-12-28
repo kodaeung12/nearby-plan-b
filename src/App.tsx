@@ -162,9 +162,9 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const meeting = meet && place(meet);
   // The Seongsu example keeps its illustration and menu pictures. Everywhere else the cafe coordinates are drawn.
   const drawn = !isLocal(start);
-  // The notice names only the generated pictures this page has: the home page and a Seongsu start show both,
-  // a Seongsu meeting page the street alone, and a saved Seongsu cafe brings its menu picture to any page.
-  const streetArt = home || isLocal(meet || start);
+  // The notice names only the generated pictures this page has: a Seongsu start shows both, the home page the menu
+  // pictures, a Seongsu meeting page the street alone, and a saved Seongsu cafe brings its menu picture to any page.
+  const streetArt = !home && isLocal(meet || start);
   const menuArt = home || (!meet && isLocal(start)) || visibleBookmarks.some(isLocal);
   const step = plan.step;
   const proposed = options(start);

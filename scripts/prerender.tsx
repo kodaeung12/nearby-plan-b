@@ -12,6 +12,7 @@ import {
   planFor,
   meetPath,
   registerArea,
+  span,
   type Origin,
   type Pick,
 } from '../src/places';
@@ -29,6 +30,7 @@ import {
   togetherPage,
   type SharePage,
 } from './page-meta';
+import { splitPlan } from '../src/scout';
 import { weeklyCalendar } from './calendar';
 import { writeShareImage } from './share-image';
 import { writeTogether } from './together-build';
@@ -136,6 +138,9 @@ function structuredData(page: Page, url: URL) {
   }
 }
 
+const homeFork = splitPlan('daelim');
+const homeScene = homeFork ? [homeFork.start, ...homeFork.pair].map(place) : undefined;
+
 const template = await readFile(join(output, 'index.html'), 'utf8');
 if (!template.includes(rootPlaceholder) || !metaPlaceholder.test(template)) {
   throw new Error('Vite에서 생성한 HTML에서 정적 페이지의 삽입 위치를 찾지 못했습니다.');
@@ -167,12 +172,20 @@ for (const page of pages) {
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'index.html'), html);
   // A page about one cafe draws that cafe and its alternatives where they are.
+  // The home page draws the scene it opens with: the Seongsu example, split between two.
   const spots = page.meet
     ? [place(page.meet)]
     : page.start && page.path
       ? [page.start, ...planFor(page.start).pair].map(place)
-      : undefined;
-  await writeShareImage(output, page, spots);
+      : homeScene;
+  await writeShareImage(
+    output,
+    page,
+    spots,
+    page.path || !homeScene
+      ? undefined
+      : homeScene.map((v, i) => (i ? (i > 1 ? '친구 ' : '나 ') + span(homeScene[0].id, v.id) : v.short + ' 만석')),
+  );
 }
 
 await writeTogether(join(output, togetherPage.path), 'hosted');

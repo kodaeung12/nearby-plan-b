@@ -626,12 +626,34 @@ async function checkDiscoveries(viewport, mobile) {
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   try {
     await page.goto(base.href);
     // On a phone the search field comes before the illustration, and the three ways to look are listed once.
     const field = await page.locator('.homeFinder .searchField').boundingBox();
     const scene = await page.locator('.illustratedFork').boundingBox();
     assert.ok(field.y + field.height <= scene.y, '검색 칸이 삽화보다 위에 있어야 합니다.');
+    // The opening scene is drawn from the Seongsu example's coordinates: the full cafe, and a cafe each with its distance.
+    assert.equal(await page.locator('.illustratedFork img').count(), 0);
+    assert.match(await page.locator('.forkTag').innerText(), /^만석\s*대림창고$/);
+    const callouts = await page.locator('.forkCallout').allInnerTexts();
+    assert.equal(callouts.length, 2);
+    assert.match(callouts[0], /^나\s*\d+m\s*\S+/);
+    assert.match(callouts[1], /^친구\s*\d+m\s*\S+/);
+    const tags = await page.locator('.forkTag, .forkCallout').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+    for (const [i, a] of tags.entries())
+      for (const b of tags.slice(i + 1))
+        assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, '장면의 이름표가 서로 겹치면 안 됩니다.');
+    // The district's other cafes and the streets come after the first paint.
+    await page.locator('.forkScene.mapped').waitFor();
+    await page.waitForFunction(() => (document.querySelector('.forkScene .rest')?.getAttribute('d') || '').length > 200);
+    assert.match(await page.locator('.forkScene').innerText(), /© OpenStreetMap/);
+    assert.match(await page.locator('.illustratedFork figcaption a.sourceStamp').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
+    assert.match(await page.locator('footer').innerText(), /메뉴 이미지는 AI로 만든 예시입니다\./);
+    assert.doesNotMatch(await page.locator('footer').innerText(), /거리 삽화/);
+    assert.deepEqual(errors, [], '홈 장면을 그린 뒤에도 오류가 없어야 합니다.');
+    await assertNoOverflow(page, '홈 장면');
     assert.deepEqual(await page.locator('.ways a b').allInnerTexts(), ['차례로 가기', '둘이 나눠 찾기', '모임 장소 찾기']);
     assert.match(await page.locator('.ways a').nth(2).getAttribute('href'), /together\/$/);
     const finding = page.locator('.finding');

@@ -7,7 +7,7 @@ export type Ground = { south: number; west: number; north: number; east: number 
 const equator = 40_075_017;
 // Never -0, which would print as "-0" in a path.
 const tenth = (value: number) => Math.round(value * 10) / 10 || 0;
-const latitude = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+export const latitude = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 
 // A small north-up drawing fitted to a few cafes. It uses the same projection as the street map,
 // and one scale both ways, so a straight-line distance keeps its proportion.
