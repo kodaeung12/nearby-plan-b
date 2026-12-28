@@ -427,6 +427,8 @@ test('성수 질문에서 AI 6곳의 4주 답이 얼마나 겹치는지 게시�
   assert.equal(spread.solo, named.filter((item) => services(item) === 1).length);
   assert.equal(spread.widest, Math.max(...perService));
   assert.equal(spread.named - spread.solo, named.filter((item) => services(item) >= 2).length);
-  // 2026-12-20 게시본: 95곳 중 80곳은 한 서비스만, 가장 많이 말한 Claude도 32곳
-  assert.deepEqual(spread, { named: 95, solo: 80, widest: 32, widestModel: 'Claude' });
+  // 한 곳만 말한 카페 가운데 표 밖 서비스가 말한 기록(extra)도 있는 곳은 따로 센다.
+  assert.equal(spread.soloOutside, named.filter((item) => services(item) === 1 && item.extra > 0).length);
+  // 2026-12-20 게시본: 표의 AI 6곳이 말한 95곳 중 80곳은 그중 한 곳만(5곳은 표 밖 서비스도 말함), 가장 많이 말한 Claude도 32곳
+  assert.deepEqual(spread, { named: 95, solo: 80, soloOutside: 5, widest: 32, widestModel: 'Claude' });
 });

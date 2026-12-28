@@ -635,8 +635,8 @@ async function checkDiscoveries(viewport, mobile) {
     assert.deepEqual(await page.locator('.ways a b').allInnerTexts(), ['차례로 가기', '둘이 나눠 찾기', '모임 장소 찾기']);
     assert.match(await page.locator('.ways a').nth(2).getAttribute('href'), /together\/$/);
     const finding = page.locator('.finding');
-    assert.match(await finding.getByRole('heading', { level: 2 }).innerText(), /성수 카페 \d+곳 중 \d+곳은\s*AI 한 곳만 말했어요/);
-    assert.match(await finding.innerText(), /AI 하나에만 물으면 나머지 \d+곳은 나오지 않아요[^]*전국 출발지 [\d,]+곳 중 [\d,]+곳에서는[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
+    assert.match(await finding.getByRole('heading', { level: 2 }).innerText(), /AI \d+곳이 말한 성수 카페 \d+곳 중\s*\d+곳은 그중 한 곳만 말했어요/);
+    assert.match(await finding.innerText(), /GenRank가 AI \d+곳의 답을 4주 동안 모은 기록이에요\. 이 기록에서는 가장 많이 말한 \S+의 답에도 \d+곳뿐이라, AI 하나의 답만 보면 적어도 \d+곳이 빠져요[^]*전국 출발지 [\d,]+곳 중 [\d,]+곳에서는[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
     assert.match(await finding.locator('.sourceStamp').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
     const calendar = finding.getByRole('link', { name: '달력에 넣기' });
     const file = await page.request.get(new URL(await calendar.getAttribute('href'), page.url()).href);

@@ -276,13 +276,14 @@ export function Home({
         <section className="finding" aria-labelledby="findingTitle">
           <div className="findingCopy">
             <h2 id="findingTitle">
-              성수 카페 {spread.named}곳 중 {spread.solo}곳은
+              AI {dataset.models.length}곳이 말한 성수 카페 {spread.named}곳 중
               <br />
-              AI 한 곳만 말했어요
+              {spread.solo}곳은 그중 한 곳만 말했어요
             </h2>
             <p>
-              AI {dataset.models.length}곳이 4주 동안 답한 기록이에요. 가장 많이 말한 {spread.widestModel}의 답에도{' '}
-              {spread.widest}곳뿐이라, AI 하나에만 물으면 나머지 {spread.named - spread.widest}곳은 나오지 않아요.
+              GenRank가 AI {dataset.models.length}곳의 답을 4주 동안 모은 기록이에요. 이 기록에서는 가장 많이 말한{' '}
+              {spread.widestModel}의 답에도 {spread.widest}곳뿐이라, AI 하나의 답만 보면 적어도{' '}
+              {spread.named - spread.widest}곳이 빠져요.
             </p>
             <p>
               그래서 한 AI만 꾸준히 말한 곳을 먼저 골라요. 전국 출발지 {study.paired.toLocaleString('ko-KR')}곳 중{' '}

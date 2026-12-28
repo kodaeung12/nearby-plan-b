@@ -5,6 +5,15 @@ import { pathToFileURL } from 'node:url';
 
 const named = (place) => place.counts.some((count) => count > 0);
 
+// Weeks are YYYY-MM-DD, so the later one also sorts later as text. Anything else stops here:
+// the workflow makes the branch name out of the candidate week.
+export function isNewer(publishedWeek, candidateWeek) {
+  for (const week of [publishedWeek, candidateWeek])
+    if (typeof week !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(week))
+      throw new Error(`주가 YYYY-MM-DD 꼴이 아닙니다: ${week}`);
+  return candidateWeek > publishedWeek;
+}
+
 export function reviewNote(published, candidates) {
   const before = new Map(published.places.filter(named).map((place) => [place.id, place.name]));
   const after = new Map(candidates.places.filter(named).map((place) => [place.id, place.name]));
@@ -37,5 +46,12 @@ export function reviewNote(published, candidates) {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-  process.stdout.write(reviewNote(read('../data/published.json'), read('../data/candidates.json')));
+  const published = read('../data/published.json');
+  const candidates = read('../data/candidates.json');
+  // `--newer` answers yes or no for the workflow. Without it the pull request text is written.
+  process.stdout.write(
+    process.argv.includes('--newer')
+      ? (isNewer(published.week, candidates.week) ? 'yes' : 'no') + '\n'
+      : reviewNote(published, candidates),
+  );
 }

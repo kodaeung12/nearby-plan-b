@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { hasCafeName, stallWords } from '../src/cafeName';
+import { hasCafeName, isStall, shopEndings, stallWords } from '../src/cafeName';
 import { areas, areaVenues, isOrigin, isPick, nearestCafe, options, place, planFor, registerArea } from '../src/places';
 import { buildSearchIndex } from '../src/searchIndex';
 
 for (const { code } of areas)
   registerArea(code, JSON.parse(readFileSync(new URL(`../public/korea/${code}.json`, import.meta.url), 'utf8')));
 
-const stalls = areas.flatMap(({ code }) => areaVenues(code)).filter((id) =>
+const worded = areas.flatMap(({ code }) => areaVenues(code)).filter((id) =>
   stallWords.some((word) => place(id).name.includes(word)),
 );
+const stalls = worded.filter((id) => isStall(place(id).name));
 
 test('가판대, 포장마차, 푸드트럭, 커피트럭, 자판기 상호는 약속을 옮길 곳으로 치지 않는다', () => {
   assert.deepEqual(stallWords, ['가판대', '포장마차', '푸드트럭', '커피트럭', '자판기']);
@@ -21,8 +22,28 @@ test('가판대, 포장마차, 푸드트럭, 커피트럭, 자판기 상호는 �
     assert.equal(hasCafeName(name), true, name);
 });
 
-test('전국 자료의 가판대류 상호 23곳은 자료에 남고 출발지와 후보에서는 빠진다', () => {
-  assert.equal(stalls.length, 23);
+test('낱말 바로 뒤에 하우스가 붙어 매장 이름으로 읽히는 상호는 거르지 않는다', () => {
+  assert.deepEqual(shopEndings, ['하우스']);
+  // 상호만으로는 트럭인지 건물 매장인지 알 수 없다. 있는 가게를 숨기지 않는 쪽으로 둔다.
+  for (const name of ['푸드트럭하우스', '커피트럭하우스 본점']) {
+    assert.equal(isStall(name), false, name);
+    assert.equal(hasCafeName(name), true, name);
+  }
+  // 하우스가 낱말 바로 뒤가 아니거나, 다른 낱말이 따로 걸리면 그대로 거른다.
+  for (const name of ['하우스푸드트럭', '푸드트럭 하우스커피자판기', '푸드트럭하우스앞자판기', '푸드트럭uncafe']) {
+    assert.equal(isStall(name), true, name);
+    assert.equal(hasCafeName(name), false, name);
+  }
+  // 전국 자료에서는 인천 영종구 찬들로 141의 한 곳뿐이고, AI 기록이 없어 거리로만 나온다.
+  const kept = worded.filter((id) => !stalls.includes(id));
+  assert.deepEqual(kept.map((id) => [place(id).areaLabel, place(id).name, place(id).active]), [['인천 영종구', '푸드트럭하우스', 0]]);
+  assert.match(place(kept[0]).fullAddr, /찬들로 141/);
+  assert.equal(isOrigin(kept[0]), true);
+  assert.equal(isPick(kept[0]), true);
+});
+
+test('전국 자료의 가판대류 상호 22곳은 자료에 남고 출발지와 후보에서는 빠진다', () => {
+  assert.equal(stalls.length, 22);
   for (const id of stalls) {
     assert.equal(place(id).active, 0, place(id).name);
     assert.equal(isOrigin(id), false);
