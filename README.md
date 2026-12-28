@@ -119,7 +119,7 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 | 지도 배경을 못 받았을 때(핀과 거리는 유지) | 지도 배경을 모두 불러오지 못했어요. | [src/StreetMap.tsx:154](src/StreetMap.tsx#L154) |
 | 주소의 `?from=`에 적힌 출발 카페를 찾지 못했을 때(지역 기본 출발지로 엶) | 링크의 카페를 찾지 못했어요. | [src/App.tsx:598](src/App.tsx#L598) |
 | 공유 주소의 카페를 찾지 못하거나 첫 자료를 못 받았을 때 | 카페 정보를 열지 못했어요. | [src/main.tsx:42](src/main.tsx#L42) |
-| 없는 주소로 들어왔을 때 | 페이지를 찾을 수 없어요 | [scripts/prerender.tsx:204](scripts/prerender.tsx#L204) |
+| 없는 주소로 들어왔을 때 | 페이지를 찾을 수 없어요 | [scripts/prerender.tsx:210](scripts/prerender.tsx#L210) |
 | 기기의 공유 창을 못 열었을 때 | 공유 창을 열 수 없어요. 메시지를 복사해 주세요. | [src/Details.tsx:496](src/Details.tsx#L496) |
 | 저장한 카페가 없을 때 | 아직 저장한 카페가 없어요 | [src/Details.tsx:406](src/Details.tsx#L406) |
 | 브라우저가 저장을 막았을 때 | 현재 화면에서만 저장돼요 | [src/App.tsx:408](src/App.tsx#L408) |
@@ -151,7 +151,7 @@ node tests/together-smoke.mjs http://127.0.0.1:4173/together/
 
 [GitHub Actions](.github/workflows/pages.yml)는 main에 푸시하면 `SITE_BASE=/nearby-plan-b/`로 빌드합니다. 메인, 성수 출발지 3곳, 약속 장소 5곳, 시군구 256곳, 표의 AI 6곳 중 3곳 이상이 언급한 카페 215곳(`cafe/<장소 ID>/`)을 정적 HTML로 만들고 전국 약속 공유용 페이지를 추가합니다. 홈에는 WebApplication, 지역과 출발지, 카페 페이지에는 ItemList, 고정 약속 장소에는 CafeOrCoffeeShop 구조화 데이터를 제공합니다. 데스크톱·모바일 크롬 검사를 통과하면 GitHub Pages에 배포합니다.
 
-모임 페이지까지 총 481개 색인 대상 URL을 사이트맵에 기록합니다. GitHub Pages의 프로젝트 주소라 `robots.txt`는 `/nearby-plan-b/robots.txt`에 놓이는데, 크롤러는 도메인 맨 위의 `robots.txt`만 읽으므로 사이트맵 주소는 검색 등록 도구에 직접 넣어야 합니다. 주소마다 게시본의 측정 주를 마지막 수정일(`lastmod`)로 적습니다. 동적 약속 공유 주소용 페이지까지 포함해 482개 페이지에 제목, 설명과 개별 1200×630 공유 이미지를 만듭니다. 카페 페이지의 제목은 카페 이름으로 시작하고, 설명에는 플랜 B·C의 이름과 플랜 B까지의 직선거리, 그 카페를 언급한 AI 수와 측정 기간, 연결된 GenRank 질문을 적습니다. canonical은 자기 주소입니다. AI 기록이 있는 2,066곳을 모두 만들면 배포물이 약 225MB 늘어 3곳 이상이 언급한 곳으로 줄였고, 215곳으로 배포물은 73MB에서 97MB가 됩니다. 기준은 [scripts/page-meta.ts](scripts/page-meta.ts)의 `cafePageServices`입니다. 앱 안에서 만드는 링크는 전과 같이 `area/<코드>/?from=` 주소를 쓰고, 나중에 만들지 않게 된 카페 주소로 들어오면 404 페이지가 그 지역 주소로 넘깁니다. 시군구 페이지의 설명은 그 지역의 카페 수와 AI 기록이 연결된 매장 수, 연결된 GenRank 질문(다섯 지역은 둘)으로 시작해 256개가 모두 다릅니다.
+모임 페이지까지 총 481개 색인 대상 URL을 사이트맵에 기록합니다. GitHub Pages의 프로젝트 주소라 `robots.txt`는 `/nearby-plan-b/robots.txt`에 놓이는데, 크롤러는 도메인 맨 위의 `robots.txt`만 읽으므로 사이트맵 주소는 검색 등록 도구에 직접 넣어야 합니다. 주소마다 게시본의 측정 주를 마지막 수정일(`lastmod`)로 적습니다. 동적 약속 공유 주소용 페이지까지 포함해 482개 페이지에 제목, 설명과 개별 1200×630 공유 이미지를 만듭니다. 출발 카페가 정해진 페이지의 공유 이미지는 그 카페와 플랜 B·C를 등록 좌표대로 찍고 같은 지역의 다른 카페를 점으로 그립니다. 카페 페이지의 제목은 카페 이름으로 시작하고, 설명에는 플랜 B·C의 이름과 플랜 B까지의 직선거리, 그 카페를 언급한 AI 수와 측정 기간, 연결된 GenRank 질문을 적습니다. canonical은 자기 주소입니다. AI 기록이 있는 2,066곳을 모두 만들면 배포물이 약 225MB 늘어 3곳 이상이 언급한 곳으로 줄였고, 215곳으로 배포물은 73MB에서 97MB가 됩니다. 기준은 [scripts/page-meta.ts](scripts/page-meta.ts)의 `cafePageServices`입니다. 앱 안에서 만드는 링크는 전과 같이 `area/<코드>/?from=` 주소를 쓰고, 나중에 만들지 않게 된 카페 주소로 들어오면 404 페이지가 그 지역 주소로 넘깁니다. 시군구 페이지의 설명은 그 지역의 카페 수와 AI 기록이 연결된 매장 수, 연결된 GenRank 질문(다섯 지역은 둘)으로 시작해 256개가 모두 다릅니다.
 
 ## GenRank.com API v2와 갱신 방법
 

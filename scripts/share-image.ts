@@ -2,6 +2,8 @@ import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
+import { dotPath, miniMap } from '../src/dotMap';
+import { cafesAround, place, type Venue } from '../src/places';
 import { brand, escapeMarkup, imageHeight, imagePath, imageWidth, type SharePage } from './page-meta';
 
 const require = createRequire(import.meta.url);
@@ -63,9 +65,47 @@ function routeMarkers(map: SharePage['card']['map']) {
     origin(780, 405) + cup(944, 268, orange, true) + cup(1046, 402, lime);
 }
 
-function shareMap(map: SharePage['card']['map']) {
-  return `<defs><clipPath id="map"><rect x="693" y="64" width="443" height="502" rx="37"/></clipPath></defs>
-    <rect x="700" y="72" width="443" height="502" rx="37" fill="#dccdb3"/>
+const panel = { x: 693, y: 64, w: 443, h: 502 };
+
+// The page's own cafes at their coordinates, among the other registered cafes of the district.
+// `spots` is the starting cafe and its two alternatives, or the one cafe to meet at.
+function placedMap(spots: Venue[]) {
+  const map = miniMap(spots, { w: panel.w, h: panel.h, pad: 105, span: 320 });
+  const at = (v: Venue) => {
+    const [x, y] = map.project(v);
+    return [Math.round(x + panel.x), Math.round(y + panel.y)] as const;
+  };
+  const shown = new Set(spots.map((v) => v.id));
+  const near = cafesAround(spots[0].id)
+    .filter((id) => !shown.has(id))
+    .map(place);
+  const dots = (rows: Venue[], stroke: string, width: number) => {
+    const d = dotPath(rows.map(map.project).filter(map.inside));
+    return d && `<path d="${d}" transform="translate(${panel.x} ${panel.y})" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`;
+  };
+  const [start, b, c] = spots.map(at);
+  const leg = (from: readonly [number, number], to: readonly [number, number], stroke: string) =>
+    route(`M${from[0]} ${from[1]}L${to[0]} ${to[1]}`, stroke);
+  return dots(near.filter((v) => !v.active), '#4b7b70', 7) +
+    dots(near.filter((v) => v.active > 0), '#9cc0a4', 10) +
+    (b ? leg(start, b, orange) : '') +
+    (b && c ? leg(b, c, lime) : '') +
+    (b ? origin(start[0], start[1]) + cup(b[0], b[1], orange, true) : cup(start[0], start[1], orange, true)) +
+    (c ? cup(c[0], c[1], lime) : '');
+}
+
+function shareMap(map: SharePage['card']['map'], spots?: Venue[]) {
+  const frame = `<defs><clipPath id="map"><rect x="693" y="64" width="443" height="502" rx="37"/></clipPath></defs>
+    <rect x="700" y="72" width="443" height="502" rx="37" fill="#dccdb3"/>`;
+  if (spots?.length) {
+    return `${frame}
+    <g clip-path="url(#map)">
+      <rect x="693" y="64" width="443" height="502" fill="${ink}"/>
+      ${placedMap(spots)}
+    </g>`;
+  }
+  // The home page, the meeting page and the blank meeting link name no one cafe, so they keep a drawn map.
+  return `${frame}
     <g clip-path="url(#map)">
       <rect x="693" y="64" width="443" height="502" fill="${ink}"/>
       <path d="M693 71H885L851 138 799 173 695 158ZM989 138L1136 93V239L1096 202 1010 188ZM702 459L738 465 745 516 708 560H693V488ZM1038 444L1097 465 1076 525 1019 513Z" fill="#28574a"/>
@@ -86,12 +126,12 @@ function headline(text: string, y: number, color: string) {
   return `<text x="70" y="${y}" font-size="${size}" font-weight="800" fill="${color}">${escapeMarkup(text)}</text>`;
 }
 
-export async function writeShareImage(output: string, page: SharePage) {
+export async function writeShareImage(output: string, page: SharePage, spots?: Venue[]) {
   const { card } = page;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${imageWidth}" height="${imageHeight}">
     <rect width="1200" height="630" fill="${cream}"/>
     <rect x="31" y="31" width="1138" height="568" rx="54" fill="none" stroke="#ded2bc" stroke-width="2"/>
-    ${shareMap(card.map)}
+    ${shareMap(card.map, spots)}
     <g font-family="Pretendard">
       <rect x="71" y="86" width="36" height="36" rx="11" fill="${ink}"/>
       <path d="M89 117c-3-5-11-12-11-17a11 11 0 1 1 22 0c0 5-8 12-11 17z" fill="${orange}"/>
