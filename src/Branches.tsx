@@ -1,7 +1,8 @@
 import { ArrowLeftRight, ArrowUpRight, Check, ChevronRight, QrCode, RefreshCw, Signpost } from 'lucide-react';
 import { ext, SaveButton } from './Details';
 import { type RoutePlan, assignments, splitPlan } from './scout';
-import { type Venue, metres, place, span } from './places';
+import { type Venue, isLocal, metres, place, span } from './places';
+import { SpotTile } from './DotMaps';
 import { splitFacts, splitOptions } from './split';
 import { SourceStamp } from './PlanProof';
 
@@ -20,6 +21,7 @@ export function Branches({
 }) {
   const { mine, friend } = assignments(plan);
   const start = place(plan.start);
+  const drawn = !isLocal(plan.start);
   const facts = splitFacts(plan.start, plan.pair);
   const pairs = splitOptions(plan.start);
   const next = (pairs.findIndex(p => p.join() === plan.pair.join()) + 1) % pairs.length;
@@ -38,9 +40,9 @@ export function Branches({
         <div className="halves" aria-live="polite">
           {[mine, friend].map((v, i) => (
             <div className={'half' + (v.id === focused ? ' checking' : '')} key={v.id}>
-              <button className={'photo pic' + v.picture} onClick={() => jump(v.id)} aria-label={v.name+' 지도에서 보기'}>
+              <button className={drawn ? 'photo spot' : 'photo pic' + v.picture} onClick={() => jump(v.id)} aria-label={v.name+' 지도에서 보기'}>
                 <span>{i ? '친구' : '나'}</span>
-                <small className="sample">예시 이미지</small>
+                {drawn ? <SpotTile to={v} from={start} around={start.id} /> : <small className="sample">예시 이미지</small>}
               </button>
               <div className="branchBody">
                 <div className="cardTitle">

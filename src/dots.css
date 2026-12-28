@@ -1,0 +1,137 @@
+/* Drawings made from the cafe coordinates on screen. They stand where the street illustration and the menu pictures do in the Seongsu example. */
+.dotMap {
+  margin: 0;
+  mix-blend-mode: normal;
+}
+.dotField {
+  position: relative;
+  aspect-ratio: 300 / 76;
+}
+.dotField svg,
+.spotMap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+.dotField .rest {
+  stroke: #c3c6b9;
+  stroke-width: 2.1;
+}
+.dotField .said {
+  stroke: #5f9a83;
+  stroke-width: 2.9;
+}
+.dotField .leg {
+  stroke: var(--orange);
+  stroke-width: 1.5;
+  stroke-dasharray: 0.1 3.6;
+}
+.dotField .leg1 {
+  stroke: #197057;
+}
+.dotField .here,
+.dotField .stop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 20px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 5px #2d201133;
+}
+.dotField .here {
+  width: 16px;
+  height: 16px;
+  background: var(--ink);
+}
+.dotField .stop {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--orange);
+  font-size: 13px;
+  font-weight: 780;
+  line-height: 1;
+  white-space: nowrap;
+}
+.dotField .stop1 {
+  background: #197057;
+}
+.dotMap figcaption {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 2px;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dotMap figcaption span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dotMap figcaption i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c3c6b9;
+}
+.dotMap figcaption .said {
+  background: #5f9a83;
+}
+.photo.spot {
+  background-image: none;
+  background-color: #f1efe5;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.photo.spot::before {
+  content: none;
+}
+/* The plan letter and the 나/친구 label stay above the drawing. */
+.photo.spot > span {
+  z-index: 1;
+}
+.spotMap .rest {
+  stroke: #c3c6b9;
+  stroke-width: 2.6;
+}
+.spotMap .said {
+  stroke: #5f9a83;
+  stroke-width: 3.6;
+}
+.spotMap .leg {
+  stroke: var(--accent, var(--orange));
+  stroke-width: 1.9;
+  stroke-dasharray: 0.1 4.6;
+}
+.spotMap .from {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+.spotMap .to {
+  fill: var(--accent, var(--orange));
+  stroke: #fff;
+  stroke-width: 2.2;
+}
+.half {
+  --accent: #ce4d26;
+}
+.half:nth-child(2) {
+  --accent: var(--green);
+}
+@media (max-width: 880px) {
+  .hero .street.dotMap {
+    position: relative;
+    width: 100%;
+    margin: 0;
+  }
+  .dotMap figcaption {
+    justify-content: center;
+  }
+}
