@@ -82,7 +82,7 @@ export function areaPage({ code, label, start, count, ai }: {
 }
 
 // A cafe that at least this many of the six services named gets a page of its own.
-// All 2,066 recorded cafes would add about 225 MB of pages and share images to each deploy.
+// All 2,066 recorded cafes would add about 177 MB of pages and share images to each deploy (86 KB a cafe).
 export const cafePageServices = 3;
 
 // Every district's rows have to be registered before this is called.
