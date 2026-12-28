@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dotPath, miniMap } from '../src/dotMap';
+import { dotPath, miniMap, spread } from '../src/dotMap';
 
 const box = { w: 300, h: 90, pad: 14 };
 // Daelim Changgo in Seongsu, a point 400 m east of it and one 100 m north.
@@ -63,4 +63,37 @@ test('the same input gives the same markup on the server and in the browser', ()
   };
   assert.equal(draw(), draw());
   assert.match(draw(), /^(M-?\d+(\.\d)? -?\d+(\.\d)?h0)+$/);
+});
+
+const frame = { w: 300, h: 76 };
+const apart = (points: [number, number][], radii: number[]) => {
+  for (let i = 0; i < points.length; i++)
+    for (let j = i + 1; j < points.length; j++) {
+      const gap = Math.hypot(points[j][0] - points[i][0], points[j][1] - points[i][1]);
+      assert.ok(gap >= radii[i] + radii[j] - 0.2, `${i} and ${j} are ${gap} apart`);
+    }
+};
+
+test('pins that are already apart stay where the cafes are', () => {
+  const points: [number, number][] = [[40, 20], [150, 40], [250, 60]];
+  assert.deepEqual(spread(points, [8, 12, 12], frame), points);
+});
+
+test('pins of cafes next door to each other are moved apart, the start stays put and nothing leaves the frame', () => {
+  const radii = [8, 12, 12];
+  for (const points of [
+    [[150, 38], [150, 38], [150, 38]],
+    [[150, 38], [152, 39], [149, 36]],
+    [[20, 14], [21, 14], [20, 15]],
+    [[286, 62], [280, 62], [286, 55]],
+    [[150, 14], [150, 20], [150, 62]],
+  ] as [number, number][][]) {
+    const moved = spread(points, radii, frame);
+    assert.deepEqual(moved[0], points[0], 'the start is drawn where it is');
+    apart(moved, radii);
+    moved.forEach(([x, y], i) => {
+      assert.ok(x >= radii[i] && x <= frame.w - radii[i] && y >= radii[i] && y <= frame.h - radii[i], `${x},${y}`);
+    });
+    assert.deepEqual(spread(points, radii, frame), moved, 'the server and the browser move them the same way');
+  }
 });

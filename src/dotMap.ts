@@ -3,7 +3,8 @@ import { mercator, type Coordinate, type Point } from './mapProjection';
 export type MiniBox = { w: number; h: number; pad: number; span?: number };
 
 const equator = 40_075_017;
-const tenth = (value: number) => Math.round(value * 10) / 10;
+// Never -0, which would print as "-0" in a path.
+const tenth = (value: number) => Math.round(value * 10) / 10 || 0;
 
 // A small north-up drawing fitted to a few cafes. It uses the same projection as the street map,
 // and one scale both ways, so a straight-line distance keeps its proportion.
@@ -33,6 +34,44 @@ export function miniMap(focus: Coordinate[], { w, h, pad, span = 150 }: MiniBox)
     // Drawing units for one metre on the ground.
     perMetre: scale * metre,
   };
+}
+
+// Moves pins that would cover each other apart, by the least that leaves each its own radius.
+// The first point is the start and is never moved. The frame is `w` by `h` and a pin stays whole inside it.
+export function spread(points: Point[], radii: number[], { w, h }: { w: number; h: number }): Point[] {
+  const at = points.map(([x, y]) => [x, y]);
+  const pinned = points.map(() => false);
+  for (let round = 0; round < 60; round++) {
+    let moved = false;
+    for (let i = 0; i < at.length; i++) {
+      for (let j = i + 1; j < at.length; j++) {
+        const need = radii[i] + radii[j];
+        let dx = at[j][0] - at[i][0],
+          dy = at[j][1] - at[i][1];
+        if (Math.hypot(dx, dy) >= need - 0.05) continue;
+        moved = true;
+        // Two cafes on one spot, or a pin held by the frame's edge, have no way out along their own line.
+        if (Math.hypot(dx, dy) < 0.5 || pinned[i] || pinned[j]) dx += (dx < 0 || (!dx && j % 2 === 0) ? -1 : 1) * 2;
+        const gap = Math.hypot(dx, dy);
+        const push = need - Math.min(gap, need);
+        const share = i === 0 ? 1 : 0.5;
+        at[j][0] += (dx / gap) * push * share;
+        at[j][1] += (dy / gap) * push * share;
+        if (i !== 0) {
+          at[i][0] -= (dx / gap) * push * (1 - share);
+          at[i][1] -= (dy / gap) * push * (1 - share);
+        }
+      }
+    }
+    for (let k = 1; k < at.length; k++) {
+      const x = Math.min(w - radii[k], Math.max(radii[k], at[k][0]));
+      const y = Math.min(h - radii[k], Math.max(radii[k], at[k][1]));
+      pinned[k] = x !== at[k][0] || y !== at[k][1];
+      at[k] = [x, y];
+    }
+    if (!moved) break;
+  }
+  return at.map(([x, y], k) => (k ? [tenth(x), tenth(y)] : points[0])) as Point[];
 }
 
 // One zero-length stroke per cafe. With a round line cap each shows as a dot, in far less markup than a circle each.

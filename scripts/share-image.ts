@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
-import { dotPath, miniMap } from '../src/dotMap';
+import { dotPath, miniMap, spread } from '../src/dotMap';
 import { cafesAround, place, type Venue } from '../src/places';
 import { brand, escapeMarkup, imageHeight, imagePath, imageWidth, type SharePage } from './page-meta';
 
@@ -71,10 +71,10 @@ const panel = { x: 693, y: 64, w: 443, h: 502 };
 // `spots` is the starting cafe and its two alternatives, or the one cafe to meet at.
 function placedMap(spots: Venue[]) {
   const map = miniMap(spots, { w: panel.w, h: panel.h, pad: 105, span: 320 });
-  const at = (v: Venue) => {
-    const [x, y] = map.project(v);
-    return [Math.round(x + panel.x), Math.round(y + panel.y)] as const;
-  };
+  const onPanel = ([x, y]: readonly number[]) => [Math.round(x + panel.x), Math.round(y + panel.y)] as const;
+  const placed = spots.map(map.project);
+  // Cafes next door to each other would be drawn cup on cup, so the cups step aside and keep a line to their cafe.
+  const marks = spread(placed, [18, 40, 40], panel).map(onPanel);
   const shown = new Set(spots.map((v) => v.id));
   const near = cafesAround(spots[0].id)
     .filter((id) => !shown.has(id))
@@ -83,15 +83,24 @@ function placedMap(spots: Venue[]) {
     const d = dotPath(rows.map(map.project).filter(map.inside));
     return d && `<path d="${d}" transform="translate(${panel.x} ${panel.y})" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`;
   };
-  const [start, b, c] = spots.map(at);
+  const [start, b, c] = placed.map(onPanel);
+  const [, cupB, cupC] = marks;
   const leg = (from: readonly [number, number], to: readonly [number, number], stroke: string) =>
     route(`M${from[0]} ${from[1]}L${to[0]} ${to[1]}`, stroke);
+  const lead = (from: readonly [number, number], to: readonly [number, number]) =>
+    Math.hypot(from[0] - to[0], from[1] - to[1]) < 2
+      ? ''
+      : `<path d="M${from[0]} ${from[1]}L${to[0]} ${to[1]}" stroke="${cream}" stroke-width="2.5"/><circle cx="${from[0]}" cy="${from[1]}" r="5" fill="${cream}"/>`;
   return dots(near.filter((v) => !v.active), '#4b7b70', 7) +
     dots(near.filter((v) => v.active > 0), '#9cc0a4', 10) +
     (b ? leg(start, b, orange) : '') +
     (b && c ? leg(b, c, lime) : '') +
-    (b ? origin(start[0], start[1]) + cup(b[0], b[1], orange, true) : cup(start[0], start[1], orange, true)) +
-    (c ? cup(c[0], c[1], lime) : '');
+    (b ? lead(b, cupB) : '') +
+    (c ? lead(c, cupC) : '') +
+    (b ? cup(cupB[0], cupB[1], orange, true) : cup(start[0], start[1], orange, true)) +
+    (c ? cup(cupC[0], cupC[1], lime) : '') +
+    // The start goes on last so that nothing covers it.
+    (b ? origin(start[0], start[1]) : '');
 }
 
 function shareMap(map: SharePage['card']['map'], spots?: Venue[]) {

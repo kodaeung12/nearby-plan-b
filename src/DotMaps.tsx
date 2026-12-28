@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { dotPath, miniMap, type MiniBox } from './dotMap';
+import { dotPath, miniMap, spread, type MiniBox } from './dotMap';
+import type { Point } from './mapProjection';
 import { cafesAround, place, type Key, type Venue } from './places';
 
 // The other registered cafes inside the frame: the ones an AI service named in the four weeks, and the rest.
@@ -16,6 +17,9 @@ function neighbours(map: ReturnType<typeof miniMap>, shown: Venue[], around: Key
 
 const field: MiniBox = { w: 300, h: 76, pad: 14, span: 250 };
 const percent = (value: number, whole: number) => ((value / whole) * 100).toFixed(2) + '%';
+// Half the width of the start mark and of a lettered pin on a phone, in drawing units, with a little air.
+const pinRadii = [9, 12.5, 12.5];
+const shifted = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) >= 1;
 
 // Where the cafe on screen and its two alternatives sit among the district's other cafes.
 // Drawn from the same coordinates as the list, so each district and each start has its own.
@@ -33,10 +37,13 @@ export function AreaMap({
   const key = spots.map((v) => v.id).join();
   const view = useMemo(() => {
     const map = miniMap(spots, field);
-    return { at: spots.map(map.project), ...neighbours(map, spots, around) };
+    const at = spots.map(map.project);
+    // Cafes next door to each other would hide one another's pins, so those pins step aside.
+    return { at, pins: spread(at, pinRadii, field), ...neighbours(map, spots, around) };
     // The ids name the cafes, and a cafe's coordinates do not change while the page is open.
   }, [key, around]);
   const [here, ...stops] = view.at;
+  const pins = view.pins.slice(1);
   return (
     <figure className="street dotMap" aria-hidden="true">
       <div className="dotField">
@@ -47,9 +54,19 @@ export function AreaMap({
             const [fx, fy] = split || !i ? here : stops[i - 1];
             return <path className={'leg leg' + i} key={i} d={`M${fx} ${fy}L${x} ${y}`} />;
           })}
+          {stops.map(
+            ([x, y], i) =>
+              shifted([x, y], pins[i]) && (
+                // A pin that stepped aside keeps a thin line to where its cafe is.
+                <g key={i}>
+                  <path className={'lead leg' + i} d={`M${x} ${y}L${pins[i][0]} ${pins[i][1]}`} />
+                  <path className={'spotAt leg' + i} d={`M${x} ${y}h0`} />
+                </g>
+              ),
+          )}
         </svg>
         <i className="here" style={{ left: percent(here[0], field.w), top: percent(here[1], field.h) }} />
-        {stops.map(([x, y], i) => (
+        {pins.map(([x, y], i) => (
           <b
             className={'stop stop' + i}
             key={i}
@@ -81,7 +98,7 @@ export function SpotTile({ to, from, around = to.id }: { to: Venue; from?: Venue
     // The frame is fitted to the leg and its mirror image, so the cafe stays in the middle, clear of the corner badge.
     const mirror = from && { lat: 2 * to.lat - from.lat, lon: 2 * to.lon - from.lon };
     const map = miniMap(mirror ? [...shown, mirror] : shown, tile);
-    return { at: shown.map(map.project), ...neighbours(map, shown, around) };
+    return { at: spread(shown.map(map.project), [7.5, 5.5], tile), ...neighbours(map, shown, around) };
   }, [to.id, from?.id, around]);
   const [[x, y], origin] = view.at;
   return (

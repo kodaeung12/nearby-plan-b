@@ -32,6 +32,14 @@
 .dotField .leg1 {
   stroke: #197057;
 }
+.dotField .lead {
+  stroke-width: 1.1;
+  stroke-dasharray: none;
+}
+.dotField .spotAt {
+  stroke-width: 5;
+  stroke-dasharray: none;
+}
 .dotField .here,
 .dotField .stop {
   position: absolute;
