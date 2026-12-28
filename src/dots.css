@@ -1,4 +1,4 @@
-/* Drawings made from the cafe coordinates on screen. They stand where the street illustration and the menu pictures do in the Seongsu example. */
+/* Drawings made from the cafe coordinates on screen: the map beside the page's first lines and the tile on each cafe's card. */
 .dotMap {
   margin: 0;
   mix-blend-mode: normal;
@@ -94,14 +94,6 @@
 }
 .dotMap figcaption .said {
   background: #5f9a83;
-}
-.photo.spot {
-  background-image: none;
-  background-color: #f1efe5;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.photo.spot::before {
-  content: none;
 }
 /* The plan letter and the 나/친구 label stay above the drawing. */
 .photo.spot > span {

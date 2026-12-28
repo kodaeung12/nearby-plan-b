@@ -22,7 +22,7 @@ type Geometry = ReturnType<typeof prepare>;
 let geometry: Geometry | undefined;
 let request: Promise<void> | undefined;
 
-// The street data is only fetched once a map is on screen, so the home page does not download it.
+// The street data is only fetched once a map or the home page's scene is on screen, never with the first load.
 export function loadLocalStreets() {
   request ??= import('../data/streets.json')
     .then((file) => {

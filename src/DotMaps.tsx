@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { ext } from './Details';
 import { districtsIn, dotPath, miniMap, spread, type Ground, type MiniBox } from './dotMap';
 import type { Point } from './mapProjection';
-import { areaCode, cafesAround, dataset, loadArea, place, questionLink, type Key, type Venue } from './places';
+import { areaCode, cafesAround, dataset, listsToFetch, loadArea, place, questionLink, type Key, type Venue } from './places';
 
 // The districts whose lists were fetched for a drawing after the page came up.
 // The first HTML is drawn from the starting cafe's district alone, because that is all the browser holds when it
@@ -15,9 +15,10 @@ const watch = (watcher: () => void) => {
   watchers.add(watcher);
   return () => void watchers.delete(watcher);
 };
-function useDistricts(ground: Ground, around: Key) {
+// `beyond` is false where only the cafe's own district is worth a download, as on the home page.
+export function useDistricts(ground: Ground, around: Key, beyond = true) {
   useSyncExternalStore(watch, () => fetches, () => 0);
-  const codes = districtsIn(ground, areaCode(around)).join();
+  const codes = [...listsToFetch(around), ...(beyond ? districtsIn(ground, areaCode(around)) : [])].join();
   useEffect(() => {
     // A visitor who asked the browser to save data keeps the lighter drawing.
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
@@ -38,7 +39,12 @@ function useDistricts(ground: Ground, around: Key) {
 }
 
 // The other registered cafes inside the frame: the ones an AI service named in the four weeks, and the rest.
-function neighbours(map: ReturnType<typeof miniMap>, shown: Venue[], around: Key, districts: string[]) {
+export function neighbours(
+  map: Pick<ReturnType<typeof miniMap>, 'project' | 'inside'>,
+  shown: Venue[],
+  around: Key,
+  districts: string[],
+) {
   const skip = new Set(shown.map((v) => v.id));
   const near = cafesAround(around, districts)
     .filter((id) => !skip.has(id))
@@ -64,6 +70,36 @@ const percent = (value: number, whole: number) => ((value / whole) * 100).toFixe
 // Half the width of the start mark and of a lettered pin on a phone, in drawing units, with a little air.
 const pinRadii = [9, 12.5, 12.5];
 const shifted = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) >= 1;
+
+// What the two colours of dots are, with the measured weeks and the GenRank question the AI records come from.
+export function DotLegend({ dots }: { dots: ReturnType<typeof neighbours> }) {
+  return (
+    <figcaption>
+      {dots.said && (
+        <span>
+          <i className="said" />
+          AI가 말한 카페
+        </span>
+      )}
+      {dots.record && (
+        <a
+          className="sourceStamp"
+          href={questionLink(dots.record)}
+          {...ext}
+          aria-label={'점으로 찍은 AI 언급 기록의 GenRank 원본 질문 · ' + measured}
+        >
+          GenRank · {measured}
+          <ExternalLink size={12} />
+        </a>
+      )}
+      {dots.rest && (
+        <span>
+          <i />그 밖의 카페
+        </span>
+      )}
+    </figcaption>
+  );
+}
 
 // Where the cafe on screen and its two alternatives sit among the district's other cafes.
 // Drawn from the same coordinates as the list, so each district and each start has its own.
@@ -125,28 +161,7 @@ export function AreaMap({
           </b>
         ))}
       </div>
-      <figcaption>
-        {dots.said && (
-          <span>
-            <i className="said" />
-            AI가 말한 카페
-          </span>
-        )}
-        {dots.record && (
-          <a
-            className="sourceStamp"
-            href={questionLink(dots.record)}
-            {...ext}
-            aria-label={'점으로 찍은 AI 언급 기록의 GenRank 원본 질문 · ' + measured}
-          >
-            GenRank · {measured}
-            <ExternalLink size={12} />
-          </a>
-        )}
-        <span>
-          <i />그 밖의 카페
-        </span>
-      </figcaption>
+      <DotLegend dots={dots} />
     </figure>
   );
 }
@@ -154,7 +169,7 @@ export function AreaMap({
 const tile: MiniBox = { w: 100, h: 100, pad: 28, span: 220 };
 
 // One cafe among its neighbours, with the dotted straight line from where the visitor comes from.
-export function SpotTile({ to, from, around = to.id }: { to: Venue; from?: Venue; around?: Key }) {
+export function SpotTile({ to, from, around = to.id, beyond }: { to: Venue; from?: Venue; around?: Key; beyond?: boolean }) {
   const view = useMemo(() => {
     const shown = from ? [to, from] : [to];
     // The frame is fitted to the leg and its mirror image, so the cafe stays in the middle, clear of the corner badge.
@@ -162,7 +177,7 @@ export function SpotTile({ to, from, around = to.id }: { to: Venue; from?: Venue
     const map = miniMap(mirror ? [...shown, mirror] : shown, tile);
     return { map, shown, at: spread(shown.map(map.project), [7.5, 5.5], tile) };
   }, [to.id, from?.id]);
-  const districts = useDistricts(view.map.bounds, around).join();
+  const districts = useDistricts(view.map.bounds, around, beyond).join();
   const dots = useMemo(
     () => neighbours(view.map, view.shown, around, districts ? districts.split(',') : []),
     [view, around, districts],

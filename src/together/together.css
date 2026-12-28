@@ -201,24 +201,37 @@ footer {
 }
 .menu {
   position: absolute;
+  inset: 0;
   width: 100%;
-  aspect-ratio: 1;
-  top: 50%;
-  transform: translateY(-44%);
-  background: url(LATTE_IMAGE) left top/200% 200%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
   animation: appear 0.36s ease-out;
 }
-.shot1 {
-  background-position: right top;
-  transform: translateY(-49%);
+.menu .rest {
+  stroke: #c3cbbd;
+  stroke-width: 2.4;
 }
-.shot2 {
-  background-position: left bottom;
-  transform: translateY(-54%);
+.menu .said {
+  stroke: #5f9a83;
+  stroke-width: 3.2;
 }
-.shot3 {
-  background-position: right bottom;
-  transform: translateY(-47%);
+.menu .leg {
+  stroke-width: 1.5;
+  stroke-dasharray: 0.1 3.8;
+}
+.menu circle {
+  stroke: var(--white);
+  stroke-width: 1.6;
+}
+.menu .halo {
+  fill: var(--rust);
+  fill-opacity: 0.14;
+  stroke: none;
+}
+.menu .spot {
+  fill: var(--rust);
+  stroke-width: 2.2;
 }
 @keyframes appear {
   from {
@@ -232,10 +245,29 @@ footer {
   font-size: 12px;
   position: absolute;
   left: 13px;
-  bottom: 11px;
-  color: white;
-  text-shadow: 0 1px 4px #1e0b01;
-  letter-spacing: 0.01em;
+  bottom: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  color: var(--sub);
+  background: #edf3eae0;
+  padding: 1px 6px;
+  border-radius: 9px;
+}
+.arch small span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.arch small i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5f9a83;
+}
+.arch small span + span i {
+  background: #c3cbbd;
 }
 .stamp {
   position: absolute;
@@ -1083,9 +1115,6 @@ textarea {
   z-index: 5;
 }
 
-.shot0 {
-  transform: translateY(-39%);
-}
 dialog {
   background: var(--white);
 }
@@ -1256,9 +1285,6 @@ dialog input {
   .photo {
     height: 224px;
   }
-  .shot0 {
-    transform: translateY(-43%);
-  }
   .mapFrame .modes {
     top: 16px;
   }
@@ -1340,9 +1366,6 @@ dialog input {
   }
   .photo {
     height: 218px;
-  }
-  .shot0 {
-    transform: translateY(-45%);
   }
   .rationale {
     margin: 15px 0;
@@ -1470,13 +1493,19 @@ dialog input {
     top: 4%;
     right: -2%;
   }
+  /* The legend takes a strip of its own under the drawing, so it never covers the dotted lines. */
   .arch small {
     font-size: 12px;
-    left: 8px;
-    bottom: 7px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    padding: 3px 8px 5px;
+    border-radius: 0;
+    background: #edf3ea;
   }
-  .menu {
-    transform: translateY(-50%);
+  .arch .menu {
+    height: calc(100% - 42px);
   }
   .copy {
     grid-column: 2;

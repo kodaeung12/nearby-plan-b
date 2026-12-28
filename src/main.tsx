@@ -39,10 +39,10 @@ async function boot() {
 boot().catch(() =>
   createRoot(root).render(
     <main className="frame recover">
-      <h1>카페 정보를 열지 못했어요.</h1>
+      <h1>카페 정보를 열지 못했어요</h1>
       <p>연결 상태나 공유 링크를 확인해 주세요.</p>
       <button className="btn primary" onClick={() => location.reload()}>
-        다시 시도
+        다시 시도하기
       </button>
       <a className="textLink" href={base}>
         홈으로 돌아가기

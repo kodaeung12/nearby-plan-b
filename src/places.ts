@@ -169,10 +169,10 @@ export type Venue = Meta & {
 export function place(id: Key): Venue {
   const national = registered.get(id);
   if (national) return national;
-  if (!isLocal(id)) throw Error('등록되지 않은 장소입니다.');
+  if (!isLocal(id)) throw Error('등록되지 않은 장소예요.');
   const v = info[id];
   const item = dataset.places.find((r) => r.id === v.entity);
-  if (!item) throw new Error('등록 장소와 게시본을 대조하세요. ' + id);
+  if (!item) throw new Error('등록 장소와 게시본을 대조해 주세요. ' + id);
   const active = item.counts.filter((n) => n > 0).length;
   const count = Math.max(...item.counts);
   const model = dataset.models[item.counts.indexOf(count)];
@@ -254,10 +254,14 @@ for (const [code, row, neighboringCodes] of neighborCafes as unknown as [string,
 
 // Every registered cafe a drawing of this cafe's surroundings may show: its district's, the recorded ones just over
 // the border, and all of any other district named, as far as that district's list has been fetched.
+// A preset Seongsu cafe comes with the bundle and its district's list does not, so that list is asked for by code
+// like a neighbour's. The first HTML is then drawn from what the browser holds when it takes the page over.
 export function cafesAround(id: Key, districts: readonly string[] = []) {
   const code = areaCode(id);
-  return [...new Set([...areaVenues(code), ...(neighborhood.get(code) || []), ...districts.flatMap(areaVenues)])];
+  const own = isLocal(id) ? [] : areaVenues(code);
+  return [...new Set([...own, ...(neighborhood.get(code) || []), ...districts.flatMap(areaVenues)])];
 }
+export const listsToFetch = (id: Key) => (isLocal(id) ? [areaCode(id)] : []);
 export function registerArea(code: string, rows: Row[]) {
   if (groups.has(code)) return;
   const zone = areaByCode.get(code);

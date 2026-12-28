@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import { districtsIn, dotPath, miniMap, spread } from '../src/dotMap';
-import { areaCode, cafesAround, place, type Venue } from '../src/places';
+import { areaCode, cafesAround, listsToFetch, place, type Venue } from '../src/places';
 import { brand, escapeMarkup, imageHeight, imagePath, imageWidth, type SharePage } from './page-meta';
 
 const require = createRequire(import.meta.url);
@@ -69,7 +69,8 @@ const panel = { x: 693, y: 64, w: 443, h: 502 };
 
 // The page's own cafes at their coordinates, among the other registered cafes of the district.
 // `spots` is the starting cafe and its two alternatives, or the one cafe to meet at.
-function placedMap(spots: Venue[]) {
+// With `fork` the two alternatives are each reached from the start, and the three are named: the home page's scene.
+function placedMap(spots: Venue[], fork?: string[]) {
   const map = miniMap(spots, { w: panel.w, h: panel.h, pad: 105, span: 320 });
   const onPanel = ([x, y]: readonly number[]) => [Math.round(x + panel.x), Math.round(y + panel.y)] as const;
   const placed = spots.map(map.project);
@@ -77,7 +78,7 @@ function placedMap(spots: Venue[]) {
   const marks = spread(placed, [18, 40, 40], panel).map(onPanel);
   const shown = new Set(spots.map((v) => v.id));
   // Every district's list is at hand while the pages are built, so cafes across a border are drawn too.
-  const near = cafesAround(spots[0].id, districtsIn(map.bounds, areaCode(spots[0].id)))
+  const near = cafesAround(spots[0].id, [...listsToFetch(spots[0].id), ...districtsIn(map.bounds, areaCode(spots[0].id))])
     .filter((id) => !shown.has(id))
     .map(place);
   const dots = (rows: Venue[], stroke: string, width: number) => {
@@ -95,26 +96,36 @@ function placedMap(spots: Venue[]) {
   return dots(near.filter((v) => !v.active), '#4b7b70', 7) +
     dots(near.filter((v) => v.active > 0), '#9cc0a4', 10) +
     (b ? leg(start, b, orange) : '') +
-    (b && c ? leg(b, c, lime) : '') +
+    (b && c ? leg(fork ? start : b, c, lime) : '') +
     (b ? lead(b, cupB) : '') +
     (c ? lead(c, cupC) : '') +
     (b ? cup(cupB[0], cupB[1], orange, true) : cup(start[0], start[1], orange, true)) +
     (c ? cup(cupC[0], cupC[1], lime) : '') +
     // The start goes on last so that nothing covers it.
-    (b ? origin(start[0], start[1]) : '');
+    (b ? origin(start[0], start[1]) : '') +
+    (fork ? [start, cupB, cupC].map((at, i) => nameTag(fork[i], at, i ? 40 : 18, i > 0 && at[1] < start[1])).join('') : '');
 }
 
-function shareMap(map: SharePage['card']['map'], spots?: Venue[]) {
+// A name on the map panel, under its mark or above it, kept inside the panel.
+function nameTag(text: string, [x, y]: readonly [number, number], radius: number, above: boolean) {
+  const width = 30 + Array.from(text).reduce((sum, glyph) => sum + (/[가-힣]/.test(glyph) ? 23 : /\s/.test(glyph) ? 8 : 15), 0);
+  const left = Math.min(panel.x + panel.w - width - 12, Math.max(panel.x + 12, Math.round(x - width / 2)));
+  const top = above ? y - radius - 54 : y + radius + 12;
+  return `<rect x="${left}" y="${top}" width="${width}" height="42" rx="21" fill="${cream}"/>
+    <text x="${left + width / 2}" y="${top + 30}" text-anchor="middle" font-family="Pretendard" font-size="25" font-weight="800" fill="${ink}">${escapeMarkup(text)}</text>`;
+}
+
+function shareMap(map: SharePage['card']['map'], spots?: Venue[], fork?: string[]) {
   const frame = `<defs><clipPath id="map"><rect x="693" y="64" width="443" height="502" rx="37"/></clipPath></defs>
     <rect x="700" y="72" width="443" height="502" rx="37" fill="#dccdb3"/>`;
   if (spots?.length) {
     return `${frame}
     <g clip-path="url(#map)">
       <rect x="693" y="64" width="443" height="502" fill="${ink}"/>
-      ${placedMap(spots)}
+      ${placedMap(spots, fork)}
     </g>`;
   }
-  // The home page, the meeting page and the blank meeting link name no one cafe, so they keep a drawn map.
+  // The meeting page and the blank meeting link name no one cafe, so they keep a drawn map.
   return `${frame}
     <g clip-path="url(#map)">
       <rect x="693" y="64" width="443" height="502" fill="${ink}"/>
@@ -136,12 +147,12 @@ function headline(text: string, y: number, color: string) {
   return `<text x="70" y="${y}" font-size="${size}" font-weight="800" fill="${color}">${escapeMarkup(text)}</text>`;
 }
 
-export async function writeShareImage(output: string, page: SharePage, spots?: Venue[]) {
+export async function writeShareImage(output: string, page: SharePage, spots?: Venue[], fork?: string[]) {
   const { card } = page;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${imageWidth}" height="${imageHeight}">
     <rect width="1200" height="630" fill="${cream}"/>
     <rect x="31" y="31" width="1138" height="568" rx="54" fill="none" stroke="#ded2bc" stroke-width="2"/>
-    ${shareMap(card.map, spots)}
+    ${shareMap(card.map, spots, fork)}
     <g font-family="Pretendard">
       <rect x="71" y="86" width="36" height="36" rx="11" fill="${ink}"/>
       <path d="M89 117c-3-5-11-12-11-17a11 11 0 1 1 22 0c0 5-8 12-11 17z" fill="${orange}"/>

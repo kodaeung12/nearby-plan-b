@@ -76,7 +76,7 @@ export function areaPage({ code, label, start, count, ai }: {
   return {
     listName: `${label} ${near}대안 카페`,
     title: `${label} 카페가 만석일 때 갈 곳 | ${brand}`,
-    description: `${record} 약속한 카페가 만석이라면, ${near}카페 후보와 직선거리를 확인하고 새 약속 장소를 공유하세요.`,
+    description: `${record} 약속한 카페가 만석이라면, ${near}카페 후보와 직선거리를 확인하고 새 약속 장소를 공유해 보세요.`,
     card: { headline: [label, '카페가 만석일 때'], caption: `${near}카페 두 곳을 찾아봐요`, map: 'alternatives' },
   };
 }

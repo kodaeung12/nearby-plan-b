@@ -111,9 +111,9 @@ export function Guide() {
         <li>
           <MapPin />
           <div>
-            <strong>약속한 카페를 고르세요</strong>
+            <strong>약속한 카페를 골라요</strong>
             <p>
-              카페 이름이나 동네를 검색해 가려던 지점을 고르세요. ‘내 주변 카페 찾기’를 누르면 현재
+              카페 이름이나 동네를 검색해 가려던 지점을 골라요. ‘내 주변 카페 찾기’를 누르면 현재
               위치에서 가까운 순으로 볼 수 있어요.
             </p>
           </div>
@@ -121,26 +121,26 @@ export function Guide() {
         <li>
           <Coffee />
           <div>
-            <strong>근처 카페 두 곳을 비교하세요</strong>
+            <strong>근처 카페 두 곳을 비교해요</strong>
             <p>
               플랜 B나 C를 누르면 지도가 이동해요. ‘여기도 만석’을 누르면 플랜 B에서 C까지의 거리가
-              나와요. 밑줄 친 이름을 눌러 가려던 카페를 변경할 수 있어요.
+              나와요. 밑줄 친 이름을 눌러 가려던 카페를 바꿀 수 있어요.
             </p>
           </div>
         </li>
         <li>
           <MapPinned />
           <div>
-            <strong>둘이라면 나눠서 찾아보세요</strong>
-            <p>‘둘이 나눠 찾기’를 누르고 ‘친구 몫 보내기’로 링크를 전하세요. 친구에게는 친구가 갈 카페가 먼저 나와요. 자리를 확보한 사람이 ‘자리 잡았어’로 합류할 주소를 전하면 돼요.</p>
+            <strong>둘이라면 나눠서 찾아요</strong>
+            <p>‘둘이 나눠 찾기’를 누르고 ‘친구 몫 보내기’로 링크를 전해요. 친구에게는 친구가 갈 카페가 먼저 나와요. 자리를 잡은 사람이 ‘자리 잡았어’로 합류할 주소를 전하면 돼요.</p>
           </div>
         </li>
         <li>
           <Send />
           <div>
-            <strong>‘여기서 만나자’로 약속을 옮기세요</strong>
+            <strong>‘여기서 만나자’로 약속을 옮겨요</strong>
             <p>
-              카페 이름, 주소, 지도 링크를 한 번에 복사해서 친구에게 보내세요. 자동으로 전송되지는
+              카페 이름, 주소, 지도 링크를 한 번에 복사해서 친구에게 보내요. 자동으로 보내지는
               않아요.
             </p>
           </div>
@@ -164,24 +164,24 @@ export function Method({ venue }: { venue: Venue }) {
       </p>
       <dl>
         <div>
-          <dt>선택한 지역에서 가까운 두 곳</dt>
+          <dt>고른 지역에서 가까운 두 곳</dt>
           <dd>
             {origins.some((id) => id === venue.id)
               ? '성수동의 세 출발지에서는 직선 680m 이내에 있는 카페를 골라요. 두 후보 사이는 최대 800m예요.'
               : '직선 1.4km 안에서 같은 시군구의 카페와 인접 지역의 AI 언급 카페를 살펴봐요. 후보가 적으면 같은 시군구에서 더 멀리 찾아요. 같은 순위라면 플랜 B는 출발지에서, 플랜 C는 B에서 가까운 곳을 먼저 골라요.'}{' '}
-            단독 반복 언급, 그 밖의 AI 언급, 거리 기준 순으로 우선해요. ‘차례로 가기’에서는 바로 앞 카페에서 잰 직선거리예요.
+            한 AI만 여러 번 언급한 곳, 그 밖의 AI 언급, 거리 기준 순으로 우선해요. ‘차례로 가기’에서는 바로 앞 카페에서 잰 직선거리예요.
           </dd>
         </div>
         <div>
           <dt>둘이 나눠 찾는다면</dt>
-          <dd>두 곳 모두 출발지에서 1.4km 안인 조합을 먼저 봐요. 서로 다른 AI가 각각 단독으로 반복 언급한 조합, 같은 질문에서 출발지를 언급한 AI가 두 후보 모두 언급하지 않은 조합을 우선해요. 조건이 같으면 AI 기록이 있는 곳을 고르고, 더 멀리 갈 사람의 거리를 줄여요. ‘차례로’는 가까운 곳부터 두 곳을 잇는 거리, ‘나눠서’는 각자 출발해 더 멀리 가는 사람의 거리예요. 합류 거리는 따로 표시해요. 링크는 보낸 시점의 배정만 담아요.</dd>
+          <dd>두 곳 모두 출발지에서 1.4km 안인 조합을 먼저 봐요. 서로 다른 AI가 각각 혼자 여러 번 언급한 조합, 같은 질문에서 출발지를 언급한 AI가 두 후보 모두 언급하지 않은 조합을 우선해요. 조건이 같으면 AI 기록이 있는 곳을 고르고, 더 멀리 갈 사람의 거리를 줄여요. ‘차례로’는 가까운 곳부터 두 곳을 잇는 거리, ‘나눠서’는 각자 출발해 더 멀리 가는 사람의 거리예요. 합류 거리는 따로 표시해요. 링크는 보낸 시점의 배정만 담아요.</dd>
         </div>
         <div>
           <dt>한 AI만 여러 번 언급한 곳</dt>
           <dd>
             GenRank의 지역별 카페 질문 {questionCount}개에서 4주간의 응답을 비교했어요.{' '}
             {dataset.models.length}개 서비스 중 한 곳에서만 2주 이상 나온 카페를 우선하고, 추가 모델에도
-            나온 곳은 단독 표시에서 제외해요. 네이버 AI탭과 AI 브리핑은 따로 세요.
+            나온 곳은 ‘~만 언급’ 표시에서 빼요. 네이버 AI탭과 AI 브리핑은 따로 세어요.
           </dd>
         </div>
         <div>
@@ -261,7 +261,7 @@ export function Evidence({ venue: v }: { venue: Venue }) {
                         <span className="sr">언급</span>
                       </>
                     ) : (
-                      <span aria-label="미언급">–</span>
+                      <span aria-label="언급 없음">–</span>
                     )}
                   </td>
                 ))
@@ -386,7 +386,7 @@ export function Saved({
           return (
             <div className="savedItem" key={id}>
               <button onClick={() => open(id)}>
-                {isLocal(id) ? <span className={'photo pic' + v.picture} /> : <span className="photo spot"><SpotTile to={v} /></span>}
+                <span className="photo spot"><SpotTile to={v} /></span>
                 <span>
                   {v.name}
                   <small>{v.fullAddr}</small>
@@ -467,7 +467,7 @@ export function Share({
         <strong>{title}</strong>
       </div>
       {friendStop ? <FriendPass url={url} destination={friendStop} /> :
-        <p>아래 내용을 복사해 친구에게 보내세요.</p>}
+        <p>아래 내용을 복사해 친구에게 보내 주세요.</p>}
       <textarea
         readOnly
         aria-label="공유할 내용"
@@ -478,17 +478,17 @@ export function Share({
       <div className="modalActions">
         <button className="btn primary" onClick={() => copy(content, '보낼 내용을 복사했어요')}>
           <Copy />
-          메시지 복사
+          메시지 복사하기
         </button>
         <button className="btn" onClick={() => copy(url, '링크를 복사했어요')}>
           <Link2 />
-          링크만 복사
+          링크만 복사하기
         </button>
       </div>
       {typeof navigator.share === 'function' && (
         <button className="btn native" onClick={send}>
           <Share2 />
-          다른 앱으로 공유
+          다른 앱으로 공유하기
         </button>
       )}
       {error && (

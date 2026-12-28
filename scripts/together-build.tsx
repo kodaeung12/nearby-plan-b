@@ -47,10 +47,8 @@ export async function writeTogether(directory: string, mode: 'standalone' | 'hos
   const js = outputFiles[0].text;
   if (!fontFace.test(stylesheet)) throw Error('together.css has no FONT_URL rule.');
   const css = hosted
-    ? stylesheet.replace('LATTE_IMAGE', '../menu.webp').replace(fontFace, await subsetFaces())
-    : stylesheet
-      .replace('LATTE_IMAGE', 'data:image/webp;base64,' + (await readFile('public/menu.webp')).toString('base64'))
-      .replace('FONT_URL', 'data:font/woff2;base64,' + (await readFile(font)).toString('base64'));
+    ? stylesheet.replace(fontFace, await subsetFaces())
+    : stylesheet.replace('FONT_URL', 'data:font/woff2;base64,' + (await readFile(font)).toString('base64'));
   const assets = escapeMarkup(base + togetherPage.path);
   const icon = hosted
     ? escapeMarkup(base + 'mark.svg')

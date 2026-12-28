@@ -3,6 +3,8 @@ import { ArrowRight, ArrowUpRight, CalendarCheck, CalendarPlus, ChevronDown, Che
 import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
+import { ForkScene } from './HomeScene';
+import { SpotTile } from './DotMaps';
 import study from './splitStudy.json';
 import { ext } from './Details';
 import {
@@ -115,7 +117,7 @@ export function Home({
   const demo = planFor('daelim');
   const cafes = [demo.start, ...demo.pair].map(place);
   const fork = splitPlan(demo.start);
-  const team = fork?.pair.map(place) || [];
+  const team = (fork?.pair || demo.pair).map(place);
   const news = weekNews();
   const spread = answerSpread();
   // Storage is read after the first paint so the prerendered home page hydrates unchanged.
@@ -219,17 +221,7 @@ export function Home({
             </button>
           </div>
         </div>
-        <div className="illustratedFork">
-          <img className="cafeScene" src={base+'alleys.webp'} width="1536" height="1024" alt="" fetchPriority="high"/>
-          {fork && (
-            <a className="forkDemo" aria-label="대림창고에서 둘이 나눠 찾기 체험"
-              href={base + scoutPath(fork)}>
-              {team.map((v,i) => <span key={v.id} className={'forkCallout flag'+i}>
-                <b>{i ? '친구' : '나'}</b>{span(fork.start,v.id)}
-              </span>)}
-            </a>
-          )}
-        </div>
+        <ForkScene start={cafes[0]} team={team} href={base + (fork ? scoutPath(fork) : originPath(demo.start))} />
       </section>
       <nav className="ways" aria-labelledby="waysTitle">
         <h2 id="waysTitle">
@@ -364,11 +356,13 @@ export function Home({
                     <i />
                   </span>
                 )}
-                <span className={'photo pic' + v.picture} aria-hidden="true" />
+                <span className="photo spot" aria-hidden="true">
+                  <SpotTile to={v} from={cafes[i - 1]} around={demo.start} beyond={false} />
+                </span>
                 <div className="demoName">
                   <span>{['가려던 카페', '플랜 B', '플랜 C'][i]}</span>
                   <strong>{v.short}</strong>
-                  <small>{i ? v.model + ' 단독 · ' + v.count + '/4주' : v.addr}</small>
+                  <small>{i ? v.model + '만 언급 · ' + v.count + '/4주' : v.addr}</small>
                 </div>
               </li>
             ))}
