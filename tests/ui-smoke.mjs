@@ -700,6 +700,8 @@ async function checkRemote(viewport, mobile) {
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   try {
     // 구례 카페흰구름가는길: the closest candidate is about 1.8 km away in a straight line.
     await page.goto(new URL('area/12730/?from=12730-0306079896', base).href);
@@ -721,6 +723,42 @@ async function checkRemote(viewport, mobile) {
     await page.locator('.cardList h3').first().waitFor();
     await page.waitForTimeout(300);
     assert.equal(await page.locator('.staleNote').count(), 0, '맞는 주소에는 안내가 없어야 합니다.');
+    // Outside the Seongsu example the cafe coordinates are drawn, so no generated picture or its notice is left.
+    // Gangnam's default plan C is in the next district, whose list the browser has not fetched.
+    await page.locator('.hero .dotMap .stop').nth(1).waitFor();
+    assert.equal(await page.locator('.cardList .spotMap').count(), 2);
+    assert.equal(await page.locator('img.street, .photo .sample').count(), 0, '성수 밖에는 예시 그림이 없어야 합니다.');
+    assert.doesNotMatch(await page.locator('footer').innerText(), /AI로 만든 예시/);
+    assert.deepEqual(errors, [], '첫 HTML과 브라우저가 그린 결과가 같아야 합니다.');
+    await assertNoOverflow(page, '좌표로 그린 지도');
+    // Dongdaemun's default plan lies on the district's edge. The first HTML draws its own cafes,
+    // and the cafes across the border join them once that district's list has arrived.
+    const border = new URL('area/11230/', base);
+    const firstDots = (await (await page.request.get(border.href)).text()).match(/<path class="rest" d="([^"]*)"/)[1];
+    await page.goto(border.href);
+    await page.waitForFunction(
+      (first) => (document.querySelector('.dotField .rest')?.getAttribute('d') || '').length > first,
+      firstDots.length,
+    );
+    assert.deepEqual(errors, [], '옆 지역 카페를 더 그린 뒤에도 오류가 없어야 합니다.');
+    // The legend's AI dots name the measured weeks and link to the GenRank question they come from.
+    await page.goto(new URL('area/11440/', base).href);
+    const stamp = page.locator('.dotMap figcaption a.sourceStamp');
+    await stamp.waitFor();
+    assert.match(await stamp.innerText(), /^GenRank · \d{2}\.\d{2}–\d{2}\.\d{2}$/);
+    assert.match(await stamp.getAttribute('href'), /^https:\/\/www\.genrank\.com\/ko-kr\/q\//);
+    assert.ok((await stamp.boundingBox()).height >= 44, '범례 링크의 높이');
+    assert.ok((await page.locator('.dotMap figcaption').boundingBox()).height < 50, '범례는 휴대폰에서 한 줄이어야 합니다.');
+    await assertNoOverflow(page, '범례의 출처 링크');
+    await page.goto(new URL('seongsu/daelim/', base).href);
+    await page.locator('.cardList .photo .sample').nth(1).waitFor();
+    assert.equal(await page.locator('.dotMap, .spotMap').count(), 0);
+    assert.match(await page.locator('footer').innerText(), /거리 삽화와 메뉴 이미지는 AI로 만든 예시입니다\./);
+    // A Seongsu meeting page has the street illustration and no menu picture.
+    await page.goto(new URL('meet/haerye/', base).href);
+    await page.locator('footer', { hasText: '거리 삽화는 AI로 만든 예시입니다.' }).waitFor();
+    assert.equal(await page.locator('.photo').count(), 0);
+    assert.equal(await page.locator('img.street').count(), 1);
     console.log(`통과 외진 출발지 ${viewport.width}×${viewport.height}`);
   } catch (error) {
     console.error(`실패 외진 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);

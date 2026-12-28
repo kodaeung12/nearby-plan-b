@@ -2,6 +2,7 @@
 @import './dialog.css';
 @import './finder.css';
 @import './home.css';
+@import './dots.css';
 
 :root {
   font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;

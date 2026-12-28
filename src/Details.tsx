@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
+import { SpotTile } from './DotMaps';
 import {
   ArrowUpRight,
   Bookmark,
@@ -385,7 +386,7 @@ export function Saved({
           return (
             <div className="savedItem" key={id}>
               <button onClick={() => open(id)}>
-                <span className={'photo pic' + v.picture} />
+                {isLocal(id) ? <span className={'photo pic' + v.picture} /> : <span className="photo spot"><SpotTile to={v} /></span>}
                 <span>
                   {v.name}
                   <small>{v.fullAddr}</small>

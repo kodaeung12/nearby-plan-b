@@ -166,7 +166,13 @@ for (const page of pages) {
   const directory = join(output, page.path);
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'index.html'), html);
-  await writeShareImage(output, page);
+  // A page about one cafe draws that cafe and its alternatives where they are.
+  const spots = page.meet
+    ? [place(page.meet)]
+    : page.start && page.path
+      ? [page.start, ...planFor(page.start).pair].map(place)
+      : undefined;
+  await writeShareImage(output, page, spots);
 }
 
 await writeTogether(join(output, togetherPage.path), 'hosted');
