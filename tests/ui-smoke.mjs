@@ -754,6 +754,11 @@ async function checkRemote(viewport, mobile) {
     await page.locator('.cardList .photo .sample').nth(1).waitFor();
     assert.equal(await page.locator('.dotMap, .spotMap').count(), 0);
     assert.match(await page.locator('footer').innerText(), /거리 삽화와 메뉴 이미지는 AI로 만든 예시입니다\./);
+    // A Seongsu meeting page has the street illustration and no menu picture.
+    await page.goto(new URL('meet/haerye/', base).href);
+    await page.locator('footer', { hasText: '거리 삽화는 AI로 만든 예시입니다.' }).waitFor();
+    assert.equal(await page.locator('.photo').count(), 0);
+    assert.equal(await page.locator('img.street').count(), 1);
     console.log(`통과 외진 출발지 ${viewport.width}×${viewport.height}`);
   } catch (error) {
     console.error(`실패 외진 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);
