@@ -169,10 +169,10 @@ export type Venue = Meta & {
 export function place(id: Key): Venue {
   const national = registered.get(id);
   if (national) return national;
-  if (!isLocal(id)) throw Error('등록되지 않은 장소입니다.');
+  if (!isLocal(id)) throw Error('등록되지 않은 장소예요.');
   const v = info[id];
   const item = dataset.places.find((r) => r.id === v.entity);
-  if (!item) throw new Error('등록 장소와 게시본을 대조하세요. ' + id);
+  if (!item) throw new Error('등록 장소와 게시본을 대조해 주세요. ' + id);
   const active = item.counts.filter((n) => n > 0).length;
   const count = Math.max(...item.counts);
   const model = dataset.models[item.counts.indexOf(count)];

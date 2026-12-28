@@ -159,7 +159,7 @@ async function run(viewport, mobile) {
 
     const district = new URL('area/51720/', base);
     await load(page, district);
-    await page.getByRole('button', { name: /출발지 변경, 현재 배쓰하우스/ }).waitFor();
+    await page.getByRole('button', { name: /출발지 바꾸기, 지금 배쓰하우스/ }).waitFor();
     await modes.getByRole('button', { name: '차례로 가기', pressed: true }).waitFor();
     await serialCards.nth(1).waitFor();
     assert.equal(page.url(), district.href);
@@ -202,7 +202,7 @@ async function run(viewport, mobile) {
     const fromUrl = new URL(district);
     fromUrl.searchParams.set('from', anotherStart);
     await load(page, fromUrl);
-    await page.getByRole('button', { name: /출발지 변경, 현재 길다방/ }).waitFor();
+    await page.getByRole('button', { name: /출발지 바꾸기, 지금 길다방/ }).waitFor();
     await modes.getByRole('button', { name: '둘이 나눠 찾기', pressed: false }).click();
     await scout.locator('.half').nth(1).waitFor();
     const selected = new URL(page.url());

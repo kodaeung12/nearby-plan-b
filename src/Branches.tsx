@@ -25,7 +25,7 @@ export function Branches({
   const pairs = splitOptions(plan.start);
   const next = (pairs.findIndex(p => p.join() === plan.pair.join()) + 1) % pairs.length;
   const name = (venue: Venue) => venue.qualified
-    ? venue.model + ' 단독 · ' + venue.count + '/4주'
+    ? venue.model + '만 언급 · ' + venue.count + '/4주'
     : venue.active ? 'AI ' + venue.active + '곳 언급' : '거리 기준';
   return (
     <section className="choices scouting" aria-label="둘이 나눠 찾는 카페">
@@ -71,7 +71,7 @@ export function Branches({
       </div>
       <div className="legNote">
         <Signpost size={20}/>
-        <span>두 곳 사이 직선 <b>{metres(facts.reunion)}</b> · 변경 시 새 링크를 보내세요.</span>
+        <span>두 곳 사이 직선 <b>{metres(facts.reunion)}</b> · 바꾸면 새 링크를 보내 주세요.</span>
       </div>
     </section>
   );

@@ -92,7 +92,7 @@ const storageKey = 'nearby-plan-b:bookmarks';
 const headline: Record<string, string> = {
   find: '지역과 카페 검색',
   nearby: '내 주변 카페 찾기',
-  local: '출발 카페 변경',
+  local: '출발 카페 바꾸기',
   guide: '이용 방법',
   saved: '저장한 카페',
   method: '카페 선정 기준',
@@ -109,7 +109,7 @@ function OriginChooser({ start, choose }: { start: Origin; choose: () => void })
       <button
         className="change"
         aria-haspopup="dialog"
-        aria-label={'출발지 변경, 현재 ' + name}
+        aria-label={'출발지 바꾸기, 지금 ' + name}
         onClick={choose}
       >
         <span>{name}</span>
@@ -217,7 +217,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       window.scrollTo({ top: 0, behavior: 'instant' });
     } catch {
       if (version === changeId.current)
-        setLoadError('카페 정보를 불러오지 못했어요. 다른 장소를 선택하거나 다시 시도해 주세요.');
+        setLoadError('카페 정보를 불러오지 못했어요. 다른 장소를 고르거나 다시 시도해 주세요.');
     } finally {
       if (version === changeId.current) setLoading(false);
     }
@@ -473,7 +473,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     if (manual)
       return (
         <div className="manual">
-          <p>아래 내용을 선택해 직접 복사해 주세요.</p>
+          <p>아래 내용을 직접 복사해 주세요.</p>
           <textarea
             aria-label="직접 복사"
             onFocus={(e) => e.target.select()}
@@ -634,7 +634,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 </a>
                 <button className="btn" onClick={() => share(meet)}>
                   <Share2 />
-                  다시 공유
+                  다시 공유하기
                 </button>
               </div>
               <button className="detailLink" onClick={() => info(meet)}>
@@ -655,7 +655,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
               <div className="intro">
                 <button
                   className="eyebrow regionSelect"
-                  aria-label={'지역 변경, 현재 ' + source.areaLabel}
+                  aria-label={'지역 바꾸기, 지금 ' + source.areaLabel}
                   onClick={() => open('find')}
                 >
                   <MapPin />
@@ -681,15 +681,15 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 {step === 0 ? (
                   <p>
                     {lonely ? (
-                      <>직선 {lonelyLimit / 1000}km <strong>안에 등록된 다른 카페가 없어요.</strong> 이동 전에 실제 경로를 확인하세요.</>
+                      <>직선 {lonelyLimit / 1000}km <strong>안에 등록된 다른 카페가 없어요.</strong> 가기 전에 실제 경로를 확인해 주세요.</>
                     ) : facts?.outside ? (
                       <>이 카페를 말한 AI {source.active}곳이 4주 동안 <strong>말하지 않은 두 곳</strong>이에요.</>
                     ) : facts?.distinct ? (
                       <>서로 다른 AI가 <strong>각자 반복해서</strong> 언급한 두 곳이에요.</>
                     ) : facts ? (
-                      <>각자 한 곳씩 확인하고 먼저 자리를 잡은 쪽으로 모이세요.</>
+                      <>각자 한 곳씩 확인하고 먼저 자리를 잡은 쪽으로 모여요.</>
                     ) : distant ? (
-                      '거리가 있는 후보도 포함했어요. 이동 전에 실제 경로를 확인하세요.'
+                      '거리가 있는 후보도 넣었어요. 가기 전에 실제 경로를 확인해 주세요.'
                     ) : strict && unseenByStart(source, spots.slice(1)) ? (
                       <>이 카페를 말한 AI {source.active}곳이 4주 동안 <strong>말하지 않은 두 곳</strong>을 찾았어요.</>
                     ) : strict ? (
@@ -822,7 +822,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                                 <span className={v.model.startsWith('네이버') ? 'naver' : 'ai'}>
                                   {v.model.startsWith('네이버') ? 'N' : v.model[0]}
                                 </span>
-                                {v.model} 단독 <b>{v.count}/4주</b>
+                                {v.model}만 언급 <b>{v.count}/4주</b>
                               </>
                             ) : v.active ? (
                               <>
@@ -893,7 +893,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                         <h3>{previous.short}에서 출발해요</h3>
                         <p>
                           점선은 직선거리예요. ‘지도 보기’에서 실제로 걷는 길과 영업시간을 확인한 뒤
-                          약속을 옮기세요.
+                          약속을 옮겨 주세요.
                         </p>
                         <button className="textLink" onClick={() => update({ ...plan, step: 0 })}>
                           처음 동선 다시 보기
@@ -943,7 +943,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                   {left.length > 0 && (
                     <button onClick={() => open(split ? 'invite' : 'route')}>
                       <Share2 />
-                      {split ? '친구 몫 공유' : '동선 공유'}
+                      {split ? '친구 몫 보내기' : '동선 공유하기'}
                     </button>
                   )}
                 </div>
@@ -1020,7 +1020,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
               : typeof modal === 'string'
                 ? headline[modal]
                 : 'region' in modal
-                  ? '가려던 카페 선택'
+                  ? '가려던 카페 고르기'
                   : 'info' in modal
                     ? place(modal.info).name
                     : '여기서 만나자'

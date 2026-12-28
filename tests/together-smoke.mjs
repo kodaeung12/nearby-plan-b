@@ -16,7 +16,7 @@ try {
   page.setDefaultTimeout(4000);
   const destination = () => page.locator('.destination').innerText();
   const press = (name) => page.getByRole('button', { name, exact: true }).click();
-  const reset = () => press('예시로 초기화');
+  const reset = () => press('예시로 되돌리기');
   const entry = new URL(process.argv[2] || new URL('../public/together/index.html', import.meta.url));
   const publicRoot = new URL(process.argv[3] || 'https://kodaeung12.github.io/nearby-plan-b/');
   const assertPublicLinks = async () => {
@@ -54,15 +54,15 @@ try {
   const withOrigin = new URL(defaultUrl);
   withOrigin.searchParams.set('from', 'onion');
   await page.goto(withOrigin.href);
-  await page.getByRole('button', { name: '나 출발지 변경, 어니언 성수' }).waitFor();
+  await page.getByRole('button', { name: '나 출발지 바꾸기, 어니언 성수' }).waitFor();
   if (week === '2026-12-20') {
     withOrigin.searchParams.set('from', '11200-abf56de04f');
     await page.goto(withOrigin.href);
-    await page.getByRole('button', { name: '나 출발지 변경, 라에비뉴' }).waitFor();
+    await page.getByRole('button', { name: '나 출발지 바꾸기, 라에비뉴' }).waitFor();
   }
   withOrigin.searchParams.set('from', '11200-unknown');
   await page.goto(withOrigin.href);
-  await page.getByRole('button', { name: '나 출발지 변경, 대림창고' }).waitFor();
+  await page.getByRole('button', { name: '나 출발지 바꾸기, 대림창고' }).waitFor();
   await page.goto(defaultUrl);
   for (const width of [320, 850, 1024, 1440, 1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -90,15 +90,15 @@ try {
       assert.equal(await destination(), '라에비뉴');
 
       assert.match(await page.locator('.insight').innerText(), /473m 더 가면 친구 2의 이동 거리가 406m 줄어요/);
-      await press('공통 언급 최장 거리 646m');
+      await press('여러 AI 언급 최장 거리 646m');
       assert.equal(await destination(), '삼옥');
-      await press('단독 언급 최장 거리 588m');
+      await press('한 AI 언급 최장 거리 588m');
       assert.equal(await destination(), '라에비뉴');
       await press('거리 비교 자세히 보기');
       const details = await page.locator('dialog').innerText();
       assert.match(details, /58m/);
       assert.match(details, /406m/);
-      await press('파벤 선택');
+      await press('파벤 고르기');
       assert.equal(await destination(), '파벤');
       await press('먼 친구 배려 추천으로 돌아가기');
       await press('다음 카페');

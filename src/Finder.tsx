@@ -255,7 +255,7 @@ export function NearbyFinder({
       <div className="nearLinks">
         {!result && !pending && (
           <button className="btn" onClick={retry}>
-            {error ? '다시 시도' : '내 위치 확인'}
+            {error ? '다시 시도하기' : '내 위치 확인하기'}
           </button>
         )}
         <button className="btn primary" onClick={() => browse('')}>
@@ -524,8 +524,8 @@ export function Finder({
             local
               ? areaName + ' 카페, 동네, 도로명 검색'
               : home
-                ? '가려던 카페 이름이나 지역을 입력하세요'
-                : '지역이나 카페 이름을 입력하세요'
+                ? '가려던 카페 이름이나 지역을 입력해 주세요'
+                : '지역이나 카페 이름을 입력해 주세요'
           }
           autoComplete="off"
           enterKeyHint="search"
@@ -659,7 +659,7 @@ export function Finder({
                 <>
                   <h3>
                     {local ? areaName + ' 카페' : '카페 검색 결과'}
-                    <small>가려던 카페를 고르세요</small>
+                    <small>가려던 카페를 골라 주세요</small>
                   </h3>
                   <CafeLinks
                     hits={ordinary}

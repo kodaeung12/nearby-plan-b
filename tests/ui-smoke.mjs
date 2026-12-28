@@ -133,7 +133,7 @@ async function run(viewport, mobile) {
     await home.waitFor();
     await input.fill('부산 비비비당');
     await page.locator('.suggestions .hitList a', { hasText: '비비비당' }).first().click();
-    await page.getByRole('button', { name: /출발지 변경, 현재 비비비당/ }).waitFor();
+    await page.getByRole('button', { name: /출발지 바꾸기, 지금 비비비당/ }).waitFor();
     await cards.nth(1).waitFor();
     await page.goBack();
     await home.waitFor();
@@ -164,7 +164,7 @@ async function run(viewport, mobile) {
     assert.equal(page.url(), base.href);
     assert.deepEqual(await linkIds(dialog.locator('.hitList a')), nationalResult);
     await dialog.locator('.hitList a', { hasText: '잔다리로 99' }).click();
-    await page.getByRole('button', { name: /출발지 변경, 현재 아지트/ }).waitFor();
+    await page.getByRole('button', { name: /출발지 바꾸기, 지금 아지트/ }).waitFor();
     await page.goBack();
     await dialog.locator('.hitList a', { hasText: '잔다리로 99' }).waitFor();
     assert.equal(await dialog.locator('input').inputValue(), '아지트');
@@ -294,7 +294,7 @@ async function run(viewport, mobile) {
     await page.route('**/korea/11215.json', (r) =>
       ++districtRequests === 1 ? r.abort() : r.continue(),
     );
-    await dialog.getByRole('button', { name: '다시 시도' }).click();
+    await dialog.getByRole('button', { name: '다시 시도하기' }).click();
     const nearest = dialog.locator('.hitList a');
     await nearest.nth(9).waitFor();
     assert.match(await nearest.first().innerText(), /대림창고/);
@@ -372,11 +372,11 @@ async function run(viewport, mobile) {
       await page.setViewportSize(viewport);
     }
 
-    await page.getByRole('button', { name: /출발지 변경, 현재 대림창고/ }).click();
+    await page.getByRole('button', { name: /출발지 바꾸기, 지금 대림창고/ }).click();
     const onion = new URL('seongsu/onion/', base);
     await page.getByRole('link', { name: /어니언 성수/ }).click();
     await page.waitForURL(onion.href);
-    await page.getByRole('button', { name: /출발지 변경, 현재 어니언 성수/ }).waitFor();
+    await page.getByRole('button', { name: /출발지 바꾸기, 지금 어니언 성수/ }).waitFor();
     const originalNames = await cards.getByRole('heading', { level: 3 }).allTextContents();
 
     await choices.getByRole('button', { name: '다른 조합 보기' }).click();
@@ -438,7 +438,7 @@ async function run(viewport, mobile) {
     await closeDialog();
     await assertNoOverflow(page, '지도');
 
-    await route.getByRole('button', { name: '동선 공유', exact: true }).click();
+    await route.getByRole('button', { name: '동선 공유하기', exact: true }).click();
     const routeText = await dialog.getByRole('textbox', { name: '공유할 내용' }).inputValue();
     const sharedRoute = internalUrl(routeText, 'seongsu/onion/');
     assert.equal(sharedRoute.href, page.url());
@@ -485,7 +485,7 @@ async function run(viewport, mobile) {
     const href = await meetingMap.getAttribute('href');
     assert.equal(new URL(href).hostname, 'map.naver.com');
     if (mobile) await checkInlineGestures(page);
-    await page.getByRole('button', { name: '다시 공유', exact: true }).click();
+    await page.getByRole('button', { name: '다시 공유하기', exact: true }).click();
     const repeated = await dialog.getByRole('textbox', { name: '공유할 내용' }).inputValue();
     assert.equal(internalUrl(repeated, 'meet/').href, meeting.href);
     await closeDialog();
@@ -542,11 +542,11 @@ async function run(viewport, mobile) {
     await closeDialog();
 
     await checkStatus(page, new URL('area/51150/?from=51150-0c9b98c573', base));
-    await page.getByRole('button', { name: /출발지 변경, 현재 세이렌의별다방/ }).waitFor();
+    await page.getByRole('button', { name: /출발지 바꾸기, 지금 세이렌의별다방/ }).waitFor();
     assert.deepEqual(await cards.locator('h3').allTextContents(), ['쎄라비', '카페프랑']);
     assert.match(await cards.nth(1).locator('.meta').innerText(), /240m/);
     await checkStatus(page, new URL('area/51130/?from=51130-9e15e92aa5', base));
-    await page.getByRole('button', { name: /출발지 변경, 현재 티키타카/ }).waitFor();
+    await page.getByRole('button', { name: /출발지 바꾸기, 지금 티키타카/ }).waitFor();
     assert.equal(await cards.count(), 2);
     assert.doesNotMatch(await choices.innerText(), /업소명없음/);
     const savedIds = ['haerye', nextMeeting.searchParams.get('id')];
@@ -730,7 +730,7 @@ async function checkRemote(viewport, mobile) {
     await page.goto(new URL('area/12730/?from=12730-0306079896', base).href);
     const lead = page.locator('.intro p', { hasText: '직선 1km 안에 등록된 다른 카페가 없어요' });
     await lead.waitFor();
-    assert.match(await lead.innerText(), /이동 전에 실제 경로를 확인하세요\. 플랜 B까지 직선 1\.8km/);
+    assert.match(await lead.innerText(), /가기 전에 실제 경로를 확인해 주세요\. 플랜 B까지 직선 1\.8km/);
     await assertNoOverflow(page, '근처에 다른 카페가 없는 출발지');
     // 울릉 그린빈카페 used to be sent to a harbour stall.
     await page.goto(new URL('area/47940/?from=47940-00a3a2902f', base).href);

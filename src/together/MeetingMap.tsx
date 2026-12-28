@@ -196,7 +196,7 @@ export function MeetingMap({
       <div
         className="drag"
         tabIndex={0}
-        aria-label="방향키로 지도 이동, 홈 키로 초기화"
+        aria-label="방향키로 지도 이동, 홈 키로 되돌리기"
         style={{ touchAction: zoom > 0 ? 'none' : 'pan-y' }}
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return;
@@ -256,7 +256,7 @@ export function MeetingMap({
               <button
                 className="pin"
                 style={{ left: xy[i][0], top: xy[i][1], background: lines[i] }}
-                aria-label={who(i) + ' 위치 변경'}
+                aria-label={who(i) + ' 위치 바꾸기'}
                 onClick={() => edit(i)}
               >
                 {i || '나'}

@@ -49,7 +49,7 @@ import { isStale } from '../places';
 import { dotPath, miniMap } from '../dotMap';
 const find = (id: string) => all.find((p) => p.id === id)!;
 const methods = ['먼 친구 배려', '총거리 최소', '내게 가까운 곳'];
-const groups = ['단독 언급', '공통 언급'];
+const groups = ['한 AI 언급', '여러 AI 언급'];
 
 const source = 'https://www.data.go.kr/data/15083033/fileData.do';
 const planKey = 'planB:seongsu:journal-map-v1';
@@ -142,9 +142,9 @@ function LocationChooser({
     norm(p.name + p.addr).includes(norm(s)),
   );
   return (
-    <Dialog title={idx ? who(idx) + '의 출발지' : '만석인 카페 선택'} close={close}>
+    <Dialog title={idx ? who(idx) + '의 출발지' : '만석인 카페 고르기'} close={close}>
       <p>
-        성수동 {idx ? '역이나 카페' : '카페'}를 골라주세요. {idx ? '친구 위치는 직접 입력해요.' : ''}
+        성수동 {idx ? '역이나 카페' : '카페'}를 골라 주세요. {idx ? '친구 위치는 직접 입력해요.' : ''}
       </p>
       <label className="search">
         <Search size={20} />
@@ -303,7 +303,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
       box?.focus();
       box?.select();
       if (document.execCommand('copy')) copyStatus(true);
-      else notify('선택된 문구를 직접 복사해 주세요.');
+      else notify('문구를 직접 복사해 주세요.');
     }
   }
 
@@ -383,7 +383,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
     <button className="evidence" onClick={() => selectTab(2)}>
       <Sparkles size={15} />
       <span>
-        {marked.length === 1 ? marked[0] + ' 단독 언급' : marked.length + '개 AI 공통 언급'} · 4주 중{' '}
+        {marked.length === 1 ? marked[0] + '만 언급' : marked.length + '개 AI가 함께 언급'} · 4주 중{' '}
         {mentionWeeks}주
       </span>
       <span className="sparks" aria-hidden="true">
@@ -471,8 +471,8 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
           <button
             className="person"
             key={i}
-            aria-label={who(i) + ' 출발지 변경, ' + p.name}
-            title={p.name + ' 출발지 변경'}
+            aria-label={who(i) + ' 출발지 바꾸기, ' + p.name}
+            title={p.name + ' 출발지 바꾸기'}
             onClick={() => edit(i)}
           >
             <i style={{ background: lines[i] }}>{i || '나'}</i>
@@ -608,10 +608,10 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
           before && (
             <section className="dist" key={i}>
               <h3>
-                {i ? (group ? 'AI 단독 언급' : 'AI 공통 언급') : '내 옆 카페'} · {nameOnly(before.stop)}
+                {i ? (group ? '한 AI만 언급' : '여러 AI가 언급') : '내 옆 카페'} · {nameOnly(before.stop)}
               </h3>
               {r === before ? (
-                <p>지금 선택한 카페가 내게 가장 가까워요.</p>
+                <p>지금 고른 카페가 내게 가장 가까워요.</p>
               ) : (
                 <>
                   <div className="distRow">
@@ -639,7 +639,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
                     else choose(before.stop.id);
                     close();
                   }}>
-                    {nameOnly(before.stop)} 선택
+                    {nameOnly(before.stop)} 고르기
                   </button>
                 </>
               )}
@@ -730,7 +730,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
             }}
           >
             <Undo2 size={15} />
-            만석으로 제외한 {remaining.length}곳 복원
+            만석으로 뺀 {remaining.length}곳 다시 넣기
           </button>
         )}
         {tab === 0 ? (
@@ -741,7 +741,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
               ) : (
                 <div className="empty">
                   <Coffee size={38} />
-                  <h2>조건에 맞는 카페가 없어요.</h2>
+                  <h2>조건에 맞는 카페가 없어요</h2>
                   {choices[1 - group] ? (
                     <>
                       <p>
@@ -767,9 +767,9 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
                     </>
                   ) : (
                     <>
-                      <p>다른 출발지를 선택하거나 제외한 후보를 복원하세요.</p>
+                      <p>다른 출발지를 고르거나 뺀 후보를 다시 넣어 주세요.</p>
                       <button className="wide" onClick={() => edit(0)}>
-                        출발지 변경
+                        출발지 바꾸기
                       </button>
                     </>
                   )}
@@ -876,7 +876,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
                       }}
                     >
                       <span>
-                        {i ? '여러 AI 공통 언급' : '한 AI 단독 언급'} · {lists[i].length}곳
+                        {i ? '여러 AI가 함께 언급' : '한 AI만 언급'} · {lists[i].length}곳
                       </span>
                       <b>
                         {v?.stop.name ?? '후보 없음'}
@@ -916,7 +916,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
                         <div key={model}>
                           <b>{model}</b>
                           {r.stop.weeks!.map((ww, j) => (
-                            <span key={j} title={ww[i] ? '언급' : '미언급'}>
+                            <span key={j} title={ww[i] ? '언급' : '언급 없음'}>
                               {ww[i] ? <Check size={18} aria-label="언급" /> : '–'}
                             </span>
                           ))}
@@ -935,7 +935,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
           <span>직선거리 기준 · 좌석과 영업 여부는 방문 전에 확인해 주세요.</span>
           <button onClick={reset}>
             <RotateCcw size={14} />
-            예시로 초기화
+            예시로 되돌리기
           </button>
         </footer>
       </main>
@@ -969,7 +969,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
           <div className="cmd">
             <button className="wide" onClick={() => send()}>
               {copied ? <Check /> : <Copy />}
-              {copied ? '복사 완료' : '문구 복사'}
+              {copied ? '복사했어요' : '문구 복사하기'}
             </button>
             {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
               <button className="wide alt" onClick={() => send(true)}>
@@ -982,7 +982,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
       )}
       {pop === 'skip' && r && (
         <Dialog title="지금 어디에 있나요?" close={close}>
-          <p>{r.stop.name} 후보를 이번 약속에서 제외해요. 먼저 이동한 사람에 맞게 다시 계산하세요.</p>
+          <p>{r.stop.name} 후보를 이번 약속에서 빼요. 먼저 이동한 사람에 맞게 다시 계산해요.</p>
           {['아직 이동 전', '나만 도착', '모두 도착'].map((s, i) => (
             <button
               className="choice"
@@ -1072,13 +1072,13 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
             보행 기록과 다를 수 있어요.
           </p>
           <p>
-            앞 계산은 단독 언급 후보 기준이에요. 단독과 공통 후보가 모두 있는 {eventStats.both}곳에서 두
-            그룹의 최적지를 비교하면, 단독 쪽의 최장 거리가 짧은 곳은 {eventStats.soloWins}곳, 공통 쪽은{' '}
+            앞 계산은 한 AI만 언급한 후보 기준이에요. 한 AI만 언급한 후보와 여러 AI가 언급한 후보가 모두 있는 {eventStats.both}곳에서 두
+            그룹의 최적지를 비교하면, 한 AI만 쪽의 최장 거리가 짧은 곳은 {eventStats.soloWins}곳, 여러 AI 쪽은{' '}
             {eventStats.sharedWins}곳이에요. 후보 수와 위치의 영향을 받는 지역 한정 결과예요.
           </p>
           <p>
-            성수동 1·2가 상가 좌표 및 기존 플랜B 검토 지점 기준입니다. 역 위치는 대략적인 중심점이며 지점
-            매칭과 영업 상태에 차이가 있을 수 있어요.
+            성수동 1·2가 상가 좌표와 기존 플랜B 검토 지점을 기준으로 했어요. 역 위치는 대략 가운데 점이에요. 지점
+            매칭과 영업 상태는 실제와 다를 수 있어요.
           </p>
           <a className="go" href={source} target="_blank" rel="noreferrer">
             상가정보 · 2026.09.30 ↗

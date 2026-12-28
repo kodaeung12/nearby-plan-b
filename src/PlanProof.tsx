@@ -39,9 +39,9 @@ export function Proof({ plan, info }: { plan: Plan; info: (id: string) => void }
       <div className="proofCopy">
         <span><ChartNoAxesColumn size={17}/> 4주간의 카페 추천 기록</span>
         <h2>{bothMissing ? (
-          <>‘{start.short}’ 언급 AI {start.active}곳의 답엔<br /> 두 카페 모두 없었어요.</>
+          <>‘{start.short}’ 언급 AI {start.active}곳의 답엔<br /> 두 카페 모두 없었어요</>
         ) : shared && !same ? (
-          <>표에 나온 AI {dataset.models.length}곳 중<br /> 두 카페를 모두 언급한 곳은 없었어요.</>
+          <>표에 나온 AI {dataset.models.length}곳 중<br /> 두 카페를 모두 언급한 곳은 없었어요</>
         ) : (
           <>어떤 AI가 이 카페를<br />다시 언급했을까요?</>
         )}</h2>
@@ -93,7 +93,7 @@ export function Proof({ plan, info }: { plan: Plan; info: (id: string) => void }
             ))}
           </tbody>
         </table>
-        <p>0은 해당 질문에서 미언급{known.length < 3 && ' · –는 매장 기록 미연결'}{sources.length > 1 && ' · 매장별 질문 지역이 달라요'}{known.some(v => v.item.extra) && ' · 표 밖 서비스의 언급은 제외했어요'}</p>
+        <p>0은 그 질문에서 언급 없음{known.length < 3 && ' · –는 연결된 매장 기록 없음'}{sources.length > 1 && ' · 매장별 질문 지역이 달라요'}{known.some(v => v.item.extra) && ' · 표 밖 서비스의 언급은 제외했어요'}</p>
       </div>
     </section>
   );

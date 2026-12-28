@@ -362,7 +362,7 @@ export function Home({
                 <div className="demoName">
                   <span>{['가려던 카페', '플랜 B', '플랜 C'][i]}</span>
                   <strong>{v.short}</strong>
-                  <small>{i ? v.model + ' 단독 · ' + v.count + '/4주' : v.addr}</small>
+                  <small>{i ? v.model + '만 언급 · ' + v.count + '/4주' : v.addr}</small>
                 </div>
               </li>
             ))}
