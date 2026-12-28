@@ -4,6 +4,7 @@ import { scoutPath, splitPlan } from './scout';
 import { SourceStamp, unseenByStart } from './PlanProof';
 import { Finder, type FinderSnapshot } from './Finder';
 import { ForkScene } from './HomeScene';
+import { SpotTile } from './DotMaps';
 import study from './splitStudy.json';
 import { ext } from './Details';
 import {
@@ -355,7 +356,9 @@ export function Home({
                     <i />
                   </span>
                 )}
-                <span className={'photo pic' + v.picture} aria-hidden="true" />
+                <span className="photo spot" aria-hidden="true">
+                  <SpotTile to={v} from={cafes[i - 1]} around={demo.start} />
+                </span>
                 <div className="demoName">
                   <span>{['가려던 카페', '플랜 B', '플랜 C'][i]}</span>
                   <strong>{v.short}</strong>

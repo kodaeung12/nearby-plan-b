@@ -160,12 +160,6 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const previous = place(current);
   const modal = stack.at(-1);
   const meeting = meet && place(meet);
-  // The Seongsu example keeps its illustration and menu pictures. Everywhere else the cafe coordinates are drawn.
-  const drawn = !isLocal(start);
-  // The notice names only the generated pictures this page has: a Seongsu start shows both, the home page the menu
-  // pictures, a Seongsu meeting page the street alone, and a saved Seongsu cafe brings its menu picture to any page.
-  const streetArt = !home && isLocal(meet || start);
-  const menuArt = home || (!meet && isLocal(start)) || visibleBookmarks.some(isLocal);
   const step = plan.step;
   const proposed = options(start);
   const other = [...new Set(proposed.flat())].filter((id) => !plan.pair.includes(id));
@@ -648,7 +642,6 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                 {meeting.active ? '카페 정보와 AI 언급 기록' : '카페 정보와 출처'}
               </button>
               <SourceStamp venue={meeting} />
-              {isLocal(meet) && <img className="street" src={base + 'street.webp'} alt="" />}
             </div>
             <div className="mapShell">{renderMap(false)}</div>
             <a className="return" href={isLocal(meet) ? base : base + originPath(meet)}>
@@ -718,18 +711,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                   </p>
                 )}
               </div>
-              {drawn ? (
-                <AreaMap spots={spots} around={start} split={split} labels={split ? ['나', '친구'] : [step ? 'C' : 'B', 'C']} />
-              ) : (
-                <img
-                  className="street"
-                  alt=""
-                  src={base + 'street.webp'}
-                  width={1420}
-                  height={473}
-                  fetchPriority="high"
-                />
-              )}
+              <AreaMap spots={spots} around={start} split={split} labels={split ? ['나', '친구'] : [step ? 'C' : 'B', 'C']} />
             </section>
             {fork && (
               <div className="routeModes">
@@ -803,14 +785,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                         onBlur={() => setHover(null)}
                       >
                         <button
-                          className={drawn ? 'photo spot' : 'photo pic' + v.picture}
+                          className="photo spot"
                           aria-label={v.name + ' 지도에서 보기'}
                           onClick={() => jump(id)}
                         >
                           <span className="number" aria-label={'플랜 ' + (n === 1 ? 'B' : 'C')}>
                             {n === 1 ? 'B' : 'C'}
                           </span>
-                          {drawn ? <SpotTile to={v} from={from} around={start} /> : <small className="sample">예시 이미지</small>}
+                          <SpotTile to={v} from={from} around={start} />
                         </button>
                         <div className="cardInfo">
                           <div className="cardTitle">
@@ -1029,12 +1011,6 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
           </a>
           {storeDate} 상가 정보
         </span>
-        {(streetArt || menuArt) && (
-          <span>
-            {streetArt && menuArt ? '거리 삽화와 메뉴 이미지는' : streetArt ? '거리 삽화는' : '메뉴 이미지는'} AI로 만든
-            예시입니다.
-          </span>
-        )}
       </footer>
       {modal ? (
         <Dialog

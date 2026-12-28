@@ -386,7 +386,7 @@ export function Saved({
           return (
             <div className="savedItem" key={id}>
               <button onClick={() => open(id)}>
-                {isLocal(id) ? <span className={'photo pic' + v.picture} /> : <span className="photo spot"><SpotTile to={v} /></span>}
+                <span className="photo spot"><SpotTile to={v} /></span>
                 <span>
                   {v.name}
                   <small>{v.fullAddr}</small>

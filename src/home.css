@@ -317,6 +317,13 @@
 .exampleRoute li:nth-child(3) .demoName span {
   color: var(--green);
 }
+/* Each cafe's place tile takes the colour of its step. */
+.exampleRoute li:nth-child(1) {
+  --accent: var(--ink);
+}
+.exampleRoute li:nth-child(3) {
+  --accent: var(--green);
+}
 .demoDistance {
   display: grid;
   gap: 4px;

@@ -650,8 +650,9 @@ async function checkDiscoveries(viewport, mobile) {
     await page.waitForFunction(() => (document.querySelector('.forkScene .rest')?.getAttribute('d') || '').length > 200);
     assert.match(await page.locator('.forkScene').innerText(), /© OpenStreetMap/);
     assert.match(await page.locator('.illustratedFork figcaption a.sourceStamp').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
-    assert.match(await page.locator('footer').innerText(), /메뉴 이미지는 AI로 만든 예시입니다\./);
-    assert.doesNotMatch(await page.locator('footer').innerText(), /거리 삽화/);
+    // The example route under it shows each cafe's place, and no generated picture or its notice is left.
+    assert.equal(await page.locator('.exampleRoute .spotMap').count(), 3);
+    assert.doesNotMatch(await page.locator('footer').innerText(), /AI로 만든 예시/);
     assert.deepEqual(errors, [], '홈 장면을 그린 뒤에도 오류가 없어야 합니다.');
     await assertNoOverflow(page, '홈 장면');
     assert.deepEqual(await page.locator('.ways a b').allInnerTexts(), ['차례로 가기', '둘이 나눠 찾기', '모임 장소 찾기']);
@@ -772,15 +773,21 @@ async function checkRemote(viewport, mobile) {
     assert.ok((await stamp.boundingBox()).height >= 44, '범례 링크의 높이');
     assert.ok((await page.locator('.dotMap figcaption').boundingBox()).height < 50, '범례는 휴대폰에서 한 줄이어야 합니다.');
     await assertNoOverflow(page, '범례의 출처 링크');
+    // The Seongsu example is drawn the same way. Its district's list is not in the bundle,
+    // so the district's other cafes join the drawing after the first paint.
     await page.goto(new URL('seongsu/daelim/', base).href);
-    await page.locator('.cardList .photo .sample').nth(1).waitFor();
-    assert.equal(await page.locator('.dotMap, .spotMap').count(), 0);
-    assert.match(await page.locator('footer').innerText(), /거리 삽화와 메뉴 이미지는 AI로 만든 예시입니다\./);
-    // A Seongsu meeting page has the street illustration and no menu picture.
+    await page.locator('.hero .dotMap .stop').nth(1).waitFor();
+    assert.equal(await page.locator('.cardList .spotMap').count(), 2);
+    await page.waitForFunction(() => (document.querySelector('.dotField .rest')?.getAttribute('d') || '').length > 200);
+    assert.equal(await page.locator('img.street, .photo .sample').count(), 0, '성수 예시에도 만든 그림이 없어야 합니다.');
+    assert.doesNotMatch(await page.locator('footer').innerText(), /AI로 만든 예시/);
+    assert.deepEqual(errors, [], '성수 예시의 첫 HTML과 브라우저가 그린 결과가 같아야 합니다.');
+    await assertNoOverflow(page, '성수 예시의 좌표로 그린 지도');
+    // A Seongsu meeting page shows the map of the cafe alone, as a meeting page anywhere else does.
     await page.goto(new URL('meet/haerye/', base).href);
-    await page.locator('footer', { hasText: '거리 삽화는 AI로 만든 예시입니다.' }).waitFor();
-    assert.equal(await page.locator('.photo').count(), 0);
-    assert.equal(await page.locator('img.street').count(), 1);
+    await page.locator('.meet h1').waitFor();
+    assert.equal(await page.locator('.photo, img.street').count(), 0);
+    assert.doesNotMatch(await page.locator('footer').innerText(), /AI로 만든 예시/);
     console.log(`통과 외진 출발지 ${viewport.width}×${viewport.height}`);
   } catch (error) {
     console.error(`실패 외진 출발지 ${viewport.width}×${viewport.height} ${page.url()}`);

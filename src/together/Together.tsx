@@ -46,6 +46,7 @@ import {
 } from './engine';
 import { MeetingMap, who, lines } from './MeetingMap';
 import { isStale } from '../places';
+import { dotPath, miniMap } from '../dotMap';
 const find = (id: string) => all.find((p) => p.id === id)!;
 const methods = ['먼 친구 배려', '총거리 최소', '내게 가까운 곳'];
 const groups = ['단독 언급', '공통 언급'];
@@ -69,6 +70,32 @@ const sourceLink = (
     <span>{dateRange}</span>
   </span>
 );
+const sceneBox = { w: 160, h: 100, pad: 0, span: 420 };
+// The chosen cafe among Seongsu's other registered cafes, with the straight line in from each person's start.
+function SpotScene({ stop, from }: { stop: Stop; from: Stop[] }) {
+  const map = miniMap([stop], sceneBox);
+  const [x, y] = map.project(stop);
+  const near = cafes.filter((cafe) => cafe.id !== stop.id);
+  const dots = (rows: Stop[]) => dotPath(rows.map(map.project).filter(map.inside));
+  const said = (cafe: Stop) => !!cafe.counts?.some((count) => count > 0);
+  return (
+    <svg className="menu" viewBox={`0 0 ${sceneBox.w} ${sceneBox.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path className="rest" d={dots(near.filter((cafe) => !said(cafe)))} />
+      <path className="said" d={dots(near.filter(said))} />
+      {from.map((start, i) => {
+        const [fx, fy] = map.project(start);
+        return <path className="leg" key={i} stroke={lines[i]} d={`M${fx} ${fy}L${x} ${y}`} />;
+      })}
+      {from.map((start, i) => {
+        const [fx, fy] = map.project(start);
+        return <circle key={i} cx={fx} cy={fy} r="3.4" fill={lines[i]} />;
+      })}
+      <circle className="halo" cx={x} cy={y} r="11" />
+      <circle className="spot" cx={x} cy={y} r="5.5" />
+    </svg>
+  );
+}
+
 function Dialog({ children, title, close }: { children: ReactNode; title: string; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -473,7 +500,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
   const photo = r && (
     <div
       className="photo"
-      aria-label="메뉴 연출 이미지"
+      aria-label={r.stop.name + ' 둘레의 카페 위치'}
       onTouchStart={(e) => {
         const f = e.touches[0];
         finger.current = e.touches.length === 1 ? { x: f.clientX, y: f.clientY } : null;
@@ -489,19 +516,16 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
       }}
     >
       <div className="arch">
-        <div
-          className={
-            'menu shot' +
-            [2, 0, 1, 3][
-              Math.max(
-                0,
-                [...qualified, ...shared].findIndex((s) => s.id === r.stop.id),
-              ) % 4
-            ]
-          }
-          key={r.stop.id}
-        />
-        <small>메뉴 연출 이미지</small>
+        <SpotScene stop={r.stop} from={pts} key={r.stop.id} />
+        <small>
+          <span>
+            <i />
+            AI가 말한 카페
+          </span>
+          <span>
+            <i />그 밖의 카페
+          </span>
+        </small>
       </div>
       <svg className="stamp" viewBox="0 0 100 100" aria-hidden="true">
         <defs>
