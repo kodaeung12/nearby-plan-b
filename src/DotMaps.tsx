@@ -15,9 +15,10 @@ const watch = (watcher: () => void) => {
   watchers.add(watcher);
   return () => void watchers.delete(watcher);
 };
-export function useDistricts(ground: Ground, around: Key) {
+// `beyond` is false where only the cafe's own district is worth a download, as on the home page.
+export function useDistricts(ground: Ground, around: Key, beyond = true) {
   useSyncExternalStore(watch, () => fetches, () => 0);
-  const codes = [...listsToFetch(around), ...districtsIn(ground, areaCode(around))].join();
+  const codes = [...listsToFetch(around), ...(beyond ? districtsIn(ground, areaCode(around)) : [])].join();
   useEffect(() => {
     // A visitor who asked the browser to save data keeps the lighter drawing.
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
@@ -166,7 +167,7 @@ export function AreaMap({
 const tile: MiniBox = { w: 100, h: 100, pad: 28, span: 220 };
 
 // One cafe among its neighbours, with the dotted straight line from where the visitor comes from.
-export function SpotTile({ to, from, around = to.id }: { to: Venue; from?: Venue; around?: Key }) {
+export function SpotTile({ to, from, around = to.id, beyond }: { to: Venue; from?: Venue; around?: Key; beyond?: boolean }) {
   const view = useMemo(() => {
     const shown = from ? [to, from] : [to];
     // The frame is fitted to the leg and its mirror image, so the cafe stays in the middle, clear of the corner badge.
@@ -174,7 +175,7 @@ export function SpotTile({ to, from, around = to.id }: { to: Venue; from?: Venue
     const map = miniMap(mirror ? [...shown, mirror] : shown, tile);
     return { map, shown, at: spread(shown.map(map.project), [7.5, 5.5], tile) };
   }, [to.id, from?.id]);
-  const districts = useDistricts(view.map.bounds, around).join();
+  const districts = useDistricts(view.map.bounds, around, beyond).join();
   const dots = useMemo(
     () => neighbours(view.map, view.shown, around, districts ? districts.split(',') : []),
     [view, around, districts],

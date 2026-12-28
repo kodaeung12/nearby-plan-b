@@ -357,7 +357,7 @@ export function Home({
                   </span>
                 )}
                 <span className="photo spot" aria-hidden="true">
-                  <SpotTile to={v} from={cafes[i - 1]} around={demo.start} />
+                  <SpotTile to={v} from={cafes[i - 1]} around={demo.start} beyond={false} />
                 </span>
                 <div className="demoName">
                   <span>{['가려던 카페', '플랜 B', '플랜 C'][i]}</span>
