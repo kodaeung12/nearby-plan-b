@@ -18,6 +18,7 @@ import {
 } from '../src/places';
 import {
   areaPage,
+  areasPage,
   base,
   cafePage,
   cafePages,
@@ -30,6 +31,7 @@ import {
   togetherPage,
   type SharePage,
 } from './page-meta';
+import { areaIndex, moreLinks, notFound, plain, trail } from './links';
 import { ifFull } from '../src/forkScene';
 import { splitPlan } from '../src/scout';
 import { weeklyCalendar } from './calendar';
@@ -40,6 +42,7 @@ type Page = SharePage & {
   start?: Origin;
   meet?: Pick;
   areaCode?: string;
+  cafe?: boolean;
   listName?: string;
 };
 
@@ -54,6 +57,8 @@ for (const { code } of areas) {
   registerArea(code, JSON.parse(data));
   areaRows.set(code, data);
 }
+
+const featured = cafePages();
 
 const pages: Page[] = [
   {
@@ -82,7 +87,7 @@ const pages: Page[] = [
     ...areaPage(area),
   })),
   // One page per cafe that several AI services named. The district file is fetched on arrival, not embedded.
-  ...cafePages().map((start): Page => ({ path: cafePath(start), start, ...cafePage(start) })),
+  ...featured.map((start): Page => ({ path: cafePath(start), start, cafe: true, ...cafePage(start) })),
   {
     path: 'meet/',
     title: `전국 카페 약속 장소 공유 | ${brand}`,
@@ -110,7 +115,7 @@ function structuredData(page: Page, url: URL) {
 
   if (page.start && page.listName) {
     const items = planFor(page.start).pair;
-    return {
+    const list = {
       '@context': context,
       '@type': 'ItemList',
       name: page.listName,
@@ -122,6 +127,8 @@ function structuredData(page: Page, url: URL) {
         return { '@type': 'ListItem', position: index + 1, item: cafe(id, meeting) };
       }),
     };
+    const steps = trail(page);
+    return steps ? [list, steps] : list;
   }
 
   if (page.path === '') {
@@ -159,11 +166,11 @@ for (const page of pages) {
   let root = rootPlaceholder;
   if (!page.path) {
     const markup = renderToString(<App home start="daelim" base={base} />);
-    root = `<div id="root" data-home>${markup}</div>`;
+    root = `<div id="root" data-home>${markup}</div>` + moreLinks(page, featured);
   } else if (page.start) {
     const markup = renderToString(<App start={page.start} meet={page.meet} base={base} />);
     const meetAttribute = page.meet ? ` data-meet="${escapeMarkup(page.meet)}"` : '';
-    root = `<div id="root" data-start="${escapeMarkup(page.start)}"${meetAttribute}>${markup}</div>`;
+    root = `<div id="root" data-start="${escapeMarkup(page.start)}"${meetAttribute}>${markup}</div>` + moreLinks(page, featured);
   }
   const schema = structuredData(page, new URL(page.path, site));
   const html = template
@@ -195,7 +202,7 @@ await writeShareImage(output, togetherPage);
 await writeFile(
   join(output, 'sitemap.xml'),
   sitemap(
-    [...pages, togetherPage].filter(({ noindex }) => !noindex).map(({ path }) => path),
+    [...pages, togetherPage, areasPage].filter(({ noindex }) => !noindex).map(({ path }) => path),
     dataset.week,
   ),
 );
@@ -207,47 +214,25 @@ await writeFile(
 // The home page links to this file so visitors can put the weekly collection day in their calendar.
 await writeFile(join(output, 'weekly.ics'), weeklyCalendar(dataset.week, site.href));
 
-const home = escapeMarkup(base);
-const returnLinks = origins.map(
-  (start) =>
-    `      <li><a href="${home}seongsu/${start}/">${escapeMarkup(place(start).name)}에서 시작하기</a></li>`,
-);
+// An address that does not exist gets the top bar and the ways back in: the home page, the list of districts
+// and the Seongsu starts. Like that list it is the same for every visitor and loads none of the app.
 await writeFile(
   join(output, '404.html'),
-  `<!doctype html>
-<html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/svg+xml" href="${home}mark.svg" />
-    <title>페이지를 찾을 수 없어요 | ${brand}</title>
-    <style>
-      body { margin: 0; background: #f9f6ee; color: #213e39; font: 1rem/1.65 system-ui, sans-serif; }
-      main { max-width: 34rem; margin: 12vh auto 0; padding: 1.5rem; }
-      a { color: #146e54; }
-      li { margin-top: .5rem; }
-    </style>
-  </head>
-  <body>
-    <script>
-      // A cafe page that is no longer built still opens that cafe from its district page.
-      (function () {
-        var match = location.pathname.match(/[/]cafe[/](([0-9]{5})-[0-9a-f]{10})[/]?$/);
-        if (match) location.replace('${home}area/' + match[2] + '/?from=' + match[1]);
-      })();
-    </script>
-    <main>
-      <a href="${home}">${brand}</a>
-      <h1>페이지를 찾을 수 없어요</h1>
-      <p><a href="${home}">홈에서 전국 지역을 다시 고르거나</a> 성수의 출발지에서 시작해 보세요.</p>
-      <ul>
-${returnLinks.join('\n')}
-      </ul>
-    </main>
-  </body>
-</html>
-`,
+  plain(template)
+    .replace(
+      metaPlaceholder,
+      () => `<title>페이지를 찾을 수 없어요 | ${brand}</title>\n    <meta name="robots" content="noindex" />`,
+    )
+    .replace(rootPlaceholder, notFound),
 );
 
-console.log(`정적 페이지와 공유 이미지 ${pages.length + 1}개, 사이트맵, robots.txt, 달력 파일, 404 페이지를 생성했습니다.`);
+await mkdir(join(output, areasPage.path), { recursive: true });
+await writeFile(
+  join(output, areasPage.path, 'index.html'),
+  plain(template)
+    .replace(metaPlaceholder, () => metadata(areasPage, trail(areasPage)))
+    .replace(rootPlaceholder, areaIndex),
+);
+await writeShareImage(output, areasPage);
+
+console.log(`정적 페이지와 공유 이미지 ${pages.length + 2}개, 사이트맵, robots.txt, 달력 파일, 404 페이지를 생성했습니다.`);
