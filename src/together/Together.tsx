@@ -594,7 +594,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
   );
   const cover = (
     <div className="folio">
-      {tab === 0 && <h1>성수동 모임 데모<span className="sr"> · 친구와 만날 카페 찾기</span></h1>}
+      {tab === 0 && <h1>성수동 모임 데모</h1>}
       {tab !== 0 && <span>성수동 모임 데모</span>}
       <span className="rule" />
       <span>2–5명 출발지 비교</span>

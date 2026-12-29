@@ -65,7 +65,7 @@ try {
   await page.getByRole('button', { name: '나 · 만석 대림창고', exact: true }).waitFor();
   await page.goto(defaultUrl);
   // The one h1 names the page, the cafe is a heading under it, and the trail lists the site and this page.
-  await page.getByRole('heading', { level: 1, name: '성수동 모임 데모 · 친구와 만날 카페 찾기', exact: true }).waitFor();
+  await page.getByRole('heading', { level: 1, name: '성수동 모임 데모', exact: true }).waitFor();
   assert.equal(await page.locator('h1').count(), 1);
   assert.equal(await page.locator('h2 .destination').count(), 1);
   const trail = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
