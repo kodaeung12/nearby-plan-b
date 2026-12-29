@@ -384,7 +384,7 @@ h1 > span {
   font-weight: 790;
 }
 .rowHead h2 span {
-  color: var(--orange);
+  color: #c84721;
   font-size: 20px;
   font-weight: 750;
 }
@@ -650,7 +650,7 @@ footer {
   border-top: 1px solid var(--line);
   padding-block: 22px 28px;
   justify-content: space-between;
-  color: #767e79;
+  color: var(--secondary);
   font-size: 13px;
 }
 footer span,
@@ -920,7 +920,7 @@ footer svg {
     align-items: center;
     justify-content: center;
     gap: 7px;
-    color: #6b736d;
+    color: var(--secondary);
     flex: 1;
     font-size: 15px;
     font-weight: 630;
