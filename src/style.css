@@ -714,6 +714,14 @@ footer svg {
   font-weight: 650;
   text-align: left;
 }
+.extra .badge {
+  margin: 5px 0 0;
+  width: fit-content;
+}
+.extra .nearBadge {
+  color: #52615d;
+  background: #f0f2ef;
+}
 .extra small {
   margin-left: auto;
   color: var(--secondary);

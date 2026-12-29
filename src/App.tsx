@@ -869,24 +869,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                             className={'badge' + (v.active ? '' : ' nearBadge')}
                             onClick={() => info(id)}
                           >
-                            {v.qualified ? (
-                              <>
-                                <span className={v.model.startsWith('네이버') ? 'naver' : 'ai'}>
-                                  {v.model.startsWith('네이버') ? 'N' : v.model[0]}
-                                </span>
-                                {v.model}만 언급 <b>{v.count}/4주</b>
-                              </>
-                            ) : v.active ? (
-                              <>
-                                <Coffee />
-                                AI {v.active}곳 언급 · 기록 보기
-                              </>
-                            ) : (
-                              <>
-                                <MapPin />
-                                거리 기준 · 매장 정보
-                              </>
-                            )}
+                            <Mention venue={v} more />
                             <Info />
                           </button>
                           {v.active > 0 && <SourceStamp venue={v}/>}
@@ -961,10 +944,22 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       </h3>
                       <p>{previous.short} 주변은 네이버 지도에서도 찾아볼 수 있어요.</p>
                       {other
+                        .map(place)
+                        .filter((v) => v.active && v.slug)
+                        .slice(0, 1)
+                        .map((v) => (
+                          <SourceStamp key={v.id} venue={v} />
+                        ))}
+                      {other
                         .sort((a, b) => distance(current, a) - distance(current, b))
                         .map((id) => (
                           <button className="extra" key={id} onClick={() => info(id)}>
-                            {place(id).name}
+                            <span>
+                              {place(id).name}
+                              <span className={'badge' + (place(id).active ? '' : ' nearBadge')}>
+                                <Mention venue={place(id)} />
+                              </span>
+                            </span>
                             <small>직선 {span(current, id)}</small>
                             <ChevronRight />
                           </button>
@@ -1087,6 +1082,28 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       ) : (
         status
       )}
+    </>
+  );
+}
+
+// What the AI records say of a cafe, as its badge puts it. `more` adds what pressing the badge opens.
+function Mention({ venue: v, more = false }: { venue: ReturnType<typeof place>; more?: boolean }) {
+  return v.qualified ? (
+    <>
+      <span className={v.model.startsWith('네이버') ? 'naver' : 'ai'}>
+        {v.model.startsWith('네이버') ? 'N' : v.model[0]}
+      </span>
+      {v.model}만 언급 <b>{v.count}/4주</b>
+    </>
+  ) : v.active ? (
+    <>
+      <Coffee />
+      AI {v.active}곳 언급{more && ' · 기록 보기'}
+    </>
+  ) : (
+    <>
+      <MapPin />
+      거리 기준{more && ' · 매장 정보'}
     </>
   );
 }
