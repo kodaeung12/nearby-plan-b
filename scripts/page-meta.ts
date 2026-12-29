@@ -1,4 +1,19 @@
-import { areas, areaVenues, dataset, distance, farLegs, isOrigin, metres, place, planFor, type Origin } from '../src/places';
+import {
+  answerSpread,
+  areaCode,
+  areas,
+  areaVenues,
+  dataset,
+  distance,
+  farLegs,
+  isLocal,
+  isOrigin,
+  metres,
+  place,
+  planFor,
+  questionLink,
+  type Origin,
+} from '../src/places';
 
 export const brand = '여기 옆, 플랜B';
 export const base = process.env.SITE_BASE || '/';
@@ -32,8 +47,23 @@ export const togetherPage: SharePage = {
 
 type ListPage = Omit<SharePage, 'path'> & { listName: string };
 
+// The four measured weeks, first to last, as the screens write them beside a GenRank link, and with the year.
+export const measured = dataset.weeks[0].slice(5).replace('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
+const period = dataset.weeks[0].slice(0, 5).replace('-', '.') + measured;
+
 // Past the wording limit the title, description and share image stop calling the plan nearby, as the page itself does.
 const farStart = (start: Origin) => farLegs(start, planFor(start).pair).length > 0;
+
+// A Seongsu start names its two cafes and what the published record counts: the measured weeks, the services,
+// the cafes they named and how many of those only one service named, as the home page's first screen does.
+function seongsuRecord(start: Origin, far: boolean) {
+  const [b, c] = planFor(start).pair.map(place);
+  const { named, solo } = answerSpread();
+  return (
+    `${place(start).name}에 자리가 없을 때 갈 ${far ? '' : '근처 '}두 곳: ${b.name}(직선 ${metres(distance(start, b.id))}), ${c.name}. ` +
+    `${period} GenRank 기록에서 AI ${dataset.models.length}곳이 말한 성수 카페 ${named}곳 중 ${solo}곳은 AI 한 곳만 말했어요.`
+  );
+}
 
 export function startPage(start: Origin): ListPage {
   const { name } = place(start);
@@ -42,20 +72,28 @@ export function startPage(start: Origin): ListPage {
   return {
     listName: `${name} ${tail}`,
     title: `${name} ${tail} | ${brand}`,
-    description: `${name}에서 자리를 찾기 어렵다면, AI 한 곳이 반복해 언급한 ${far ? '' : '근처 '}대안 카페와 직선거리를 지도에서 살펴보세요.`,
+    description: isLocal(start)
+      ? seongsuRecord(start, far)
+      : `${name}에서 자리를 찾기 어렵다면, AI 한 곳이 반복해 언급한 ${far ? '' : '근처 '}대안 카페와 직선거리를 지도에서 살펴보세요.`,
     card: { headline: [name, tail], caption: '거리와 AI 추천 기록을 비교해요', map: 'alternatives' },
   };
 }
 
-// The GenRank questions a district's recorded cafes are matched to, the one with the most cafes first.
-// Five districts have two: a neighbourhood question and its city's.
-function areaQuestions(code: string) {
-  const tally = new Map<string, number>();
+// The GenRank questions a district's recorded cafes are matched to, each with its page on GenRank,
+// the one with the most cafes first. Five districts have two: a neighbourhood question and its city's.
+// The district's rows have to be registered before this is called.
+export function areaSources(code: string) {
+  const tally = new Map<string, { cafes: number; link: string }>();
   for (const id of areaVenues(code)) {
-    const { active, question } = place(id);
-    if (active && question) tally.set(question, (tally.get(question) || 0) + 1);
+    const venue = place(id);
+    if (!venue.active || !venue.question) continue;
+    const row = tally.get(venue.question) || { cafes: 0, link: questionLink(venue) };
+    row.cafes++;
+    tally.set(venue.question, row);
   }
-  return [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([question]) => question);
+  return [...tally]
+    .sort((a, b) => b[1].cafes - a[1].cafes || a[0].localeCompare(b[0]))
+    .map(([question, { link }]) => ({ question, link }));
 }
 
 // The district's rows have to be registered before this is called.
@@ -68,7 +106,7 @@ export function areaPage({ code, label, start, count, ai }: {
 }): ListPage {
   const near = farStart(start) ? '' : '근처 ';
   const cafes = `${label} 카페 ${count.toLocaleString('ko-KR')}곳`;
-  const questions = areaQuestions(code).map((question) => `‘${question}’`).join(', ');
+  const questions = areaSources(code).map(({ question }) => `‘${question}’`).join(', ');
   // Each district's description opens with its own counts, so no two read the same.
   const record = ai && questions
     ? `${cafes} 중 ${ai.toLocaleString('ko-KR')}곳에 GenRank의 4주 AI 추천 기록(${questions})이 있어요.`
@@ -92,7 +130,44 @@ export function cafePages() {
     .filter((id) => isOrigin(id) && place(id).active >= cafePageServices);
 }
 
-const period = dataset.weeks[0].replaceAll('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
+// The cafes with a page of their own in the district of `start`, without `start` itself, the nearest first.
+// `featured` is what cafePages() returned.
+export function cafeNeighbors(start: Origin, featured: Origin[]) {
+  const code = areaCode(start);
+  return featured
+    .filter((id) => id !== start && areaCode(id) === code)
+    .sort((a, b) => distance(start, a) - distance(start, b) || a.localeCompare(b));
+}
+
+// The list of every district, by province: the way a search robot reaches each district's page.
+const total = (key: 'count' | 'ai') => areas.reduce((sum, area) => sum + area[key], 0).toLocaleString('ko-KR');
+export const areasPage: SharePage = {
+  path: 'areas/',
+  title: `전국 ${areas.length}개 시군구 카페가 만석일 때 갈 곳 | ${brand}`,
+  description:
+    `전국 ${areas.length}개 시군구의 카페 ${total('count')}곳을 시도별로 모았어요. ` +
+    `그중 ${total('ai')}곳에 ${period} GenRank의 AI 추천 기록이 있어요. 지역을 골라 약속한 카페가 만석일 때 갈 두 곳을 찾아보세요.`,
+  card: {
+    headline: [`전국 ${areas.length}개 시군구`, '카페가 만석일 때'],
+    caption: '지역을 골라 두 곳을 찾아봐요',
+    map: 'alternatives',
+  },
+};
+
+// Where a page sits under the home page, for search results: each step is a name and the path of its page.
+export function breadcrumbs(trail: [name: string, path: string][], siteUrl = site) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map(([name, path], index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+      item: new URL(path, siteUrl).href,
+    })),
+  };
+}
+
 // Whether the last syllable of a Korean name ends in a consonant, for 을/를.
 const object = (name: string) => {
   const code = name.charCodeAt(name.length - 1) - 0xac00;
@@ -127,7 +202,8 @@ export function imagePath(page: SharePage) {
   return `share/${page.path ? page.path.slice(0, -1).replaceAll('/', '-') : 'home'}.png`;
 }
 
-export function metadata(page: SharePage, schema?: object, siteUrl = site) {
+// `schema` is one JSON-LD object or several, each written as its own script.
+export function metadata(page: SharePage, schema?: object | object[], siteUrl = site) {
   const title = escapeMarkup(page.title);
   const description = escapeMarkup(page.description);
   const url = escapeMarkup(new URL(page.path, siteUrl).href);
@@ -153,8 +229,8 @@ export function metadata(page: SharePage, schema?: object, siteUrl = site) {
     '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:image:alt" content="${imageAlt}" />`,
   ];
-  if (schema) {
-    const json = JSON.stringify(schema).replaceAll('<', '\\u003c');
+  for (const item of schema ? [schema].flat() : []) {
+    const json = JSON.stringify(item).replaceAll('<', '\\u003c');
     tags.push(`<script type="application/ld+json">${json}</script>`);
   }
   return tags.join('\n    ');

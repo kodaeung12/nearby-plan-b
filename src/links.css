@@ -1,0 +1,245 @@
+/* What the built pages carry outside the app: the list of every district, each page's way to its
+   neighbours and to that list, and the page for an address that does not exist. */
+.moreLinks {
+  padding-block: 2px 34px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.moreLinks h2 {
+  margin-top: 14px;
+  font-size: 15px;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.moreLinks ul,
+.areaIndex ul,
+.lost ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.moreLinks ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.moreLinks li a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 4px 13px;
+  border: 1px solid #d9ded9;
+  border-radius: 11px;
+  background: #fff;
+  color: #354741;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.moreLinks li a span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.moreLinks li a:hover,
+.areaIndex li > a:hover,
+.areaIndex .jumps a:hover {
+  border-color: #b9c6bd;
+  background: #f6f8f2;
+}
+.moreLinks .cited {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+/* Links inside a sentence keep the line they sit on. Only the area that takes the tap grows to 44px. */
+.moreLinks .cited a,
+.areaIndex .lead a {
+  padding-block: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.moreLinks .cited a {
+  margin-left: 5px;
+  color: #566d64;
+  white-space: nowrap;
+}
+.moreLinks .cited + ul {
+  margin-top: 10px;
+}
+.moreLinks .onward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 8px;
+}
+.moreLinks .onward a,
+.areaIndex .back {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  font-weight: 680;
+  color: var(--green);
+}
+.moreLinks .onward a:hover,
+.areaIndex .back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.moreLinks .onward svg,
+.areaIndex .back svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* On the pages without the app the name in the top bar is the only thing there, at any width. */
+.plainTop .brand {
+  min-height: 44px;
+}
+.plainTop ~ footer {
+  color: var(--secondary);
+}
+.areaIndex {
+  padding-block: 34px 60px;
+}
+.areaIndex h1,
+.lost h1 {
+  font-size: clamp(28px, 6vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -0.055em;
+  color: var(--pine);
+}
+.areaIndex .lead,
+.lost p {
+  max-width: 44em;
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #4f5d57;
+}
+.areaIndex .lead + .lead {
+  max-width: none;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.areaIndex .lead a {
+  font-weight: 650;
+  color: var(--green);
+}
+.areaIndex .back {
+  width: fit-content;
+  margin-top: 6px;
+}
+.areaIndex .jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.areaIndex .jumps a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #d9ded9;
+  border-radius: 22px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 660;
+  color: #354741;
+}
+.areaIndex section {
+  margin-top: 38px;
+  scroll-margin-top: 14px;
+}
+.areaIndex h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 22px;
+  letter-spacing: -0.045em;
+}
+.areaIndex h2 small {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--secondary);
+}
+.areaIndex section ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.areaIndex section li {
+  display: flex;
+  min-width: 0;
+}
+.areaIndex section li > a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  background: #fff;
+  line-height: 1.3;
+}
+.areaIndex .place {
+  flex: 1;
+  min-width: 0;
+  border-radius: 13px;
+}
+.areaIndex .place b {
+  font-size: 16px;
+  font-weight: 700;
+}
+.areaIndex .place span,
+.areaIndex .record span {
+  font-size: 13px;
+  color: var(--secondary);
+}
+.areaIndex .place:has(+ .record) {
+  border-radius: 13px 0 0 13px;
+}
+.areaIndex .record {
+  flex: none;
+  align-items: flex-end;
+  border-left: 0;
+  border-radius: 0 13px 13px 0;
+  white-space: nowrap;
+}
+.areaIndex .record b {
+  font-size: 14px;
+  font-weight: 680;
+  color: var(--green);
+}
+.areaIndex .record span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.areaIndex .record svg {
+  width: 12px;
+  height: 12px;
+}
+
+.lost {
+  padding-block: 9vh 14vh;
+}
+.lost ul {
+  display: grid;
+  gap: 8px;
+  max-width: 340px;
+  margin-top: 24px;
+}
+.lost .btn {
+  min-height: 48px;
+  font-size: 15px;
+}
