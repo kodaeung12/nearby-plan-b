@@ -162,6 +162,18 @@ nav button[aria-current]:after {
   font-size: 12px;
   color: #554239;
 }
+.folio h1 {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .folio .rule {
   flex: 1;
   height: 1px;
@@ -324,12 +336,13 @@ footer {
 .titleLine {
   gap: 8px;
 }
-h1 {
+h1,
+:where(.titleLine) h2 {
   font: 590 clamp(41px, 3.93vw, 56px) / 1.16 var(--title);
   letter-spacing: -0.078em;
   overflow-wrap: anywhere;
 }
-h1.long {
+h2.long {
   font-size: clamp(27px, 2.25vw, 35px);
   line-height: 1.38;
 }
@@ -488,7 +501,7 @@ h1.long {
   border-radius: 25px;
 }
 .modes [aria-pressed='true'] {
-  background: var(--rust);
+  background-color: var(--rust);
   color: white;
 }
 .town {
@@ -763,10 +776,12 @@ h1.long {
   appearance: none;
   flex: 1;
   min-width: 0;
-  height: 4px;
+  height: 44px;
+  padding-block: 20px;
   cursor: pointer;
-  border-radius: 15px;
-  margin: 13px 0;
+  border-radius: 2px / 22px;
+  margin: -7px 0;
+  background-clip: content-box;
 }
 #limit::-webkit-slider-thumb {
   appearance: none;
@@ -1181,12 +1196,12 @@ dialog input {
   .optTable button:hover,
   .aiButtons button:enabled:hover,
   .wide.alt:hover {
-    background: var(--faint);
+    background-color: var(--faint);
   }
   .actions .send:hover,
   .wide:not(.alt):hover,
   .goal:hover {
-    background: #882d18;
+    background-color: #882d18;
   }
 }
 @media (max-width: 1180px) {
@@ -1306,7 +1321,7 @@ dialog input {
     width: 24px;
     height: 24px;
   }
-  .titleLine h1.long {
+  .titleLine h2.long {
     font-size: 26px;
   }
   .insight {
@@ -1376,7 +1391,7 @@ dialog input {
   .mark {
     width: 24px;
   }
-  .titleLine h1 {
+  .titleLine h2 {
     font-size: 37px;
   }
   .actions button {
@@ -1520,11 +1535,11 @@ dialog input {
     align-items: center;
     gap: 4px;
   }
-  .titleLine h1 {
+  .titleLine h2 {
     font-size: clamp(30px, 8vw, 41px);
     line-height: 1.21;
   }
-  .titleLine h1.long {
+  .titleLine h2.long {
     font-size: clamp(21px, 5.3vw, 29px);
   }
   .mark {
@@ -1898,10 +1913,10 @@ dialog input {
   .tools button {
     gap: 4px;
   }
-  .titleLine h1 {
+  .titleLine h2 {
     font-size: 26px;
   }
-  .titleLine h1.long {
+  .titleLine h2.long {
     font-size: 21px;
   }
   .chapter {
@@ -2014,63 +2029,86 @@ dialog input {
 }
 
 /* Phones: the map buttons become 44px. They stay 23px above the bottom edge, clear of the
-   OpenStreetMap credit. Small text controls keep their look and only the area that takes the tap
-   grows toward 44px, as far as the next control allows. */
+   OpenStreetMap credit. Small controls keep the size they are drawn at, and the box that takes the
+   tap is itself 44px. The extra height is padding or a transparent border, taken back with a
+   negative margin where the rows around it should stay where they were. */
 @media (max-width: 760px) {
   .controls button {
     width: 44px;
     height: 44px;
   }
-  .top .brand,
-  .destination,
-  .evidence,
-  .sourceNote a,
-  .modes button,
-  .seeAll,
-  .offer,
-  footer button {
-    position: relative;
+  .top .brand {
+    min-height: 44px;
   }
-  .top .brand::after,
-  .destination::after,
-  .evidence::after,
-  .sourceNote a::after,
-  .modes button::after,
-  .pin::after,
-  .tagPin::after,
-  .goal::after,
-  .seeAll::after,
-  .offer::after,
-  footer button::after {
-    content: '';
-    position: absolute;
-    inset: -7px 0;
+  .destination {
+    display: inline-block;
+    padding-block: 7px;
+    margin-block: -7px;
+    padding-block: max(0px, (45px - 1lh) / 2);
+    margin-block: min(0px, (1lh - 45px) / 2);
   }
-  .top .brand::after {
-    inset: -9px 0;
+  .insight {
+    min-height: 44px;
   }
-  .evidence::after {
-    inset: -5px 0 -2px;
+  .evidence {
+    min-height: 44px;
+    margin-block: -5px;
   }
-  .sourceNote a::after {
-    inset: -3px 0 -5px;
+  .modes button {
+    height: 44px;
+    margin-block: -7px;
+    border-block: 7px solid transparent;
+    border-radius: 15px / 22px;
+    background-clip: padding-box;
   }
-  .pin::after {
-    inset: -8px;
+  .pin {
+    width: 44px;
+    height: 44px;
+    border: 8px solid transparent;
+    background-clip: padding-box;
+    box-shadow: inset 0 0 0 2px var(--white);
+    filter: drop-shadow(0 1px 3px #3b28142e);
   }
-  .tagPin::after {
-    inset: -10px 0;
+  .pin strong {
+    bottom: -2px;
+    right: -11px;
   }
-  .goal::after {
-    inset: -6px 0;
+  /* The map sets these two boxes' height itself, so the border is added outside it. */
+  .tagPin,
+  .goal {
+    box-sizing: content-box;
+    padding-inline: 0;
+    background-clip: padding-box;
+    box-shadow: none;
   }
-  .seeAll::after {
-    inset: -15px 0 -14px;
+  .tagPin {
+    margin-top: -10px;
+    border-block: 10px solid transparent;
+    border-radius: 4px / 14px;
+    filter: drop-shadow(0 2px 4px #4b351723);
   }
-  .offer::after,
-  footer .sourceNote a::after,
-  footer button::after {
-    inset: -15px 0;
+  .tagPin > :first-child {
+    margin-left: 7px;
+  }
+  .tagPin > :last-child {
+    margin-right: 7px;
+  }
+  .goal {
+    margin-top: -6px;
+    border-block: 6px solid transparent;
+    border-radius: 17.5px / 50%;
+    filter: drop-shadow(0 3px 4px #5b180a38);
+  }
+  .goal > :first-child {
+    margin-left: 10px;
+  }
+  .goal > :last-child {
+    margin-right: 10px;
+  }
+  /* The credit's box grows upward only. It comes before the pins, so they stay on top of it. */
+  .osm {
+    border-top: 26px solid transparent;
+    background-clip: padding-box;
   }
 }
 
@@ -2103,10 +2141,6 @@ dialog input {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-  }
-  .sourceNote a::after,
-  footer .sourceNote a::after {
-    content: none;
   }
   nav button,
   .seeAll,

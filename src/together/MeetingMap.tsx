@@ -196,6 +196,7 @@ export function MeetingMap({
       <div
         className="drag"
         tabIndex={0}
+        role="application"
         aria-label="방향키로 지도 이동, 홈 키로 되돌리기"
         style={{ touchAction: zoom > 0 ? 'none' : 'pan-y' }}
         onPointerDown={(e) => {
@@ -249,13 +250,16 @@ export function MeetingMap({
             )}
         </svg>
       </div>
+      <a className="osm" target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">
+        © OpenStreetMap contributors
+      </a>
       {pts.map(
         (p, i) =>
           pins[i] > 0 && (
             <div key={i}>
               <button
                 className="pin"
-                style={{ left: xy[i][0], top: xy[i][1], background: lines[i] }}
+                style={{ left: xy[i][0], top: xy[i][1], backgroundColor: lines[i] }}
                 aria-label={who(i) + ' 위치 바꾸기'}
                 onClick={() => edit(i)}
               >
@@ -312,9 +316,6 @@ export function MeetingMap({
         <i />
         직선거리 기준
       </span>
-      <a className="osm" target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">
-        © OpenStreetMap contributors
-      </a>
     </div>
   );
 }
