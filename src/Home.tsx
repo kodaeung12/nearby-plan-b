@@ -171,7 +171,7 @@ export function Home({
             AI 추천 기록과 거리로 근처 두 곳을 골라 줘요.
           </p>
           <p className="spread">
-            AI {dataset.models.length}곳이 말한 성수 카페 {spread.named}곳 중 <b>{spread.solo}곳</b>은 한 곳만 말했어요{' '}
+            AI {dataset.models.length}곳이 말한 성수 카페 {spread.named}곳 중 <b>{spread.solo}곳</b>은 AI 한 곳만 말했어요{' '}
             <a className="weekSource" href={questionLink(cafes[0])} {...ext} aria-label={'성수 카페 GenRank 원본 질문 · ' + measured}>
               GenRank · {measured}
             </a>

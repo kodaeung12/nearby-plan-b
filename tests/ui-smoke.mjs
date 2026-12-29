@@ -660,7 +660,7 @@ async function checkDiscoveries(viewport, mobile) {
     const finding = page.locator('.finding');
     // The first screen states the finding with its weeks and the GenRank question; the section below gives the count behind it.
     const spread = page.locator('.welcome .spread');
-    assert.match(await spread.innerText(), /^AI \d+곳이 말한 성수 카페 \d+곳 중 \d+곳은 한 곳만 말했어요\s*GenRank · \d\d\.\d\d–\d\d\.\d\d$/);
+    assert.match(await spread.innerText(), /^AI \d+곳이 말한 성수 카페 \d+곳 중 \d+곳은 AI 한 곳만 말했어요\s*GenRank · \d\d\.\d\d–\d\d\.\d\d$/);
     assert.match(await spread.getByRole('link').getAttribute('href'), /genrank\.com\/ko-kr\/q\//);
     assert.match(await finding.getByRole('heading', { level: 2 }).innerText(), /^AI 하나의 답만 보면 적어도 \d+곳이 빠져요$/);
     assert.match(await finding.innerText(), /GenRank가 AI \d+곳의 답을 4주 동안 모은 기록이에요\. 가장 많이 말한 \S+의 답에도 성수 카페 \d+곳 중 \d+곳뿐이에요[^]*전국 출발지 [\d,]+곳 중 [\d,]+곳에서는[^]*지역을 고르면 그 출발지부터 보여요[^]*한 주 전 답에 없던 곳/);
