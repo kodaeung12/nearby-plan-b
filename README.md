@@ -24,9 +24,9 @@ Node.js 22.9 이상이 필요하고 키는 필요 없습니다. [실행과 배�
 | --- | --- | --- |
 | ![홈 화면](docs/screens/phone-home.png) | ![둘이 나눠 찾기 화면](docs/screens/phone-split.png) | ![모임 화면](docs/screens/phone-together.png) |
 
-| 홈 · 전국 집계와 가장 최근 주 변화 | 홈 · 다시 왔을 때 | 성수 밖 · 서울 마포구 |
+| 홈 · 전국 집계와 가장 최근 주 변화 | 홈 · 다시 왔을 때 | 성수 밖 · 서울 종로구 |
 | --- | --- | --- |
-| ![전국 집계 화면](docs/screens/phone-finding.png) | ![다시 왔을 때 홈 화면](docs/screens/phone-return.png) | ![서울 마포구 결과 화면](docs/screens/phone-area.png) |
+| ![전국 집계 화면](docs/screens/phone-finding.png) | ![다시 왔을 때 홈 화면](docs/screens/phone-return.png) | ![서울 종로구 결과 화면](docs/screens/phone-area.png) |
 
 ![PC 1280×800 둘이 나눠 찾기 화면](docs/screens/desktop-split.png)
 
@@ -94,7 +94,7 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 
 ## 전국에서 차례로 가기
 
-[전국 카페 찾기](https://kodaeung12.github.io/nearby-plan-b/) · [서울 마포구](https://kodaeung12.github.io/nearby-plan-b/area/11440/) · [부산 해운대구](https://kodaeung12.github.io/nearby-plan-b/area/26350/) · [제주 제주시](https://kodaeung12.github.io/nearby-plan-b/area/50110/)
+[전국 카페 찾기](https://kodaeung12.github.io/nearby-plan-b/) · [서울 종로구](https://kodaeung12.github.io/nearby-plan-b/area/11110/) · [부산 해운대구](https://kodaeung12.github.io/nearby-plan-b/area/26350/) · [제주 제주시](https://kodaeung12.github.io/nearby-plan-b/area/50110/)
 
 ## 써 보기
 
@@ -131,13 +131,13 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 | 내 주변 직선 3km 안에 카페가 없을 때 | 직선 3km 안에 등록된 카페가 없어요. | [src/Finder.tsx:243](src/Finder.tsx#L243) |
 | 내 주변 지역 중 일부를 못 받았을 때(받은 결과는 유지) | 주변 지역 정보를 불러오지 못했어요. | [src/Finder.tsx:235](src/Finder.tsx#L235) |
 | 지도 배경을 못 받았을 때(핀과 거리는 유지) | 지도 배경을 모두 불러오지 못했어요. | [src/StreetMap.tsx:154](src/StreetMap.tsx#L154) |
-| 주소의 `?from=`에 적힌 출발 카페를 찾지 못했을 때(지역 기본 출발지로 엶) | 링크의 카페를 찾지 못했어요. | [src/App.tsx:645](src/App.tsx#L645) |
+| 주소의 `?from=`에 적힌 출발 카페를 찾지 못했을 때(지역 기본 출발지로 엶) | 링크의 카페를 찾지 못했어요. | [src/App.tsx:647](src/App.tsx#L647) |
 | 공유 주소의 카페를 찾지 못하거나 첫 자료를 못 받았을 때 | 카페 정보를 열지 못했어요 | [src/main.tsx:42](src/main.tsx#L42) |
 | 없는 주소로 들어왔을 때 | 페이지를 찾을 수 없어요 | [scripts/prerender.tsx:224](scripts/prerender.tsx#L224) |
 | 기기의 공유 창을 못 열었을 때 | 공유 창을 열 수 없어요. 메시지를 복사해 주세요. | [src/Details.tsx:496](src/Details.tsx#L496) |
 | 저장한 카페가 없을 때 | 아직 저장한 카페가 없어요 | [src/Details.tsx:406](src/Details.tsx#L406) |
-| 브라우저가 저장을 막았을 때 | 현재 화면에서만 저장돼요 | [src/App.tsx:454](src/App.tsx#L454) |
-| 마지막 측정 주에서 21일이 넘게 지났을 때 | AI 언급 기록이 … 주에서 멈춰 있어요. 그 뒤의 답은 GenRank.com에서 확인해 주세요. | [src/App.tsx:633](src/App.tsx#L633) |
+| 브라우저가 저장을 막았을 때 | 현재 화면에서만 저장돼요 | [src/App.tsx:456](src/App.tsx#L456) |
+| 마지막 측정 주에서 21일이 넘게 지났을 때 | AI 언급 기록이 … 주에서 멈춰 있어요. 그 뒤의 답은 GenRank.com에서 확인해 주세요. | [src/App.tsx:635](src/App.tsx#L635) |
 | 모임 화면에서 마지막 측정 주에서 21일이 넘게 지났을 때 | AI 언급 기록이 … 주에서 멈춰 있어요. 그 뒤의 답은 GenRank.com에서 확인해 주세요. | [src/together/Together.tsx:710](src/together/Together.tsx#L710) |
 | 모임 화면에서 조건에 맞는 카페가 없을 때 | 조건에 맞는 카페가 없어요 | [src/together/Together.tsx:744](src/together/Together.tsx#L744) |
 | 모임 화면에서 이동 한도 안에 후보가 없을 때 | 이 조건에 맞는 후보가 없어요. 내 이동 한도를 늘려 보세요. | [src/together/Together.tsx:852](src/together/Together.tsx#L852) |

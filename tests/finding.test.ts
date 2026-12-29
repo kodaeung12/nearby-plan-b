@@ -32,8 +32,8 @@ test('only a finding about AI answers is marked as one, so the weeks and the Gen
 });
 
 const stops = [
-  { label: '플랜 B', name: '브루잉 세레모니', away: '직선 210m' },
-  { label: '플랜 C', name: '해례커피', away: '플랜 B에서 직선 390m' },
+  { mark: 'B', label: '플랜 B', name: '브루잉 세레모니', away: '직선 210m' },
+  { mark: 'C', label: '플랜 C', name: '해례커피', away: '플랜 B에서 직선 390m' },
 ];
 
 test('the message names the start, the finding, both cafes with their straight-line distance, the source and the page', () => {
@@ -56,6 +56,22 @@ test('the message names the start, the finding, both cafes with their straight-l
       '여기 옆, 플랜B https://example.com/seongsu/daelim/',
     ].join('\n'),
   );
+});
+
+test('a split result says who goes to which cafe, as the page marks them', () => {
+  const text = resultText({
+    head: '대림창고 갤러리 앞에서 나눠 찾기',
+    found: finding({ ...plain, split: true }),
+    stops: [
+      { mark: '나', label: '', name: '브루잉 세레모니', away: '직선 210m' },
+      { mark: '친구', label: '', name: '클래식 해례커피 성수본점', away: '직선 390m' },
+    ],
+    url: 'https://example.com/seongsu/daelim/',
+  });
+  assert.deepEqual(text.split('\n').slice(2, 4), [
+    '나 브루잉 세레모니 · 직선 210m',
+    '친구 클래식 해례커피 성수본점 · 직선 390m',
+  ]);
 });
 
 test('a finding that is not about AI answers carries no GenRank line, and no walking time or seat is ever claimed', () => {

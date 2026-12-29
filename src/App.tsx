@@ -394,6 +394,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
           mark: split ? (i ? '친구' : '나') : i ? 'C' : 'B',
           label: split ? '' : i ? '플랜 C' : '플랜 B',
           name: v.name,
+          // The card names a cafe as its pin does. A short name that was cut to fit is not one to show, so the whole name goes there.
+          brief: v.short.endsWith('…') ? v.name : v.short,
           away: (split || !i ? '' : 'B에서 ') + '직선 ' + span((split || !i ? source : spots[1]).id, v.id),
         }))
       : [];
@@ -742,7 +744,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                           {stops.map((stop, i) => (
                             <li key={i}>
                               <b>{stop.mark}</b>
-                              <span>{stop.name}</span>
+                              <span>{stop.brief}</span>
                               <small>{stop.away}</small>
                             </li>
                           ))}
@@ -761,7 +763,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                   </p>
                 )}
               </div>
-              <AreaMap spots={spots} around={start} split={split} labels={split ? ['나', '친구'] : [step ? 'C' : 'B', 'C']} />
+              <AreaMap spots={spots} around={start} split={split} bare={sendable} labels={split ? ['나', '친구'] : [step ? 'C' : 'B', 'C']} />
             </section>
             {fork && (
               <div className="routeModes">

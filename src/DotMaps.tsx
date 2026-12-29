@@ -111,11 +111,14 @@ export function AreaMap({
   labels,
   around,
   split,
+  bare,
 }: {
   spots: Venue[];
   labels: string[];
   around: Key;
   split?: boolean;
+  // The card beside the drawing already names both cafes by the same marks, so a pin keeps only its length.
+  bare?: boolean;
 }) {
   const key = spots.map((v) => v.id).join();
   const view = useMemo(() => {
@@ -124,11 +127,15 @@ export function AreaMap({
     // Cafes next door to each other would hide one another's pins, so those pins step aside.
     const pins = spread(at, pinRadii, field);
     // Each pin's cafe and the straight-line length of the dotted leg that ends at it.
-    const texts = spots.slice(1).map((v, i) => [v.short, span((split || !i ? spots[0] : spots[i]).id, v.id)]);
-    const names = nameSpots(pins, pinRadii, texts.map((text) => nameBox(text.join(' '))), field);
+    // The second leg of a one-after-the-other plan starts at B, and its length says so.
+    const texts = spots.slice(1).map((v, i) => [
+      bare ? '' : v.short,
+      (split || !i ? '' : 'B에서 ') + span((split || !i ? spots[0] : spots[i]).id, v.id),
+    ]);
+    const names = nameSpots(pins, pinRadii, texts.map((text) => nameBox(text.join(' ').trim())), field);
     return { map, at, pins, texts, names };
     // The ids name the cafes, and a cafe's coordinates do not change while the page is open.
-  }, [key, split]);
+  }, [key, split, bare]);
   const districts = useDistricts(view.map.bounds, around).join();
   const dots = useMemo(
     () => neighbours(view.map, spots, around, districts ? districts.split(',') : []),
@@ -180,7 +187,8 @@ export function AreaMap({
                     : { left: percent(name.hold === 'start' ? name.rect[0] : (name.rect[0] + name.rect[2]) / 2, field.w) }),
                 }}
               >
-                {view.texts[i][0]} <small>{view.texts[i][1]}</small>
+                {view.texts[i][0] && view.texts[i][0] + ' '}
+                <small>{view.texts[i][1]}</small>
               </span>
             ),
         )}

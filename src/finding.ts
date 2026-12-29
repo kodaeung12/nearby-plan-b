@@ -46,7 +46,8 @@ export function finding(r: Result): Finding {
 
 export const sentence = (found: Finding) => found.parts.join('');
 
-export type Stop = { label: string; name: string; away: string };
+// `mark` is who goes there when the two split up, and stands in for the label the message has no plan letter for.
+export type Stop = { mark: string; label: string; name: string; away: string };
 
 // The message behind "이 결과 보내기": the start, the finding, both cafes with their straight-line distance,
 // the measured weeks with the GenRank question when the finding is about AI answers, and the page.
@@ -66,7 +67,7 @@ export function resultText({
   return [
     head,
     sentence(found),
-    ...stops.map((stop) => stop.label + ' ' + stop.name + ' · ' + stop.away),
+    ...stops.map((stop) => (stop.label || stop.mark) + ' ' + stop.name + ' · ' + stop.away),
     ...(found.ai && source ? ['GenRank 4주 집계 ' + source.weeks + ' ' + source.link] : []),
     '',
     '여기 옆, 플랜B ' + url,

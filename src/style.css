@@ -336,9 +336,9 @@ h1 > span {
   background: #197057;
 }
 .findCard li span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .findCard li small {
   flex: none;
