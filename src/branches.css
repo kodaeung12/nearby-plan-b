@@ -25,10 +25,16 @@
   display:flex; align-items:center;
 }
 .forkCallout,.forkTag {
-  position:absolute; transform:translate(-50%,calc(-100% - 11px)); background:#fffefa; color:#1b302b;
+  --dx:-50%; --dy:calc(-100% - 11px);
+  position:absolute; transform:translate(var(--dx),var(--dy)); background:#fffefa; color:#1b302b;
   white-space:nowrap; box-shadow:0 5px 18px #4123092b,0 1px 4px #572f131e; transition:transform .2s;
 }
-.forkCallout.under,.forkTag.under { transform:translate(-50%,11px) }
+.forkCallout.under,.forkTag.under { --dy:11px }
+/* A card that leans to one side of its cafe keeps its tip on the cafe. */
+.forkCallout.west { --dx:calc(-100% + 22px) }
+.forkCallout.east { --dx:-22px }
+.forkCallout.west:after { left:auto; right:15px }
+.forkCallout.east:after { left:15px }
 .forkCallout { flex-direction:column; align-items:flex-start; gap:2px; padding:6px 11px 7px 6px; border-radius:15px }
 .forkCallout:after,.forkTag:after {
   content:''; position:absolute; left:calc(50% - 7px); bottom:-6px; border:7px solid transparent; border-bottom:0; border-top-color:#fffefa;
@@ -37,11 +43,11 @@
 .forkCallout > span { display:flex; align-items:center; gap:6px; font-weight:800; font-size:16px; letter-spacing:-.03em }
 .forkCallout b { border-radius:20px; background:var(--pin); padding:3px 8px; color:white; font-size:13px; font-weight:780 }
 .forkCallout small { font-size:13px; font-weight:650; color:#3f524b; padding-left:3px }
-.forkTag { flex-direction:column; align-items:flex-start; gap:1px; padding:6px 11px 7px; border-radius:15px; font-size:13px; font-weight:650; color:#3f524b }
-.forkTag b { font-size:15px; font-weight:800; letter-spacing:-.03em; color:#1b302b }
+.forkTag { flex-direction:column; align-items:flex-start; gap:2px; padding:6px 11px 7px; border-radius:15px; font-size:13px; font-weight:650; color:#3f524b }
+.forkTag b { font-size:16px; font-weight:800; letter-spacing:-.03em; color:#1b302b }
 .forkCredit { position:absolute; left:8px; bottom:5px; font-size:12px; color:#6d6656; background:#f4f0e6cc; padding:0 4px; border-radius:4px }
-.forkDemo:hover .forkCallout { transform:translate(-50%,calc(-100% - 15px)) }
-.forkDemo:hover .forkCallout.under { transform:translate(-50%,15px) }
+.forkDemo:hover .forkCallout { --dy:calc(-100% - 15px) }
+.forkDemo:hover .forkCallout.under { --dy:15px }
 .illustratedFork figcaption { margin-top:6px }
 .quickStarts { margin-top:13px; gap:23px; flex-wrap:wrap }
 .quickStarts .fromHere { margin:0 }
@@ -148,7 +154,8 @@
   .forkCallout { padding:4px 9px 5px 5px; gap:1px; border-radius:13px }
   .forkCallout > span { font-size:15px; gap:5px }
   .forkCallout b { font-size:12px; padding:2px 7px }
-  .forkTag { font-size:13px; padding:3px 9px 3px 3px }
+  .forkTag { gap:1px; padding:4px 9px 5px; border-radius:13px }
+  .forkTag b { font-size:15px }
   .illustratedFork figcaption { margin:-11px 0 -15px }
   .quickStarts { gap:18px; justify-content:center; margin-top:7px }
   .quickStarts .fromHere,.groupEntry { font-size:14px; gap:5px }

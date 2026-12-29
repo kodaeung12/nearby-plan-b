@@ -103,16 +103,30 @@ function placedMap(spots: Venue[], fork?: string[]) {
     (c ? cup(cupC[0], cupC[1], lime) : '') +
     // The start goes on last so that nothing covers it.
     (b ? origin(start[0], start[1]) : '') +
-    (fork ? [start, cupB, cupC].map((at, i) => nameTag(fork[i], at, i ? 40 : 18, i > 0 && at[1] < start[1])).join('') : '');
+    (fork
+      ? [start, cupB, cupC].map((at, i) => nameTag(fork[i], at, i ? 40 : 18, i > 0 && at[1] < start[1], [undefined, orange, lime][i])).join('')
+      : '');
 }
 
-// A name on the map panel, under its mark or above it, kept inside the panel.
-function nameTag(text: string, [x, y]: readonly [number, number], radius: number, above: boolean) {
-  const width = 30 + Array.from(text).reduce((sum, glyph) => sum + (/[가-힣]/.test(glyph) ? 23 : /\s/.test(glyph) ? 8 : 15), 0);
+// A name card on the map panel, under its mark or above it, kept inside the panel.
+// With `pill` the first word (나, 친구) sits in a pill of its cup's colour, as on the home page's scene.
+function nameTag(text: string, [x, y]: readonly [number, number], radius: number, above: boolean, pill?: string) {
+  const wide = (part: string) =>
+    Array.from(part).reduce((sum, glyph) => sum + (/[가-힣]/.test(glyph) ? 23 : /\s/.test(glyph) ? 8 : 15), 0);
+  const cut = pill ? text.indexOf(' ') : -1;
+  const who = cut > 0 ? text.slice(0, cut) : '';
+  const rest = who ? text.slice(cut + 1) : text;
+  const badge = who ? wide(who) + 22 : 0;
+  const width = (who ? 8 + badge + 10 : 16) + wide(rest) + 16;
   const left = Math.min(panel.x + panel.w - width - 12, Math.max(panel.x + 12, Math.round(x - width / 2)));
-  const top = above ? y - radius - 54 : y + radius + 12;
-  return `<rect x="${left}" y="${top}" width="${width}" height="42" rx="21" fill="${cream}"/>
-    <text x="${left + width / 2}" y="${top + 30}" text-anchor="middle" font-family="Pretendard" font-size="25" font-weight="800" fill="${ink}">${escapeMarkup(text)}</text>`;
+  const top = above ? y - radius - 58 : y + radius + 12;
+  const words = `font-family="Pretendard" font-weight="800"`;
+  return `<rect x="${left}" y="${top}" width="${width}" height="46" rx="15" fill="${cream}"/>` +
+    (who
+      ? `<rect x="${left + 8}" y="${top + 7}" width="${badge}" height="32" rx="16" fill="${pill}"/>
+    <text x="${left + 8 + badge / 2}" y="${top + 31}" text-anchor="middle" ${words} font-size="21" fill="${pill === orange ? cream : ink}">${escapeMarkup(who)}</text>`
+      : '') +
+    `<text x="${left + (who ? 8 + badge + 10 : 16)}" y="${top + 32}" ${words} font-size="25" fill="${ink}">${escapeMarkup(rest)}</text>`;
 }
 
 function shareMap(map: SharePage['card']['map'], spots?: Venue[], fork?: string[]) {

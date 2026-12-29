@@ -107,3 +107,21 @@ test('출발 카페 이름표는 만석을 가정으로 말하고 받침에 맞�
   assert.equal(ifFull('어니언 성수').join(' '), '어니언 성수가 만석이라면');
   assert.equal(ifFull('센터커피 서울숲점').join(' '), '센터커피 서울숲점이 만석이라면');
 });
+
+test('a name card keeps off both dotted lines when the scene has a place for it that is clear of them', () => {
+  const spots = trio('daelim');
+  const scene = forkScene(spots[0], spots.slice(1));
+  const { labels } = sceneRects(scene);
+  const [start, ...stops] = scene.at;
+  for (const [i, [l, t, r, b]] of labels.slice(1).entries()) {
+    for (const [x, y] of stops) {
+      for (let step = 0; step <= 100; step++) {
+        const px = start[0] + ((x - start[0]) * step) / 100;
+        const py = start[1] + ((y - start[1]) * step) / 100;
+        assert.ok(!(px > l && px < r && py > t && py < b), `card ${i} lies on a line at ${px},${py}`);
+      }
+    }
+  }
+  // The friend's card sits over its cafe and leans west, away from the line that leaves the cafe eastward.
+  assert.deepEqual(scene.lean, [0, -1]);
+});
