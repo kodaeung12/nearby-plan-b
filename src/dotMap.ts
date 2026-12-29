@@ -95,3 +95,47 @@ export function spread(points: Point[], radii: number[], { w, h }: { w: number; 
 export function dotPath(points: Point[]) {
   return [...new Set(points.map(([x, y]) => `M${x} ${y}h0`))].join('');
 }
+
+export type Box = [left: number, top: number, right: number, bottom: number];
+const crosses = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+// The width of a name set in 12px bold, in pixels. Counted from the letters, a little over what the browser draws,
+// so the place worked out here holds in the first HTML before any text is measured.
+export function nameWidth(text: string) {
+  return Array.from(text).reduce(
+    (sum, glyph) => sum + (/[가-힣]/.test(glyph) ? 11 : /\s/.test(glyph) ? 3.5 : /[A-Z…]/.test(glyph) ? 9 : /[a-z0-9.,·'&-]/.test(glyph) ? 7.5 : 12),
+    0,
+  );
+}
+
+// Where the name of each alternative goes: beside its pin on the side away from the start if there is room,
+// else the other side, under or over. A name stays whole inside the frame, off every mark and off the other name.
+// A name with no such place is left out. `marks` and `radii` begin with the start, `sizes` with the first alternative.
+export function nameSpots(marks: Point[], radii: number[], sizes: { w: number; h: number }[], { w, h }: { w: number; h: number }) {
+  const gap = 2;
+  const pins = marks.map(([x, y], i): Box => [x - radii[i], y - radii[i], x + radii[i], y + radii[i]]);
+  const taken: Box[] = [];
+  return sizes.map((size, n) => {
+    const i = n + 1;
+    const [x, y] = marks[i];
+    const r = radii[i];
+    const right: Box = [x + r + gap, y - size.h / 2, x + r + gap + size.w, y + size.h / 2];
+    const left: Box = [x - r - gap - size.w, y - size.h / 2, x - r - gap, y + size.h / 2];
+    // Under or over a pin the name slides along to stay in the frame.
+    const from = Math.min(w - size.w, Math.max(0, x - size.w / 2));
+    const under: Box = [from, y + r + gap, from + size.w, y + r + gap + size.h];
+    const over: Box = [from, y - r - gap - size.h, from + size.w, y - r - gap];
+    const sides = x >= marks[0][0] ? [right, left, under, over] : [left, right, under, over];
+    const rect = sides.find(
+      (side) =>
+        side[0] >= 0 && side[1] >= 0 && side[2] <= w && side[3] <= h &&
+        !pins.some((pin) => crosses(side, pin)) &&
+        !taken.some((other) => crosses(side, other)),
+    );
+    if (!rect) return undefined;
+    taken.push(rect);
+    // The drawn name may be narrower than counted, so it is held by the edge nearest its pin.
+    const hold = rect === right || (rect !== left && from === 0) ? 'start' : rect === left || from === w - size.w ? 'end' : 'middle';
+    return { rect, hold: hold as 'start' | 'end' | 'middle' };
+  });
+}

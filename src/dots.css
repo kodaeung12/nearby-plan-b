@@ -69,6 +69,27 @@
 .dotField .stop1 {
   background: #197057;
 }
+/* The cafe's name and the length of its dotted leg, beside its pin. */
+.dotField .dotName {
+  position: absolute;
+  transform: translateY(-50%);
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #fffefae6;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.dotField .dotName.hold-middle {
+  transform: translate(-50%, -50%);
+}
+.dotField .dotName small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+}
 .dotMap figcaption {
   display: flex;
   flex-wrap: wrap;

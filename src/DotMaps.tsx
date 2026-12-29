@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { ext } from './Details';
-import { districtsIn, dotPath, miniMap, spread, type Ground, type MiniBox } from './dotMap';
+import { districtsIn, dotPath, miniMap, nameSpots, nameWidth, spread, type Ground, type MiniBox } from './dotMap';
 import type { Point } from './mapProjection';
-import { areaCode, cafesAround, dataset, listsToFetch, loadArea, place, questionLink, type Key, type Venue } from './places';
+import { areaCode, cafesAround, dataset, listsToFetch, loadArea, place, questionLink, span, type Key, type Venue } from './places';
 
 // The districts whose lists were fetched for a drawing after the page came up.
 // The first HTML is drawn from the starting cafe's district alone, because that is all the browser holds when it
@@ -65,10 +65,13 @@ export function neighbours(
 
 const field: MiniBox = { w: 300, h: 76, pad: 14, span: 250 };
 // The four measured weeks, written as the home page writes them, so the legend stays on one line on a phone.
-const measured = dataset.weeks[0].slice(5).replace('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
+export const measured = dataset.weeks[0].slice(5).replace('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
 const percent = (value: number, whole: number) => ((value / whole) * 100).toFixed(2) + '%';
 // Half the width of the start mark and of a lettered pin on a phone, in drawing units, with a little air.
 const pinRadii = [9, 12.5, 12.5];
+// A drawing unit is at least this many pixels: the frame on a 320px-wide phone. A name is 12px type in a 16px line.
+const narrowest = 0.9;
+const nameBox = (text: string) => ({ w: (nameWidth(text) + 10) / narrowest, h: 16 / narrowest });
 const shifted = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) >= 1;
 
 // What the two colours of dots are, with the measured weeks and the GenRank question the AI records come from.
@@ -119,9 +122,13 @@ export function AreaMap({
     const map = miniMap(spots, field);
     const at = spots.map(map.project);
     // Cafes next door to each other would hide one another's pins, so those pins step aside.
-    return { map, at, pins: spread(at, pinRadii, field) };
+    const pins = spread(at, pinRadii, field);
+    // Each pin's cafe and the straight-line length of the dotted leg that ends at it.
+    const texts = spots.slice(1).map((v, i) => [v.short, span((split || !i ? spots[0] : spots[i]).id, v.id)]);
+    const names = nameSpots(pins, pinRadii, texts.map((text) => nameBox(text.join(' '))), field);
+    return { map, at, pins, texts, names };
     // The ids name the cafes, and a cafe's coordinates do not change while the page is open.
-  }, [key]);
+  }, [key, split]);
   const districts = useDistricts(view.map.bounds, around).join();
   const dots = useMemo(
     () => neighbours(view.map, spots, around, districts ? districts.split(',') : []),
@@ -160,6 +167,23 @@ export function AreaMap({
             {labels[i]}
           </b>
         ))}
+        {view.names.map(
+          (name, i) =>
+            name && (
+              <span
+                className={'dotName hold-' + name.hold}
+                key={i}
+                style={{
+                  top: percent((name.rect[1] + name.rect[3]) / 2, field.h),
+                  ...(name.hold === 'end'
+                    ? { right: percent(field.w - name.rect[2], field.w) }
+                    : { left: percent(name.hold === 'start' ? name.rect[0] : (name.rect[0] + name.rect[2]) / 2, field.w) }),
+                }}
+              >
+                {view.texts[i][0]} <small>{view.texts[i][1]}</small>
+              </span>
+            ),
+        )}
       </div>
       <DotLegend dots={dots} />
     </figure>
