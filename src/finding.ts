@@ -12,14 +12,14 @@ export type Result = {
   // One after the other: both cafes were named again and again by one service each.
   strict: boolean;
   unseen: boolean;
-  // One of the two has an AI record.
-  known: boolean;
+  // How many AI services named each of the two in the four weeks, B first. 0 is a cafe with no AI record.
+  named: number[];
   near: boolean;
   // How many AI services named the start, and how many are measured.
   speakers: number;
   models: number;
 };
-export type Finding = { parts: [before: string, stressed: string, after: string]; onScreen: string; ai: boolean };
+export type Finding = { parts: [before: string, stressed: string, after: string]; onScreen: string; ai: boolean; counted?: boolean };
 
 const one = (text: string, ai = false, onScreen = ''): Finding => ({ parts: [text, '', ''], onScreen, ai });
 
@@ -40,7 +40,20 @@ export function finding(r: Result): Finding {
       onScreen: '',
       ai: true,
     };
-  if (r.known) return one('AI 언급 기록이 있는 곳을 우선했어요.', true, ' 카페를 누르면 지도가 이동해요.');
+  // What was counted at this start: the services that named B and C. A cafe none of them named is said to be picked by distance.
+  const said = r.named.map((n, i) => ({ n, plan: '플랜 ' + 'BC'[i] })).filter((v) => v.n > 0);
+  const rest = r.named.flatMap((n, i) => (n ? [] : ['플랜 ' + 'BC'[i]]));
+  if (said.length)
+    return {
+      parts: [
+        '4주 동안 ',
+        said.map((v, i) => (i ? '' : 'AI ') + v.n + '곳이 ' + v.plan + '를').join(', '),
+        ' 언급했어요.' + (rest.length ? ' ' + rest[0] + '는 거리 기준으로 골랐어요.' : ''),
+      ],
+      onScreen: ' 카페를 누르면 지도가 이동해요.',
+      ai: true,
+      counted: true,
+    };
   return one('두 곳 모두 AI 언급 기록이 없어 거리 기준으로 골랐어요.');
 }
 

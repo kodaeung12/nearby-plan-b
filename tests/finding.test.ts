@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { finding, resultText, sentence } from '../src/finding';
 
-const plain = { lonely: false, limitKm: 1, split: false, outside: false, distinct: false, distant: false, strict: false, unseen: false, known: false, near: true, speakers: 2, models: 6 };
+const plain = { lonely: false, limitKm: 1, split: false, outside: false, distinct: false, distant: false, strict: false, unseen: false, named: [0, 0], near: true, speakers: 2, models: 6 };
 
 test('the finding is the sentence the result page already opens with, for each kind of result', () => {
   assert.equal(sentence(finding({ ...plain, strict: true, unseen: true })), '이 카페를 말한 AI 2곳이 4주 동안 말하지 않은 두 곳을 찾았어요.');
@@ -17,14 +17,26 @@ test('the finding is the sentence the result page already opens with, for each k
 });
 
 test('what the screen alone can act on stays out of the sentence that is sent', () => {
-  const found = finding({ ...plain, known: true });
-  assert.equal(sentence(found), 'AI 언급 기록이 있는 곳을 우선했어요.');
+  const found = finding({ ...plain, named: [3, 1] });
+  assert.equal(sentence(found), '4주 동안 AI 3곳이 플랜 B를, 1곳이 플랜 C를 언급했어요.');
   assert.equal(found.onScreen, ' 카페를 누르면 지도가 이동해요.');
+});
+
+test('a result with an AI record opens with how many AI services named B and C, and says which one was picked by distance', () => {
+  assert.deepEqual(finding({ ...plain, named: [3, 1] }).parts, ['4주 동안 ', 'AI 3곳이 플랜 B를, 1곳이 플랜 C를', ' 언급했어요.']);
+  assert.equal(sentence(finding({ ...plain, named: [2, 0] })), '4주 동안 AI 2곳이 플랜 B를 언급했어요. 플랜 C는 거리 기준으로 골랐어요.');
+  assert.equal(sentence(finding({ ...plain, named: [0, 1] })), '4주 동안 AI 1곳이 플랜 C를 언급했어요. 플랜 B는 거리 기준으로 골랐어요.');
+  // The count is the finding only where nothing stronger was found.
+  assert.equal(finding({ ...plain, named: [2, 0] }).counted, true);
+  assert.ok(!finding({ ...plain, strict: true, named: [1, 1] }).counted);
+  assert.ok(!finding({ ...plain, distant: true, named: [1, 1] }).counted);
+  assert.ok(!finding({ ...plain, split: true, named: [1, 1] }).counted);
+  assert.ok(!finding(plain).counted);
 });
 
 test('only a finding about AI answers is marked as one, so the weeks and the GenRank link go beside it', () => {
   assert.equal(finding({ ...plain, strict: true }).ai, true);
-  assert.equal(finding({ ...plain, known: true }).ai, true);
+  assert.equal(finding({ ...plain, named: [0, 2] }).ai, true);
   assert.equal(finding({ ...plain, split: true, outside: true }).ai, true);
   assert.equal(finding(plain).ai, false);
   assert.equal(finding({ ...plain, split: true }).ai, false);

@@ -382,7 +382,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     distant,
     strict,
     unseen: unseenByStart(source, spots.slice(1)),
-    known: left.some((id) => !!place(id).active),
+    named: left.map((id) => place(id).active),
     near: !far.length,
     speakers: source.active,
     models: dataset.models.length,
@@ -401,7 +401,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       : [];
   const sendable = !home && !meet && !step && !lonely && stops.length === 2;
   // The record the finding rests on, for the weeks and the GenRank question beside it.
-  const cited = [source, ...spots.slice(1)].find((v) => v.active && v.slug);
+  const cited = [...(found.counted ? [] : [source]), ...spots.slice(1)].find((v) => v.active && v.slug);
   async function sendResult() {
     const url = routeUrl(absolute(), plan);
     const head = source.name + (split ? ' 앞에서 나눠 찾기' : '에 자리가 없다면?');
@@ -735,6 +735,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       {found.parts[0]}
                       {found.parts[1] && <strong>{found.parts[1]}</strong>}
                       {found.parts[2]}
+                      {found.counted && cited && (
+                        <>
+                          {' '}
+                          <a className="weekSource" href={questionLink(cited)} {...ext} aria-label={cited.name + ' 원본 질문, GenRank · ' + measured}>
+                            GenRank · {measured}
+                          </a>
+                        </>
+                      )}
                       {found.onScreen}
                       {far.length > 0 && ' ' + farText + '예요.'}
                     </p>
