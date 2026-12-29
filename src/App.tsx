@@ -619,7 +619,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
             </button>
             <button className="bookmarks" onClick={() => open('saved')}>
               <Bookmark />
-              저장한 카페{visibleBookmarks.length > 0 && <b>{visibleBookmarks.length}</b>}
+              <span>저장한 카페</span>
+              {visibleBookmarks.length > 0 && <b>{visibleBookmarks.length}</b>}
             </button>
           </nav>
         </div>

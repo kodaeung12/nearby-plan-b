@@ -433,6 +433,18 @@ dialog:has(.finder) {
   .topbar .bookmarks {
     padding: 0 7px;
   }
+  .topbar .brand {
+    white-space: nowrap;
+  }
+  /* Beside the search button there is no room for the words. They stay for screen readers. */
+  .topbar:has(.findBar) .bookmarks span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .zones button > svg:first-child {
     display: none;
   }
