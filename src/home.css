@@ -62,6 +62,24 @@
   color: #4b5d56;
   font-weight: 510;
 }
+/* The finding the page rests on, in the first screen. The count and its bars are further down. */
+.spread {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: #4b5d56;
+  word-break: keep-all;
+}
+.spread b {
+  color: var(--green);
+  font-weight: 760;
+}
+.spread .weekSource::after {
+  content: '';
+  position: absolute;
+  inset: -14px -6px;
+}
 .searchDock {
   position: relative;
   align-self: start;
@@ -569,6 +587,10 @@
   .pitch {
     font-size: clamp(13px, 3.85vw, 16px);
     line-height: 1.52;
+  }
+  .spread {
+    margin-top: 7px;
+    font-size: 12.5px;
   }
   .homeFinder .searchField {
     gap: 0;

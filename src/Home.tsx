@@ -170,6 +170,12 @@ export function Home({
             <br />
             AI 추천 기록과 거리로 근처 두 곳을 골라 줘요.
           </p>
+          <p className="spread">
+            AI {dataset.models.length}곳이 말한 성수 카페 {spread.named}곳 중 <b>{spread.solo}곳</b>은 한 곳만 말했어요{' '}
+            <a className="weekSource" href={questionLink(cafes[0])} {...ext} aria-label={'성수 카페 GenRank 원본 질문 · ' + measured}>
+              GenRank · {measured}
+            </a>
+          </p>
         </div>
         <div className="searchDock">
           <Finder
@@ -268,14 +274,11 @@ export function Home({
         <section className="finding" aria-labelledby="findingTitle">
           <div className="findingCopy">
             <h2 id="findingTitle">
-              AI {dataset.models.length}곳이 말한 성수 카페 {spread.named}곳 중
-              <br />
-              {spread.solo}곳은 그중 한 곳만 말했어요
+              AI 하나의 답만 보면 적어도 {spread.named - spread.widest}곳이 빠져요
             </h2>
             <p>
-              GenRank가 AI {dataset.models.length}곳의 답을 4주 동안 모은 기록이에요. 이 기록에서는 가장 많이 말한{' '}
-              {spread.widestModel}의 답에도 {spread.widest}곳뿐이라, AI 하나의 답만 보면 적어도{' '}
-              {spread.named - spread.widest}곳이 빠져요.
+              GenRank가 AI {dataset.models.length}곳의 답을 4주 동안 모은 기록이에요. 가장 많이 말한 {spread.widestModel}의
+              답에도 성수 카페 {spread.named}곳 중 {spread.widest}곳뿐이에요.
             </p>
             <p>
               그래서 한 AI만 꾸준히 말한 곳을 먼저 골라요. 전국 출발지 {study.paired.toLocaleString('ko-KR')}곳 중{' '}

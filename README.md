@@ -124,7 +124,7 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 | 카페 목록을 받는 중일 때 | 카페 목록을 불러오고 있어요. | [src/Finder.tsx:682](src/Finder.tsx#L682) |
 | 검색 색인이나 지역 목록을 못 받았을 때(다시 불러오기 버튼과 함께) | 카페 목록을 불러오지 못했어요. 연결을 확인한 뒤 다시 불러와 주세요. | [src/Finder.tsx:595](src/Finder.tsx#L595) |
 | 고른 출발지의 지역 자료를 못 받았을 때 | 카페 정보를 불러오지 못했어요. 다른 장소를 고르거나 다시 시도해 주세요. | [src/App.tsx:221](src/App.tsx#L221) |
-| 출발지를 여는 중일 때 | 근처 카페를 찾고 있어요… | [src/Home.tsx:192](src/Home.tsx#L192) |
+| 출발지를 여는 중일 때 | 근처 카페를 찾고 있어요… | [src/Home.tsx:198](src/Home.tsx#L198) |
 | 고른 출발지에서 가장 가까운 후보도 직선 1km를 넘을 때(앞에 ‘직선 1km’가 붙음) | 안에 등록된 다른 카페가 없어요. | [src/finding.ts:28](src/finding.ts#L28) |
 | 위치 권한을 거절했을 때 | 브라우저에서 위치 권한을 허용해 주세요. | [src/nearMe.ts:29](src/nearMe.ts#L29) |
 | 위치 확인이 늦을 때 | 위치 확인 시간이 지났어요. 다시 시도해 주세요. | [src/nearMe.ts:30](src/nearMe.ts#L30) |
