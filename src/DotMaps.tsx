@@ -89,7 +89,7 @@ export function DotLegend({ dots }: { dots: ReturnType<typeof neighbours> }) {
           className="sourceStamp"
           href={questionLink(dots.record)}
           {...ext}
-          aria-label={'점으로 찍은 AI 언급 기록의 GenRank 원본 질문 · ' + measured}
+          aria-label={'점으로 찍은 AI 언급 기록의 원본 질문, GenRank · ' + measured}
         >
           GenRank · {measured}
           <ExternalLink size={12} />

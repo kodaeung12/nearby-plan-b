@@ -8,7 +8,7 @@ const period = dataset.weeks[0].replaceAll('-', '.') + '–' + dataset.week.slic
 export function SourceStamp({ venue }: { venue: Venue }) {
   return venue.active && venue.slug ? (
     <a className="sourceStamp" href={questionLink(venue)} {...ext}
-      aria-label={venue.name + ' GenRank 원본 질문 · ' + period}>
+      aria-label={venue.name + ' 원본 질문, GenRank.com · ' + period}>
       GenRank.com · {period}<ExternalLink size={12} />
     </a>
   ) : (
