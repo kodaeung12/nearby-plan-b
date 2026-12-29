@@ -67,7 +67,7 @@ export function Branches({
           <button className="btn primary" onClick={openInvite}><QrCode size={17}/>친구 몫 보내기</button>
           <button className="btn" onClick={openJoin}><Check size={18}/>자리 잡았어</button>
         </div>
-        <p>친구에겐 <b>{friend.short}</b>부터 보여요. ‘자리 잡았어’로 <b>{mine.short}</b>에 초대해요.</p>
+        <p>친구에겐 <b>{friend.short}</b>부터 보여요. <span>‘자리 잡았어’로</span> <b>{mine.short}</b>에 초대해요.</p>
       </div>
       <div className="legNote">
         <Signpost size={20}/>

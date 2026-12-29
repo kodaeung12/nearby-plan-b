@@ -78,7 +78,10 @@ export function Proof({ plan, info }: { plan: Plan; info: (id: string) => void }
           <caption className="sr">GenRank 서비스별 4주 중 언급한 주 수</caption>
           <thead><tr><th scope="col">AI 서비스</th>
             {rows.map(v => <th key={v.id} scope="col">
-              <button onClick={() => info(v.id)} title={v.name}>{v.short}<ChevronRight size={12}/></button>
+              <button onClick={() => info(v.id)} title={v.name}>
+                <span>{v.short.split(' ').map((word, i) => <span key={i}>{i > 0 && ' '}<i>{word}</i></span>)}</span>
+                <ChevronRight size={12}/>
+              </button>
             </th>)}
           </tr></thead>
           <tbody>
