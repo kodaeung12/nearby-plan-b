@@ -83,7 +83,11 @@ export function ForkScene({ start, team, href }: { start: Venue; team: Venue[]; 
             {ifFull(start.short)[1]}
           </span>
           {team.map((v, i) => (
-            <span className={'forkCallout flag' + i + (scene.below[i] ? ' under' : '')} key={v.id} style={spot(stops[i])}>
+            <span
+              className={'forkCallout flag' + i + (scene.below[i] ? ' under' : '') + ['', ' east', ' west'].at(scene.lean[i])}
+              key={v.id}
+              style={spot(stops[i])}
+            >
               <span>
                 <b>{i ? '친구' : '나'}</b>
                 {span(start.id, v.id)}

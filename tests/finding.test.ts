@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { finding, resultText, sentence } from '../src/finding';
+
+const plain = { lonely: false, limitKm: 1, split: false, outside: false, distinct: false, distant: false, strict: false, unseen: false, known: false, near: true, speakers: 2, models: 6 };
+
+test('the finding is the sentence the result page already opens with, for each kind of result', () => {
+  assert.equal(sentence(finding({ ...plain, strict: true, unseen: true })), '이 카페를 말한 AI 2곳이 4주 동안 말하지 않은 두 곳을 찾았어요.');
+  assert.equal(sentence(finding({ ...plain, split: true, outside: true })), '이 카페를 말한 AI 2곳이 4주 동안 말하지 않은 두 곳이에요.');
+  assert.equal(sentence(finding({ ...plain, split: true, distinct: true })), '서로 다른 AI가 각자 반복해서 언급한 두 곳이에요.');
+  assert.equal(sentence(finding({ ...plain, split: true })), '각자 한 곳씩 확인하고 먼저 자리를 잡은 쪽으로 모여요.');
+  assert.equal(sentence(finding({ ...plain, strict: true })), 'AI 6곳 중 딱 한 곳만 여러 번 언급한 근처 카페를 찾아봤어요.');
+  assert.equal(sentence(finding({ ...plain, strict: true, near: false })), 'AI 6곳 중 딱 한 곳만 여러 번 언급한 카페를 찾아봤어요.');
+  assert.equal(sentence(finding({ ...plain, distant: true, strict: true })), '거리가 있는 후보도 넣었어요. 가기 전에 실제 경로를 확인해 주세요.');
+  assert.equal(sentence(finding(plain)), '두 곳 모두 AI 언급 기록이 없어 거리 기준으로 골랐어요.');
+  assert.equal(sentence(finding({ ...plain, lonely: true, strict: true })), '직선 1km 안에 등록된 다른 카페가 없어요. 가기 전에 실제 경로를 확인해 주세요.');
+});
+
+test('what the screen alone can act on stays out of the sentence that is sent', () => {
+  const found = finding({ ...plain, known: true });
+  assert.equal(sentence(found), 'AI 언급 기록이 있는 곳을 우선했어요.');
+  assert.equal(found.onScreen, ' 카페를 누르면 지도가 이동해요.');
+});
+
+test('only a finding about AI answers is marked as one, so the weeks and the GenRank link go beside it', () => {
+  assert.equal(finding({ ...plain, strict: true }).ai, true);
+  assert.equal(finding({ ...plain, known: true }).ai, true);
+  assert.equal(finding({ ...plain, split: true, outside: true }).ai, true);
+  assert.equal(finding(plain).ai, false);
+  assert.equal(finding({ ...plain, split: true }).ai, false);
+  assert.equal(finding({ ...plain, lonely: true, strict: true }).ai, false);
+});
+
+const stops = [
+  { label: '플랜 B', name: '브루잉 세레모니', away: '직선 210m' },
+  { label: '플랜 C', name: '해례커피', away: '플랜 B에서 직선 390m' },
+];
+
+test('the message names the start, the finding, both cafes with their straight-line distance, the source and the page', () => {
+  const text = resultText({
+    head: '대림창고 갤러리에 자리가 없다면?',
+    found: finding({ ...plain, strict: true, unseen: true }),
+    stops,
+    source: { weeks: '11.29–12.20', link: 'https://www.genrank.com/ko-kr/q/x' },
+    url: 'https://example.com/seongsu/daelim/',
+  });
+  assert.equal(
+    text,
+    [
+      '대림창고 갤러리에 자리가 없다면?',
+      '이 카페를 말한 AI 2곳이 4주 동안 말하지 않은 두 곳을 찾았어요.',
+      '플랜 B 브루잉 세레모니 · 직선 210m',
+      '플랜 C 해례커피 · 플랜 B에서 직선 390m',
+      'GenRank 4주 집계 11.29–12.20 https://www.genrank.com/ko-kr/q/x',
+      '',
+      '여기 옆, 플랜B https://example.com/seongsu/daelim/',
+    ].join('\n'),
+  );
+});
+
+test('a finding that is not about AI answers carries no GenRank line, and no walking time or seat is ever claimed', () => {
+  const text = resultText({
+    head: '대림창고 갤러리에 자리가 없다면?',
+    found: finding(plain),
+    stops,
+    source: { weeks: '11.29–12.20', link: 'https://www.genrank.com/ko-kr/q/x' },
+    url: 'https://example.com/a/',
+  });
+  assert.ok(!text.includes('GenRank'));
+  assert.ok(!/도보|분 거리|자리 있/.test(text));
+});

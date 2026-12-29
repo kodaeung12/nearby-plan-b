@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { districtsIn, dotPath, miniMap, spread } from '../src/dotMap';
+import { districtsIn, dotPath, miniMap, nameSpots, nameWidth, spread } from '../src/dotMap';
 
 const box = { w: 300, h: 90, pad: 14 };
 // Daelim Changgo in Seongsu, a point 400 m east of it and one 100 m north.
@@ -114,4 +114,42 @@ test('pins of cafes next door to each other are moved apart, the start stays put
     });
     assert.deepEqual(spread(points, radii, frame), moved, 'the server and the browser move them the same way');
   }
+});
+
+const overlapping = (a: number[], b: number[]) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+const size = { w: 110, h: 17 };
+
+test('a name goes beside its pin, inside the frame and clear of every mark and of the other name', () => {
+  const radii = [9, 12.5, 12.5];
+  for (const marks of [
+    [[150, 38], [60, 30], [240, 50]],
+    [[40, 20], [150, 40], [250, 60]],
+    [[150, 38], [130, 20], [172, 56]],
+    [[20, 14], [44, 14], [20, 40]],
+    [[286, 62], [258, 62], [286, 36]],
+  ] as [number, number][][]) {
+    const names = nameSpots(marks, radii, [size, size], frame);
+    const rects = names.flatMap((name) => (name ? [name.rect] : []));
+    for (const rect of rects) {
+      assert.ok(rect[0] >= 0 && rect[1] >= 0 && rect[2] <= frame.w && rect[3] <= frame.h, `in the frame: ${rect}`);
+      marks.forEach(([x, y], i) =>
+        assert.ok(!overlapping(rect, [x - radii[i], y - radii[i], x + radii[i], y + radii[i]]), `off mark ${i}: ${rect}`),
+      );
+    }
+    if (rects.length === 2) assert.ok(!overlapping(rects[0], rects[1]), 'the two names keep apart');
+    assert.deepEqual(nameSpots(marks, radii, [size, size], frame), names, 'the server and the browser place them the same way');
+  }
+});
+
+test('pins with room on both sides both get their name, and a name with no room is left out instead of covering a pin', () => {
+  const open = nameSpots([[150, 38], [60, 30], [240, 50]], [9, 12.5, 12.5], [size, size], frame);
+  assert.ok(open[0] && open[1]);
+  const wide = { w: 290, h: 30 };
+  assert.deepEqual(nameSpots([[150, 38], [130, 38], [172, 38]], [9, 12.5, 12.5], [wide, wide], frame), [undefined, undefined]);
+});
+
+test('the width a name needs is counted from its letters, a Hangul letter wider than a digit', () => {
+  assert.ok(nameWidth('해례커피 390m') > nameWidth('해례 390m'));
+  assert.ok(nameWidth('가') > nameWidth('1'));
+  assert.equal(nameWidth('브루잉 세레모니 210m'), nameWidth('브루잉 세레모니 210m'));
 });
