@@ -24,9 +24,9 @@ Node.js 22.9 이상이 필요하고 키는 필요 없습니다. [실행과 배�
 | --- | --- | --- |
 | ![홈 화면](docs/screens/phone-home.png) | ![둘이 나눠 찾기 화면](docs/screens/phone-split.png) | ![모임 화면](docs/screens/phone-together.png) |
 
-| 홈 · 전국 집계와 가장 최근 주 변화 | 홈 · 다시 왔을 때 | 성수 밖 · 서울 마포구 |
+| 홈 · 전국 집계와 가장 최근 주 변화 | 홈 · 다시 왔을 때 | 성수 밖 · 서울 종로구 |
 | --- | --- | --- |
-| ![전국 집계 화면](docs/screens/phone-finding.png) | ![다시 왔을 때 홈 화면](docs/screens/phone-return.png) | ![서울 마포구 결과 화면](docs/screens/phone-area.png) |
+| ![전국 집계 화면](docs/screens/phone-finding.png) | ![다시 왔을 때 홈 화면](docs/screens/phone-return.png) | ![서울 종로구 결과 화면](docs/screens/phone-area.png) |
 
 ![PC 1280×800 둘이 나눠 찾기 화면](docs/screens/desktop-split.png)
 
@@ -94,7 +94,7 @@ Node.js 22에서 `npm ci` 후 `npm run together`를 실행하고 `public/togethe
 
 ## 전국에서 차례로 가기
 
-[전국 카페 찾기](https://kodaeung12.github.io/nearby-plan-b/) · [서울 마포구](https://kodaeung12.github.io/nearby-plan-b/area/11440/) · [부산 해운대구](https://kodaeung12.github.io/nearby-plan-b/area/26350/) · [제주 제주시](https://kodaeung12.github.io/nearby-plan-b/area/50110/)
+[전국 카페 찾기](https://kodaeung12.github.io/nearby-plan-b/) · [서울 종로구](https://kodaeung12.github.io/nearby-plan-b/area/11110/) · [부산 해운대구](https://kodaeung12.github.io/nearby-plan-b/area/26350/) · [제주 제주시](https://kodaeung12.github.io/nearby-plan-b/area/50110/)
 
 ## 써 보기
 
