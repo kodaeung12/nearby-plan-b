@@ -39,7 +39,7 @@ export function Branches({
         <div className="halves" aria-live="polite">
           {[mine, friend].map((v, i) => (
             <div className={'half' + (v.id === focused ? ' checking' : '')} key={v.id}>
-              <button className="photo spot" onClick={() => jump(v.id)} aria-label={v.name+' 지도에서 보기'}>
+              <button className="photo spot" onClick={() => jump(v.id)} aria-label={(i ? '친구' : '나')+', '+v.name+' 지도에서 보기'}>
                 <span>{i ? '친구' : '나'}</span>
                 <SpotTile to={v} from={start} around={start.id} />
               </button>

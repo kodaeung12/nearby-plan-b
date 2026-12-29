@@ -552,6 +552,12 @@ export function StreetMap({
             if (!visible[i] || x < -22 || x > w + 22 || y < 0 || y > h + 44) return null;
             const spot = spots[i];
             const number = i ? i + step : 0;
+            const mark = number ? (split ? (number === 1 ? '나' : '친구') : number === 1 ? 'B' : 'C') : '';
+            // What the pin shows is said first, so the words a visitor reads on it are in the name that is spoken.
+            // A name the pin already shows whole is not said twice.
+            const short = names[i] ? spot.short : '';
+            const shown = [short, mark].filter(Boolean).join(' ');
+            const full = spot.name + ' 자세히 보기';
             return (
               <button
                 key={spot.id}
@@ -563,16 +569,22 @@ export function StreetMap({
                   (compact ? ' compact' : '')
                 }
                 style={{ left: x, top: y }}
-                aria-label={spot.name + ' 자세히 보기'}
+                aria-label={
+                  !mark && full.includes(short.replace('…', ''))
+                    ? full
+                    : shown.startsWith(spot.name)
+                      ? shown + ' 자세히 보기'
+                      : shown + ', ' + full
+                }
                 onClick={() => onSelect(spot.id)}
               >
                 {names[i] && (
                   <span className="pinName" style={names[i]}>
                     {spot.short}
                   </span>
-                )}
+                )}{' '}
                 <span className={split && number === 2 ? 'marker friendMarker' : 'marker'}>
-                  {number ? split ? number === 1 ? '나' : '친구' : number === 1 ? 'B' : 'C' : <Coffee strokeWidth={2.6} size={18} />}
+                  {mark || <Coffee strokeWidth={2.6} size={18} />}
                 </span>
               </button>
             );
