@@ -124,7 +124,11 @@ export function AreaMap({
     // Cafes next door to each other would hide one another's pins, so those pins step aside.
     const pins = spread(at, pinRadii, field);
     // Each pin's cafe and the straight-line length of the dotted leg that ends at it.
-    const texts = spots.slice(1).map((v, i) => [v.short, span((split || !i ? spots[0] : spots[i]).id, v.id)]);
+    // The second leg of a one-after-the-other plan starts at B, and its length says so.
+    const texts = spots.slice(1).map((v, i) => [
+      v.short,
+      (split || !i ? '' : 'B에서 ') + span((split || !i ? spots[0] : spots[i]).id, v.id),
+    ]);
     const names = nameSpots(pins, pinRadii, texts.map((text) => nameBox(text.join(' '))), field);
     return { map, at, pins, texts, names };
     // The ids name the cafes, and a cafe's coordinates do not change while the page is open.

@@ -777,6 +777,8 @@ async function checkRemote(viewport, mobile) {
     // so the district's other cafes join the drawing after the first paint.
     await page.goto(new URL('seongsu/daelim/', base).href);
     await page.locator('.hero .dotMap .stop').nth(1).waitFor();
+    // Plan C's length is measured from B, not from the start, and its name tag says so.
+    assert.match((await page.locator('.dotField .dotName').allInnerTexts()).join('|'), /B에서 260m/);
     assert.equal(await page.locator('.cardList .spotMap').count(), 2);
     await page.waitForFunction(() => (document.querySelector('.dotField .rest')?.getAttribute('d') || '').length > 200);
     assert.equal(await page.locator('img.street, .photo .sample').count(), 0, '성수 예시에도 만든 그림이 없어야 합니다.');
