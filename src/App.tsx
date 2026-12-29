@@ -763,7 +763,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                   </p>
                 )}
               </div>
-              <AreaMap spots={spots} around={start} split={split} labels={split ? ['나', '친구'] : [step ? 'C' : 'B', 'C']} />
+              <AreaMap spots={spots} around={start} split={split} bare={sendable} labels={split ? ['나', '친구'] : [step ? 'C' : 'B', 'C']} />
             </section>
             {fork && (
               <div className="routeModes">
