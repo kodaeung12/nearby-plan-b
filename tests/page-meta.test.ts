@@ -221,12 +221,13 @@ test('지역의 AI 기록에는 그 기록이 답한 GenRank 질문의 주소가
   );
   // 대전 서구: 기록이 많은 둔산 질문이 먼저다.
   assert.deepEqual(
-    areaSources('30170').map(({ question }) => question),
-    ['둔산 카페 추천해 줘', '대전 카페 추천해 줘'],
+    areaSources('30170').map(({ question, cafes }) => [question, cafes]),
+    [['둔산 카페 추천해 줘', 20], ['대전 카페 추천해 줘', 12]],
   );
   for (const { code, label, ai } of areas) {
     const sources = areaSources(code);
     assert.equal(sources.length > 0, ai > 0, label);
+    assert.equal(sources.reduce((sum, { cafes }) => sum + cafes, 0), ai, label);
     for (const { link } of sources) assert.match(link, /^https:\/\/www\.genrank\.com\/ko-kr\/q\/[a-z0-9-]+$/, label);
   }
 });

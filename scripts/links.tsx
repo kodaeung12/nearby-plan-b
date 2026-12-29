@@ -90,23 +90,24 @@ export function AreaIndex({ base }: { base: string }) {
             </h2>
             <ul>
               {list.map((area) => {
-                // A district with two questions links the one most of its recorded cafes answer.
-                const [source] = area.ai ? areaSources(area.code) : [];
+                // A district with two questions shows each with its own count, so every number is the linked one's.
+                const sources = area.ai ? areaSources(area.code) : [];
                 return (
                   <li key={area.code}>
                     <a className="place" href={base + 'area/' + area.code + '/'}>
                       <b>{area.label}</b>
                       <span>카페 {count(area.count)}곳</span>
                     </a>
-                    {source && (
-                      <a className="record" href={source.link} {...ext}>
-                        <b>AI 기록 {count(area.ai)}곳</b>
+                    {sources.map((source) => (
+                      <a key={source.question} className="record" href={source.link} {...ext}>
+                        <b>AI 기록 {count(source.cafes)}곳</b>
+                        {sources.length > 1 && <span>‘{source.question}’</span>}
                         <span>
                           GenRank · {measured}
                           <ExternalLink />
                         </span>
                       </a>
-                    )}
+                    ))}
                   </li>
                 );
               })}
@@ -139,18 +140,21 @@ export function AreaIndex({ base }: { base: string }) {
 // `zone` is the district the page belongs to and `cafes` its cafes to link, without the page's own.
 // `here` says the page is that district's own. The heading names the district itself, so it stays true
 // when the app above moves to another start without loading a new page.
-// `meets` are the Seongsu meeting places, each with a page that says where it is.
+// `starts` are the Seongsu starts and `meets` its meeting places, each with a page of its own.
+// Either list comes without the page's own, and then says the others.
 export function MoreLinks({
   base,
   zone,
   cafes = [],
   here = false,
+  starts = [],
   meets = [],
 }: {
   base: string;
   zone?: Area;
   cafes?: Origin[];
   here?: boolean;
+  starts?: Origin[];
   meets?: Pick[];
 }) {
   const sources = zone && cafes.length ? areaSources(zone.code) : [];
@@ -181,9 +185,21 @@ export function MoreLinks({
           </ul>
         </>
       )}
+      {starts.length > 0 && (
+        <>
+          <h2>성수에서 시작할 {starts.length < origins.length ? '다른 ' : ''}카페</h2>
+          <ul>
+            {starts.map((id) => (
+              <li key={id}>
+                <a href={base + 'seongsu/' + id + '/'}>{place(id).name}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {meets.length > 0 && (
         <>
-          <h2>성수에서 만날 카페</h2>
+          <h2>성수에서 만날 {meets.length < picks.length ? '다른 ' : ''}카페</h2>
           <ul>
             {meets.map((id) => (
               <li key={id}>
@@ -245,7 +261,8 @@ export function NotFound({ base }: { base: string }) {
 type Built = { path: string; start?: Origin; meet?: Pick; areaCode?: string; cafe?: boolean };
 
 // The markup that follows #root on a page the app is rendered into. `featured` is what cafePages() returned.
-// Seongsu's own pages belong to 성동구, and its meeting places have no other page that links to them.
+// Seongsu's own pages belong to 성동구. The home page links one of its starts and none of its meeting places,
+// so the pages of 성동구, of the starts and of the meeting places link every start and meeting place but their own.
 export function moreLinks(page: Built, featured: Origin[]) {
   const zone = page.start && page.path ? areaByCode.get(areaCode(page.start)) : undefined;
   const here = !!page.areaCode;
@@ -256,8 +273,12 @@ export function moreLinks(page: Built, featured: Origin[]) {
       : page.cafe
         ? cafeNeighbors(page.start!, featured)
         : [];
-  const meets = zone?.code === areaCode(origins[0]) && !page.cafe ? picks.filter((id) => id !== page.meet) : [];
-  return renderToStaticMarkup(<MoreLinks base={base} zone={zone} cafes={cafes} here={here} meets={meets} />);
+  const seongsu = zone?.code === areaCode(origins[0]) && !page.cafe;
+  const starts = seongsu ? origins.filter((id) => `seongsu/${id}/` !== page.path) : [];
+  const meets = seongsu ? picks.filter((id) => id !== page.meet) : [];
+  return renderToStaticMarkup(
+    <MoreLinks base={base} zone={zone} cafes={cafes} here={here} starts={starts} meets={meets} />,
+  );
 }
 
 // The steps from the home page to the list of districts, a district's page or a cafe's, as structured data.

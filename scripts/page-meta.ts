@@ -79,8 +79,9 @@ export function startPage(start: Origin): ListPage {
   };
 }
 
-// The GenRank questions a district's recorded cafes are matched to, each with its page on GenRank,
-// the one with the most cafes first. Five districts have two: a neighbourhood question and its city's.
+// The GenRank questions a district's recorded cafes are matched to, each with its page on GenRank and
+// how many of the cafes answer it, the one with the most first. Five districts have two: a neighbourhood
+// question and its city's.
 // The district's rows have to be registered before this is called.
 export function areaSources(code: string) {
   const tally = new Map<string, { cafes: number; link: string }>();
@@ -93,7 +94,7 @@ export function areaSources(code: string) {
   }
   return [...tally]
     .sort((a, b) => b[1].cafes - a[1].cafes || a[0].localeCompare(b[0]))
-    .map(([question, { link }]) => ({ question, link }));
+    .map(([question, row]) => ({ question, ...row }));
 }
 
 // The district's rows have to be registered before this is called.
