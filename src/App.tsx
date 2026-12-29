@@ -28,7 +28,8 @@ import { Finder, NearbyFinder, type NearbyState, type FinderSnapshot } from './F
 import { findNearby } from './nearMe';
 import { Home } from './Home';
 import { StreetMap } from './StreetMap';
-import { AreaMap, SpotTile } from './DotMaps';
+import { AreaMap, measured, SpotTile } from './DotMaps';
+import { finding, resultText } from './finding';
 import { Branches } from './Branches';
 import { Proof, SourceStamp, unseenByStart } from './PlanProof';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan, type RoutePlan } from './scout';
@@ -372,6 +373,53 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const nearest = closest?.start === start ? closest : undefined;
   // Every candidate is at least as far as the closest one, so past the limit none of them is nearby.
   const lonely = !!nearest && nearest.metres > lonelyLimit;
+  const found = finding({
+    lonely,
+    limitKm: lonelyLimit / 1000,
+    split,
+    outside: !!facts?.outside,
+    distinct: !!facts?.distinct,
+    distant,
+    strict,
+    unseen: unseenByStart(source, spots.slice(1)),
+    known: left.some((id) => !!place(id).active),
+    near: !far.length,
+    speakers: source.active,
+    models: dataset.models.length,
+  });
+  // The two cafes of the result with their straight-line distance, as the card under the heading and the message name them.
+  const stops =
+    spots.length === 3
+      ? spots.slice(1).map((v, i) => ({
+          mark: split ? (i ? '친구' : '나') : i ? 'C' : 'B',
+          label: split ? '' : i ? '플랜 C' : '플랜 B',
+          name: v.name,
+          away: (split || !i ? '' : 'B에서 ') + '직선 ' + span((split || !i ? source : spots[1]).id, v.id),
+        }))
+      : [];
+  const sendable = !home && !meet && !step && !lonely && stops.length === 2;
+  // The record the finding rests on, for the weeks and the GenRank question beside it.
+  const cited = [source, ...spots.slice(1)].find((v) => v.active && v.slug);
+  async function sendResult() {
+    const url = routeUrl(absolute(), plan);
+    const head = source.name + (split ? ' 앞에서 나눠 찾기' : '에 자리가 없다면?');
+    const text = resultText({
+      head,
+      found,
+      stops: stops.map((stop) => ({ ...stop, away: stop.away.replace(/^B에서/, '플랜 B에서') })),
+      source: cited && { weeks: measured, link: questionLink(cited) },
+      url,
+    });
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: head, text: text.replace(url, '').trim(), url });
+        return;
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return;
+      }
+    }
+    copy(text, '보낼 내용을 복사했어요');
+  }
   // The clock is read after the first paint so the prerendered pages hydrate unchanged.
   const [stale, setStale] = useState(false);
   useEffect(() => setStale(isStale(Date.now())), []);
@@ -679,30 +727,31 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                   )}
                 </h1>
                 {step === 0 ? (
-                  <p>
-                    {lonely ? (
-                      <>직선 {lonelyLimit / 1000}km <strong>안에 등록된 다른 카페가 없어요.</strong> 가기 전에 실제 경로를 확인해 주세요.</>
-                    ) : facts?.outside ? (
-                      <>이 카페를 말한 AI {source.active}곳이 4주 동안 <strong>말하지 않은 두 곳</strong>이에요.</>
-                    ) : facts?.distinct ? (
-                      <>서로 다른 AI가 <strong>각자 반복해서</strong> 언급한 두 곳이에요.</>
-                    ) : facts ? (
-                      <>각자 한 곳씩 확인하고 먼저 자리를 잡은 쪽으로 모여요.</>
-                    ) : distant ? (
-                      '거리가 있는 후보도 넣었어요. 가기 전에 실제 경로를 확인해 주세요.'
-                    ) : strict && unseenByStart(source, spots.slice(1)) ? (
-                      <>이 카페를 말한 AI {source.active}곳이 4주 동안 <strong>말하지 않은 두 곳</strong>을 찾았어요.</>
-                    ) : strict ? (
-                      <>
-                        AI {dataset.models.length}곳 중 <strong>딱 한 곳만</strong> 여러 번 언급한 {far.length ? '' : '근처 '}카페를 찾아봤어요.
-                      </>
-                    ) : left.some((id) => place(id).active) ? (
-                      'AI 언급 기록이 있는 곳을 우선했어요. 카페를 누르면 지도가 이동해요.'
-                    ) : (
-                      '두 곳 모두 AI 언급 기록이 없어 거리 기준으로 골랐어요.'
+                  <>
+                    <p>
+                      {found.parts[0]}
+                      {found.parts[1] && <strong>{found.parts[1]}</strong>}
+                      {found.parts[2]}
+                      {found.onScreen}
+                      {far.length > 0 && ' ' + farText + '예요.'}
+                    </p>
+                    {sendable && (
+                      <div className="findCard">
+                        <ul>
+                          {stops.map((stop, i) => (
+                            <li key={i}>
+                              <b>{stop.mark}</b>
+                              <span>{stop.name}</span>
+                              <small>{stop.away}</small>
+                            </li>
+                          ))}
+                        </ul>
+                        <button className="btn" onClick={sendResult}>
+                          <Send />이 결과 보내기
+                        </button>
+                      </div>
                     )}
-                    {far.length > 0 && ' ' + farText + '예요.'}
-                  </p>
+                  </>
                 ) : (
                   <p>
                     {step === 1

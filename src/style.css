@@ -289,6 +289,67 @@ h1 > span {
   color: var(--pine);
   font-weight: 730;
 }
+/* The result in one card: the two cafes with their straight-line distance and the button that sends the finding above it. */
+.findCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-top: 10px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid #dedfd4;
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: var(--shadow);
+}
+.findCard ul {
+  flex: 1 1 170px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.findCard li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 680;
+  line-height: 22px;
+  color: var(--ink);
+}
+.findCard li b {
+  flex: none;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 780;
+  line-height: 18px;
+  text-align: center;
+}
+.findCard li + li b {
+  background: #197057;
+}
+.findCard li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.findCard li small {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.findCard .btn {
+  flex: none;
+  min-height: 44px;
+}
 .street {
   height: auto;
   mix-blend-mode: multiply;
@@ -843,6 +904,10 @@ footer svg {
     width: 95%;
     margin-top: -3%;
   }
+  /* The drawing's top margin reaches up under the text. The card is opaque, so it keeps that much clear. */
+  .findCard {
+    margin-bottom: 3%;
+  }
   .mobileTabs {
     display: flex;
     background: #eeefe9;
@@ -1001,6 +1066,9 @@ footer svg {
     width: 94%;
     max-width: none;
     margin: -10px auto -4px;
+  }
+  .findCard {
+    margin: 8px 0 10px;
   }
   .mobileTabs button {
     height: 36px;
