@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
 import { renderToString } from 'react-dom/server';
 import { Together } from '../src/together/Together';
-import { base, escapeMarkup, metadata, publishedSite, site, togetherPage } from './page-meta';
+import { base, brand, escapeMarkup, metadata, publishedSite, site, togetherPage } from './page-meta';
 
 const require = createRequire(import.meta.url);
 const font = require.resolve('pretendard/dist/web/variable/woff2/PretendardVariable.woff2');
@@ -54,6 +54,20 @@ export async function writeTogether(directory: string, mode: 'standalone' | 'hos
     ? escapeMarkup(base + 'mark.svg')
     : 'data:image/svg+xml;base64,' + (await readFile('public/mark.svg')).toString('base64');
   const boardCss = css.replace('MARK_URL', icon);
+  // Only what the page itself states: the site and this page under it.
+  const trail = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: brand, item: siteUrl.href },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: togetherPage.title.replace(' | ' + brand, ''),
+        item: new URL(togetherPage.path, siteUrl).href,
+      },
+    ],
+  };
   const styles = hosted ? `<link rel="stylesheet" href="${assets}board.css" />` : `<style>${boardCss}</style>`;
   const script = hosted ? `<script defer src="${assets}board.js"></script>` : `<script>${js.replaceAll('</script', '<\\/script')}</script>`;
   const html = `<!doctype html>
@@ -61,7 +75,7 @@ export async function writeTogether(directory: string, mode: 'standalone' | 'hos
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    ${metadata(togetherPage, undefined, siteUrl)}
+    ${metadata(togetherPage, trail, siteUrl)}
     <meta name="theme-color" content="#faf6ee" />
     <link rel="icon" type="image/svg+xml" href="${icon}" />
     ${styles}

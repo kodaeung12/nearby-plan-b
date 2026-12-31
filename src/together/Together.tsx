@@ -331,7 +331,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
   const marked = r?.stop.counts?.map((v, i) => (v ? models[i] : '')).filter(Boolean) || [];
   const mentionWeeks = r?.stop.weeks?.filter((row) => row.some(Boolean)).length || 0;
   const modes = (
-    <div className="modes" aria-label="추천 기준">
+    <div className="modes" role="group" aria-label="추천 기준">
       {methods.map((s, i) => (
         <button
           key={s}
@@ -420,7 +420,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
   const title = ['최장 이동 거리', '일행 총거리', '내 이동 거리'][mode];
   const changeFromNear = r && near && routeChange(near, r);
   const story = r && near && changeFromNear && (
-    <button className="insight" onClick={() => show('distances')} aria-label="거리 비교 자세히 보기">
+    <button className="insight" onClick={() => show('distances')}>
       <span>
         {near === r ? (
           <>
@@ -471,11 +471,10 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
           <button
             className="person"
             key={i}
-            aria-label={who(i) + ' 출발지 바꾸기, ' + p.name}
             title={p.name + ' 출발지 바꾸기'}
             onClick={() => edit(i)}
           >
-            <i style={{ background: lines[i] }}>{i || '나'}</i>
+            <i aria-hidden="true" style={{ background: lines[i] }}>{i || '나'}</i>
             <span>
               <small>{i ? who(i) : '나 · 만석'}</small>
               <b>{nameOnly(p)}</b>
@@ -500,7 +499,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
   const photo = r && (
     <div
       className="photo"
-      aria-label={r.stop.name + ' 둘레의 카페 위치'}
+      role="img" aria-label={r.stop.name + ' 둘레의 카페 위치'}
       onTouchStart={(e) => {
         const f = e.touches[0];
         finger.current = e.touches.length === 1 ? { x: f.clientX, y: f.clientY } : null;
@@ -530,7 +529,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
       <svg className="stamp" viewBox="0 0 100 100" aria-hidden="true">
         <defs>
           <path id="topText" d="M17,51a33,33 0 0 1 66,0" />
-          <path id="bottomText" d="M9,49a41,41 0 0 0 82,0" />
+          <path id="bottomText" d="M8,49a42,42 0 0 0 84,0" />
         </defs>
         <circle cx="50" cy="50" r="49" fill="currentColor" />
         <circle cx="50" cy="50" r="45.7" fill="none" stroke="var(--paper)" strokeWidth=".9" />
@@ -540,7 +539,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
               PLAN B
             </textPath>
           </text>
-          <text fontSize="10">
+          <text>
             <textPath href="#bottomText" startOffset="50%">
               SEONGSU
             </textPath>
@@ -568,12 +567,12 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
           {pages}
         </div>
         <div className="row titleLine">
-          <h1 className={r.stop.name.length > 8 ? 'long' : ''}>
+          <h2 className={r.stop.name.length > 8 ? 'long' : ''}>
             <a className="destination" href={r.stop.map} target="_blank" rel="noreferrer">
               {r.stop.name}
               <ArrowUpRight size={22} />
             </a>
-          </h1>
+          </h2>
           {bookmark}
         </div>
         <p className="address">{r.stop.addr}</p>
@@ -582,7 +581,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
         {story}
         {evidence}
         {sourceLink}
-        <div className="quickGroups" aria-label={`AI 언급 그룹별 ${aiMetric}`}>
+        <div className="quickGroups" role="group" aria-label={`AI 언급 그룹별 ${aiMetric}`}>
           {choices.map((v, i) => (
             <button key={i} aria-pressed={i === group && !active} disabled={!v} onClick={() => switchGroup(i)}>
               {groups[i]} <b>{v ? `${aiMetric} ${m(aiDistances[i])}` : '후보 없음'}</b>
@@ -595,7 +594,8 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
   );
   const cover = (
     <div className="folio">
-      <span>성수동 모임 데모</span>
+      {tab === 0 && <h1>성수동 모임 데모</h1>}
+      {tab !== 0 && <span>성수동 모임 데모</span>}
       <span className="rule" />
       <span>2–5명 출발지 비교</span>
     </div>
@@ -663,7 +663,7 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
         step={50}
         value={cap}
         style={{
-          background:
+          backgroundImage:
             'linear-gradient(to right,var(--rust) ' +
             (cap - 100) / 14 +
             '%,var(--bd) ' +
@@ -682,8 +682,8 @@ export function Together({ siteUrl = __TOGETHER_SITE_URL__ }: { siteUrl?: string
     <>
       <header>
         <div className="wrap top">
-          <a className="brand" aria-label="전국 카페 찾기로 돌아가기" href={siteUrl}>
-            <i>여기 옆, 플랜<b>B</b></i>
+          <a className="brand" aria-label="여기 옆, 플랜B 전국 카페 찾기 화면으로 돌아가기" href={siteUrl}>
+            <i>여기 옆, 플랜<b>B</b></i>{' '}
             <span>전국 카페 찾기</span>
           </a>
           <nav>

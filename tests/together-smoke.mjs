@@ -21,7 +21,7 @@ try {
   const publicRoot = new URL(process.argv[3] || 'https://kodaeung12.github.io/nearby-plan-b/');
   const assertPublicLinks = async () => {
     assert.equal(
-      await page.getByRole('link', { name: '전국 카페 찾기로 돌아가기' }).getAttribute('href'),
+      await page.getByRole('link', { name: '전국 카페 찾기 화면으로 돌아가기' }).getAttribute('href'),
       publicRoot.href,
     );
     await press('여기서 만나자');
@@ -54,16 +54,26 @@ try {
   const withOrigin = new URL(defaultUrl);
   withOrigin.searchParams.set('from', 'onion');
   await page.goto(withOrigin.href);
-  await page.getByRole('button', { name: '나 출발지 바꾸기, 어니언 성수' }).waitFor();
+  await page.getByRole('button', { name: '나 · 만석 어니언 성수', exact: true }).waitFor();
   if (week === '2026-12-20') {
     withOrigin.searchParams.set('from', '11200-abf56de04f');
     await page.goto(withOrigin.href);
-    await page.getByRole('button', { name: '나 출발지 바꾸기, 라에비뉴' }).waitFor();
+    await page.getByRole('button', { name: '나 · 만석 라에비뉴', exact: true }).waitFor();
   }
   withOrigin.searchParams.set('from', '11200-unknown');
   await page.goto(withOrigin.href);
-  await page.getByRole('button', { name: '나 출발지 바꾸기, 대림창고' }).waitFor();
+  await page.getByRole('button', { name: '나 · 만석 대림창고', exact: true }).waitFor();
   await page.goto(defaultUrl);
+  // The one h1 names the page, the cafe is a heading under it, and the trail lists the site and this page.
+  await page.getByRole('heading', { level: 1, name: '성수동 모임 데모', exact: true }).waitFor();
+  assert.equal(await page.locator('h1').count(), 1);
+  assert.equal(await page.locator('h2 .destination').count(), 1);
+  const trail = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  assert.equal(trail['@type'], 'BreadcrumbList');
+  assert.deepEqual(
+    trail.itemListElement.map((v) => v.item),
+    [publicRoot.href, publicRoot.href + 'together/'],
+  );
   for (const width of [320, 850, 1024, 1440, 1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.waitForFunction(() => document.querySelector('canvas').width > 100);
@@ -71,6 +81,20 @@ try {
     const actions = await page.locator('.quickGroups').boundingBox();
     assert.ok(actions && actions.y + actions.height <= 844);
   }
+  // On a phone nothing that takes a tap is smaller than 44px, on any of the three tabs.
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const tab of ['카페 비교', 'AI 추천 기록', '약속 지도']) {
+    await press(tab);
+    await page.waitForFunction(() => document.querySelectorAll('h1').length === 1);
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll('a[href], button, input')]
+        .map((v) => [v, v.getBoundingClientRect()])
+        .filter(([, r]) => r.width > 0 && (r.width < 44 || r.height < 44))
+        .map(([v, r]) => `${v.className || v.tagName} ${Math.round(r.width)}x${Math.round(r.height)}`),
+    );
+    assert.deepEqual(small, [], tab + ' 탭에 44px보다 작은 누름 대상이 있습니다.');
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await press('선정 기준');
   assert.match(await page.locator('dialog').innerText(), /직선거리/);
   await press('닫기');
@@ -94,7 +118,7 @@ try {
       assert.equal(await destination(), '삼옥');
       await press('한 AI만 언급 최장 거리 588m');
       assert.equal(await destination(), '라에비뉴');
-      await press('거리 비교 자세히 보기');
+      await page.locator('.insight').click();
       const details = await page.locator('dialog').innerText();
       assert.match(details, /58m/);
       assert.match(details, /406m/);
