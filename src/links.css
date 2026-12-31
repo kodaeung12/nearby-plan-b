@@ -81,7 +81,7 @@
   align-items: center;
   gap: 3px;
   min-height: 44px;
-  font-weight: 680;
+  font-weight: 700;
   color: var(--green);
 }
 .moreLinks .onward a:hover,
@@ -150,7 +150,7 @@
   border-radius: 22px;
   background: #fff;
   font-size: 15px;
-  font-weight: 660;
+  font-weight: 650;
   color: #354741;
 }
 .areaIndex section {
@@ -228,7 +228,7 @@
 }
 .areaIndex .record b {
   font-size: 14px;
-  font-weight: 680;
+  font-weight: 700;
   color: var(--green);
 }
 .areaIndex .record span {

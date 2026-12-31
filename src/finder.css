@@ -65,7 +65,7 @@ dialog:has(.finder) {
 }
 .finder h3 small {
   color: var(--secondary);
-  font-weight: 520;
+  font-weight: 500;
   font-size: 13px;
 }
 .finder .leadNote {
@@ -107,7 +107,7 @@ dialog:has(.finder) {
 .cities button {
   font-size: 15px;
   min-height: 36px;
-  font-weight: 620;
+  font-weight: 600;
   color: #505f57;
   border-radius: 8px;
   background: #f6f7f4;
@@ -133,7 +133,7 @@ dialog:has(.finder) {
   border-radius: 11px;
   padding: 8px 13px;
   color: #27433a;
-  font-weight: 640;
+  font-weight: 650;
   font-size: 15px;
 }
 .zones button > svg:first-child,
@@ -163,7 +163,7 @@ dialog:has(.finder) {
   display: block;
   margin-top: 4px;
   color: var(--secondary);
-  font-weight: 510;
+  font-weight: 500;
 }
 .hitList a span,
 .zones button span {
@@ -249,7 +249,7 @@ dialog:has(.finder) {
 .inspectShare {
   font-size: 13px;
   color: var(--green);
-  font-weight: 660;
+  font-weight: 650;
   min-height: 38px;
   flex: none;
 }
@@ -266,7 +266,7 @@ dialog:has(.finder) {
   gap: 4px;
   min-height: 36px;
   font-size: 13px;
-  font-weight: 610;
+  font-weight: 600;
   color: var(--green);
 }
 .allStops svg {

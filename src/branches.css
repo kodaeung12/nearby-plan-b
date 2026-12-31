@@ -42,7 +42,7 @@
 }
 .forkCallout.under:after,.forkTag.under:after { bottom:auto; top:-6px; border:7px solid transparent; border-top:0; border-bottom-color:#fffefa }
 .forkCallout > span { display:flex; align-items:center; gap:6px; font-weight:800; font-size:16px; letter-spacing:-.03em }
-.forkCallout b { border-radius:20px; background:var(--pin); padding:3px 8px; color:white; font-size:13px; font-weight:780 }
+.forkCallout b { border-radius:20px; background:var(--pin); padding:3px 8px; color:white; font-size:13px; font-weight:800 }
 .forkCallout small { font-size:13px; font-weight:650; color:#3f524b; padding-left:3px }
 .forkTag { flex-direction:column; align-items:flex-start; gap:2px; padding:6px 11px 7px; border-radius:15px; font-size:13px; font-weight:650; color:#3f524b }
 .forkTag b { font-size:16px; font-weight:800; letter-spacing:-.03em; color:#1b302b }
@@ -55,7 +55,7 @@
 .quickStarts .resume { flex-basis:100%; justify-content:inherit; min-height:44px; min-width:0; white-space:nowrap }
 .resume b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
 .resume svg { flex-shrink:0 }
-.groupEntry { color:var(--pine); gap:7px; font-weight:630; font-size:15px; min-height:40px }
+.groupEntry { color:var(--pine); gap:7px; font-weight:650; font-size:15px; min-height:40px }
 .groupEntry:hover,.sourceStamp:hover,.branchMap:hover,.routeModes a:hover b,.proofCopy a:hover,.proofSheet th button:hover { text-decoration:underline; text-underline-offset:3px }
 .sourceStamp { font-size:12px; color:#566d64; gap:4px; font-weight:500; width:fit-content; letter-spacing:-.015em; line-height:1.45; min-height:20px }
 .demoNote .sourceStamp { display:inline-flex; margin-left:14px; font-size:13px; }
@@ -66,11 +66,11 @@
 .card .sourceStamp { margin-bottom:12px; }
 .routeModes { gap:16px; justify-content:space-between; margin:0 0 18px; flex-wrap:wrap; }
 .routeModes>div { padding:4px; background:#e9ece4; gap:3px; border-radius:14px; flex:none }
-.routeModes button { gap:7px; border-radius:10px; min-height:41px; padding:0 20px; font-weight:660; font-size:15px; color:#495e55; justify-content:center }
+.routeModes button { gap:7px; border-radius:10px; min-height:41px; padding:0 20px; font-weight:650; font-size:15px; color:#495e55; justify-content:center }
 .routeModes button[aria-pressed="true"] { background:var(--green); color:white; box-shadow:0 1px 5px #194e3322 }
 .routeModes button[aria-pressed="false"]:hover { background:#fafbf5 }
 .routeModes a,.routeModes>span { font-size:14px; color:#52645b; gap:7px; line-height:1.45 }
-.routeModes a b,.routeModes>span strong { color:var(--green); font-weight:720 }
+.routeModes a b,.routeModes>span strong { color:var(--green); font-weight:700 }
 .routeModes>span small { font-size:12px }
 .routeModes>span strong:first-of-type { margin-left:8px; color:#4c5c54; }
 .routeModes>span strong+strong:before { content:'/'; color:#adb9af; margin-right:7px }
@@ -85,10 +85,10 @@
 .half:nth-child(2) .photo span { background:var(--green); }
 .branchBody { flex:1; min-width:0; overflow-wrap:anywhere }
 .branchMeta { margin:3px 0 6px; flex-wrap:wrap; gap:3px 9px; font-size:14px; color:var(--pine) }
-.branchMeta button { background:#edf4ec; color:var(--green); font-weight:620; font-size:13px; padding:5px 6px 5px 9px; border-radius:7px }
+.branchMeta button { background:#edf4ec; color:var(--green); font-weight:600; font-size:13px; padding:5px 6px 5px 9px; border-radius:7px }
 .branchLinks { flex-wrap:wrap; justify-content:space-between; gap:2px 8px }
 .branchMap { font-size:14px; min-height:26px; font-weight:650; color:var(--green); gap:3px }
-.swapWho { background:#fffefa; color:#43594e; border:1px solid #dadfd5; font-size:13px; gap:7px; font-weight:670; padding:7px 14px; border-radius:24px;
+.swapWho { background:#fffefa; color:#43594e; border:1px solid #dadfd5; font-size:13px; gap:7px; font-weight:650; padding:7px 14px; border-radius:24px;
   position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); box-shadow:0 2px 3px #293a2309; white-space:nowrap;
 }
 .swapWho:hover { border-color:var(--green); color:var(--green); }
@@ -117,12 +117,12 @@
 .pairTicket>p span { white-space:nowrap }
 .withBranches .stops { gap:12px }
 .planProof { background:#eff2e9; border-radius:23px; margin:2px 0 36px; padding:32px 40px; display:grid; grid-template-columns: .92fr 1.08fr; gap:5%; align-items:center }
-.proofCopy>span,.proofCopy a { color:var(--green); font-size:14px; font-weight:680; gap:6px }
+.proofCopy>span,.proofCopy a { color:var(--green); font-size:14px; font-weight:700; gap:6px }
 .proofCopy h2 { margin:12px 0; line-height:1.35; font-size:clamp(21px,1.9vw,28px); letter-spacing:-.05em; overflow-wrap:anywhere }
 .proofCopy p { max-width:385px; color:#4f6259; line-height:1.6; font-size:15px; margin-bottom:12px }
 .proofCopy a { width:fit-content; padding:4px 0 }
 .study { margin-top:12px; border-top:1px solid #d5dccf; padding-top:8px; color:var(--pine); font-size:14px; }
-.study summary { cursor:pointer; font-weight:680; line-height:1.6; padding:5px 0; }
+.study summary { cursor:pointer; font-weight:700; line-height:1.6; padding:5px 0; }
 .study dl { padding:10px 12px; margin:10px 0; border-radius:12px; background:#fffefa; font-size:13px; }
 .study dl div,.study dd { display:flex; align-items:center; gap:8px; margin:0; min-height:27px; }
 .study dd { flex:1; min-width:0 }
@@ -137,10 +137,10 @@
 .proofHead span,.proofSheet p { color:#58695e; font-size:12px; line-height:1.5 }
 .proofSheet p { margin-top:6px }
 .proofSheet table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px }
-.proofSheet th,.proofSheet td { text-align:center; padding:5px 2px; border-bottom:1px solid #e5e9de; font-weight:530; color:#67766c; line-height:1.38; overflow-wrap:anywhere }
+.proofSheet th,.proofSheet td { text-align:center; padding:5px 2px; border-bottom:1px solid #e5e9de; font-weight:550; color:#67766c; line-height:1.38; overflow-wrap:anywhere }
 .proofSheet tr th:first-child { width:28%; text-align:left; color:var(--ink) }
 .proofSheet th button { font-weight:700; color:var(--green); width:100%; justify-content:center; min-height:28px; text-align:center; overflow-wrap:anywhere; line-height:1.3 }
-.proofSheet td b { color:var(--green); font-weight:760; background:#e7f3e7; border-radius:6px; padding:2px 7px; display:inline-block }
+.proofSheet td b { color:var(--green); font-weight:750; background:#e7f3e7; border-radius:6px; padding:2px 7px; display:inline-block }
 .proofSheet th button svg { flex:none }
 /* A name breaks between its words. A word wider than its column ends in … and the button's title has the whole name. */
 .proofSheet th button > span { min-width:0 }
@@ -268,11 +268,11 @@
 
 /* Returning visitors: the latest week's AI mentions for the last start and the saved cafes. */
 .weekNote { margin:18px 0 0; padding:13px 18px 10px; border:1px solid var(--line); border-radius:16px; background:#fffefa }
-.weekNote h2 { display:flex; align-items:center; gap:7px; font-size:15px; font-weight:740; color:var(--green); line-height:1.5 }
+.weekNote h2 { display:flex; align-items:center; gap:7px; font-size:15px; font-weight:750; color:var(--green); line-height:1.5 }
 .weekNote ul { list-style:none; margin:0; padding:0 }
 .weekNote li { display:flex; flex-wrap:wrap; align-items:center; column-gap:14px; font-size:14px; color:#4b5d56; line-height:1.5 }
 .weekNote li > a,.weekNote li > button { display:flex; align-items:center; gap:7px; min-height:44px; min-width:0; font-size:15px; text-align:left }
-.weekNote li b { font-weight:720; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+.weekNote li b { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
 .weekNote li small { font-size:12.5px; color:#66716b; font-weight:600; flex-shrink:0 }
 .weekNote li svg { flex-shrink:0; color:#66716b }
 .weekNote li > a:hover b,.weekNote li > button:hover b,.weekSource:hover { text-decoration:underline; text-underline-offset:3px }
@@ -286,15 +286,15 @@
 
 /* The three ways to look, one row each, named by who the visitor is with. */
 .ways { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 14px; padding:0 0 32px }
-.ways h2 { grid-column:1/-1; display:flex; align-items:baseline; gap:10px; font-size:18px; font-weight:780; letter-spacing:-.035em }
-.ways h2 span { font-size:13px; font-weight:560; color:#566d64; letter-spacing:-.01em }
+.ways h2 { grid-column:1/-1; display:flex; align-items:baseline; gap:10px; font-size:18px; font-weight:800; letter-spacing:-.035em }
+.ways h2 span { font-size:13px; font-weight:550; color:#566d64; letter-spacing:-.01em }
 .ways a { display:flex; align-items:center; gap:12px; min-height:68px; padding:10px 10px 10px 15px; border:1px solid var(--line); border-radius:14px; background:#fffefa; color:var(--pine); text-align:left }
 .ways a:hover { border-color:#9fb9ab; background:#f1f6ee }
 .ways a > svg { flex:none; color:var(--green) }
 .ways a > svg:last-child { margin-left:auto; color:#82908a }
 .ways a > span { display:grid; gap:1px; min-width:0 }
-.ways small { font-size:12.5px; font-weight:640; color:#566d64 }
-.ways b { font-size:16px; font-weight:760; letter-spacing:-.03em }
+.ways small { font-size:12.5px; font-weight:650; color:#566d64 }
+.ways b { font-size:16px; font-weight:750; letter-spacing:-.03em }
 .ways i { font-style:normal; font-size:13px; line-height:1.4; color:#4b5d56 }
 @media(max-width:880px) {
   .ways { grid-template-columns:minmax(0,1fr); gap:8px; padding-bottom:24px }
@@ -304,13 +304,13 @@
 .finding { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px 44px; align-items:center; padding:30px 0 34px; border-top:1px solid var(--line) }
 .finding h2 { font-size:clamp(21px,2.1vw,28px); line-height:1.34; font-weight:800; letter-spacing:-.045em }
 .finding p { margin-top:10px; font-size:15px; line-height:1.62; color:#4b5d56 }
-.findingSheet h3 { margin:0 2px 6px; font-size:13px; line-height:1.45; font-weight:680; color:#566d64 }
+.findingSheet h3 { margin:0 2px 6px; font-size:13px; line-height:1.45; font-weight:700; color:#566d64 }
 .findingSheet dl + h3 { margin-top:14px }
 .findingSheet dl { padding:14px 16px; border-radius:14px; background:#fffefa; border:1px solid var(--line); font-size:14px; color:var(--pine) }
 .findingSheet dl div,.findingSheet dd { display:flex; align-items:center; gap:10px; margin:0; min-height:34px }
 .findingSheet dd { flex:1; min-width:0 }
-.findingSheet dt { width:6.6em; font-weight:620 }
-.findingSheet b { white-space:nowrap; font-weight:760 }
+.findingSheet dt { width:6.6em; font-weight:600 }
+.findingSheet b { white-space:nowrap; font-weight:750 }
 .findingSheet meter { width:100%; min-width:0; flex:1; height:14px }
 .findingSheet meter::-webkit-meter-optimum-value { background:#207862 }
 .findingSheet dl div:first-child meter::-webkit-meter-optimum-value { background:#82908a }
@@ -329,7 +329,7 @@
 .staleNote a { position:relative; font-weight:700; text-decoration:underline; text-underline-offset:3px }
 .staleNote a::after { content:''; position:absolute; inset:-14px -6px }
 .finding .nextWeek { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; margin-top:4px }
-.nextWeek a { display:flex; align-items:center; gap:5px; min-height:44px; color:var(--green); font-weight:680 }
+.nextWeek a { display:flex; align-items:center; gap:5px; min-height:44px; color:var(--green); font-weight:700 }
 .nextWeek a:hover { text-decoration:underline; text-underline-offset:3px }
 
 /* Touch widths: source links and standalone text links get a box that is itself 44px tall. */
