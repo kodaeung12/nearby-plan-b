@@ -1,6 +1,7 @@
 import { ArrowUpRight, ChartNoAxesColumn, ChevronRight, ExternalLink } from 'lucide-react';
-import { dataset, place, questionLink, registerSource, storeDate, type Plan, type Venue } from './places';
+import { areaCode, areaSpread, dataset, place, questionLink, registerSource, storeDate, type Plan, type Venue } from './places';
 import { ext } from './Details';
+import { measured } from './DotMaps';
 import study from './splitStudy.json';
 
 const period = dataset.weeks[0].replaceAll('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
@@ -28,6 +29,26 @@ export function unseenByStart(start: Venue, others: Venue[]) {
   return !!start.active && !start.item.extra && !!start.slug && others.length > 0 &&
     others.every(v => v.active && !v.item.extra && v.slug === start.slug &&
       start.item.counts.every((n, index) => !n || !v.item.counts[index]));
+}
+
+// What the GenRank record says of the whole district, as the home page says it of Seongsu.
+export function AreaFinding({ start }: { start: string }) {
+  const spread = areaSpread(areaCode(start));
+  if (!spread) return null;
+  const { label, question, link, named, solo, several } = spread;
+  const every = solo === named;
+  return (
+    <p className="areaFinding">
+      {several ? '‘' + question + '’' : 'AI'} 기록이 있는 {label} 카페 {named}곳 중{' '}
+      {/* That all of them were named by one service each would read as the very same service, so it is said the other way round. */}
+      {every
+        ? <>AI {dataset.models.length}곳 가운데 두 곳 이상이 말한 곳은 <b>없어요</b></>
+        : <><b>{solo}곳</b>은 AI {dataset.models.length}곳 중 한 곳만 말했어요</>}{' '}
+      <a className="weekSource" href={link} {...ext} aria-label={label + ' 카페 원본 질문 ‘' + question + '’, GenRank · ' + measured}>
+        GenRank · {measured}
+      </a>
+    </p>
+  );
 }
 
 export function Proof({ plan, info }: { plan: Plan; info: (id: string) => void }) {

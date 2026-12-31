@@ -1,4 +1,5 @@
 import { ChevronRight, ExternalLink } from 'lucide-react';
+import { Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   areaByCode,
@@ -167,10 +168,14 @@ export function MoreLinks({
           </h2>
           <p className="cited">
             AI 수는 {measured} 4주 집계예요.
+            {/* Each link stays on one line, so the space before it is where a narrow phone breaks. */}
             {sources.map(({ question, link }) => (
-              <a key={question} href={link} {...ext}>
-                GenRank ‘{question}’
-              </a>
+              <Fragment key={question}>
+                {' '}
+                <a href={link} {...ext}>
+                  GenRank ‘{question}’
+                </a>
+              </Fragment>
             ))}
           </p>
           <ul>

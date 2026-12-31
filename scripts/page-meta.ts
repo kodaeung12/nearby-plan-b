@@ -2,6 +2,7 @@ import {
   answerSpread,
   areaCode,
   areas,
+  areaSpread,
   areaVenues,
   dataset,
   distance,
@@ -112,10 +113,19 @@ export function areaPage({ code, label, start, count, ai }: {
   const record = ai && questions
     ? `${cafes} 중 ${ai.toLocaleString('ko-KR')}곳에 GenRank의 4주 AI 추천 기록(${questions})이 있어요.`
     : `${cafes}에는 연결된 AI 추천 기록이 없어 직선거리로 골라요.`;
+  // The sentence of the district's screen, with the year.
+  const spread = areaSpread(code);
+  const every = spread?.solo === spread?.named;
+  const counted = spread?.several ? `‘${spread.question}’ 기록 ${spread.named}곳` : '';
+  const alone = !spread
+    ? ''
+    : every
+      ? ` ${counted || '이 카페들'} 중 ${period}에 AI ${dataset.models.length}곳 가운데 두 곳 이상이 말한 곳은 없어요.`
+      : ` ${counted ? counted + ' 중' : '그중'} ${spread.solo}곳은 ${period}에 AI ${dataset.models.length}곳 중 한 곳만 말했어요.`;
   return {
     listName: `${label} ${near}대안 카페`,
     title: `${label} 카페가 만석일 때 갈 곳 | ${brand}`,
-    description: `${record} 약속한 카페가 만석이라면, ${near}카페 후보와 직선거리를 확인하고 새 약속 장소를 공유해 보세요.`,
+    description: `${record}${alone} 약속한 카페가 만석이라면, ${near}카페 후보와 직선거리를 확인하고 새 약속 장소를 공유해 보세요.`,
     card: { headline: [label, '카페가 만석일 때'], caption: `${near}카페 두 곳을 찾아봐요`, map: 'alternatives' },
   };
 }
