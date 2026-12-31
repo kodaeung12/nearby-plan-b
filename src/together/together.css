@@ -55,7 +55,7 @@ button {
   border: 0;
   padding: 0;
   background: none;
-  font-weight: 610;
+  font-weight: 600;
 }
 button:disabled {
   opacity: 0.44;
@@ -109,7 +109,7 @@ footer {
 .brand {
   display: inline-flex;
   align-items: center;
-  font-weight: 610;
+  font-weight: 600;
   gap: 13px;
   justify-self: start;
   white-space: nowrap;
@@ -126,7 +126,7 @@ footer {
   font-size: 13px;
   letter-spacing: 0;
   margin-top: 3px;
-  font-weight: 570;
+  font-weight: 550;
 }
 nav {
   height: 100%;
@@ -140,7 +140,7 @@ nav button {
 }
 nav button[aria-current] {
   color: var(--rust);
-  font-weight: 710;
+  font-weight: 700;
 }
 nav button[aria-current]:after {
   content: '';
@@ -157,7 +157,7 @@ nav button[aria-current]:after {
 .folio {
   height: 66px;
   gap: 18px;
-  font-weight: 645;
+  font-weight: 650;
   letter-spacing: 0.158em;
   font-size: 12px;
   color: #554239;
@@ -291,7 +291,7 @@ footer {
   margin: 17px 0 9px;
   color: var(--rust);
   font-size: 14px;
-  font-weight: 680;
+  font-weight: 700;
   letter-spacing: 0.008em;
 }
 .chapter > span {
@@ -366,13 +366,13 @@ h2.long {
   text-align: left;
   font-size: clamp(15px, 1.33vw, 18px);
   line-height: 1.46;
-  font-weight: 560;
+  font-weight: 550;
   letter-spacing: -0.037em;
 }
 .insight strong,
 .dist strong {
   color: var(--rust);
-  font-weight: 770;
+  font-weight: 750;
 }
 .insight svg {
   color: var(--sub);
@@ -418,7 +418,7 @@ h2.long {
 .evidence {
   font-size: 14px;
   color: var(--rust);
-  font-weight: 635;
+  font-weight: 650;
   gap: 6px;
   min-height: 23px;
 }
@@ -489,7 +489,7 @@ h2.long {
   padding: 0 16px;
   height: 36px;
   color: #615348;
-  font-weight: 620;
+  font-weight: 600;
   border-radius: 25px;
 }
 .modes [aria-pressed='true'] {
@@ -544,7 +544,7 @@ h2.long {
   border-radius: 50%;
   color: white;
   font-size: 14px;
-  font-weight: 710;
+  font-weight: 700;
   font-style: normal;
   display: inline-grid;
   place-items: center;
@@ -664,7 +664,7 @@ h2.long {
 .origins h2 small {
   font-size: 13px;
   color: var(--sub);
-  font-weight: 510;
+  font-weight: 500;
   margin-left: 4px;
 }
 .seeAll {
@@ -707,12 +707,12 @@ h2.long {
 .person small {
   color: var(--sub);
   font-size: 12px;
-  font-weight: 535;
+  font-weight: 550;
   white-space: nowrap;
 }
 .person b {
   font-size: 16px;
-  font-weight: 685;
+  font-weight: 700;
 }
 .person > svg {
   color: var(--sub);
@@ -757,7 +757,7 @@ h2.long {
   gap: 7px;
   white-space: nowrap;
   font-size: 14px;
-  font-weight: 620;
+  font-weight: 600;
 }
 .rangeControl label b {
   font-size: 16px;
@@ -799,7 +799,7 @@ h2.long {
 .offer {
   font-size: 14px;
   color: var(--sub);
-  font-weight: 530;
+  font-weight: 550;
 }
 .offer b {
   color: var(--rust);
@@ -817,7 +817,7 @@ footer {
   padding: 19px 0 24px;
 }
 footer a {
-  font-weight: 620;
+  font-weight: 600;
   color: #584338;
 }
 .innerTop {
@@ -1002,7 +1002,7 @@ h2 {
 }
 .details p.blue {
   color: var(--rust);
-  font-weight: 665;
+  font-weight: 650;
 }
 .go {
   display: inline-flex;
@@ -1072,7 +1072,7 @@ textarea {
   display: block;
   color: var(--sub);
   margin-top: 4px;
-  font-weight: 480;
+  font-weight: 500;
 }
 .choice span {
   flex: 1;
@@ -1564,7 +1564,7 @@ dialog input {
     font-size: 13px;
     color: var(--sub);
     letter-spacing: -0.03em;
-    font-weight: 545;
+    font-weight: 550;
     white-space: nowrap;
   }
   .address {

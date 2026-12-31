@@ -129,7 +129,7 @@ footer a,
 }
 .brand {
   font-size: 25px;
-  font-weight: 880;
+  font-weight: 900;
   letter-spacing: -0.066em;
   color: var(--pine);
 }
@@ -146,7 +146,7 @@ footer a,
 }
 .topbar button {
   font-size: 15px;
-  font-weight: 620;
+  font-weight: 600;
   gap: 7px;
   min-height: 42px;
 }
@@ -188,7 +188,7 @@ footer a,
   color: var(--green);
   gap: 5px;
   font-size: 16px;
-  font-weight: 730;
+  font-weight: 750;
   letter-spacing: -0.02em;
 }
 .eyebrow svg {
@@ -201,7 +201,7 @@ h1 {
   font-size: clamp(35px, 3.62vw, 49px);
   line-height: 1.27;
   letter-spacing: -0.063em;
-  font-weight: 820;
+  font-weight: 800;
   margin: 14px 0 18px;
 }
 h1 > span {
@@ -245,7 +245,7 @@ h1 > span {
   display: grid;
   min-width: 253px;
   font-size: 16px;
-  font-weight: 690;
+  font-weight: 700;
   letter-spacing: -0.025em;
   background: #fff;
   box-shadow: 0 8px 40px #28362d24;
@@ -256,7 +256,7 @@ h1 > span {
 .drop > span {
   font-size: 13px;
   padding: 11px 14px;
-  font-weight: 570;
+  font-weight: 550;
   color: var(--secondary);
 }
 .drop a {
@@ -270,7 +270,7 @@ h1 > span {
   display: block;
   font-size: 13px;
   color: var(--secondary);
-  font-weight: 490;
+  font-weight: 500;
   margin-top: 3px;
 }
 .drop [aria-current],
@@ -280,14 +280,14 @@ h1 > span {
 }
 .intro p {
   font-size: clamp(16px, 1.38vw, 19px);
-  font-weight: 480;
+  font-weight: 500;
   line-height: 1.55;
   color: #565e5a;
   letter-spacing: -0.034em;
 }
 .intro strong {
   color: var(--pine);
-  font-weight: 730;
+  font-weight: 750;
 }
 /* The result in one card: the two cafes with their straight-line distance and the button that sends the finding above it. */
 .findCard {
@@ -316,7 +316,7 @@ h1 > span {
   gap: 6px;
   min-width: 0;
   font-size: 14px;
-  font-weight: 680;
+  font-weight: 700;
   line-height: 22px;
   color: var(--ink);
 }
@@ -328,7 +328,7 @@ h1 > span {
   background: var(--orange);
   color: #fff;
   font-size: 12px;
-  font-weight: 780;
+  font-weight: 800;
   line-height: 18px;
   text-align: center;
 }
@@ -381,7 +381,7 @@ h1 > span {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 790;
+  font-weight: 800;
 }
 .rowHead h2 span {
   color: #c84721;
@@ -393,7 +393,7 @@ h1 > span {
   margin-bottom: 2px;
   letter-spacing: -0.025em;
   font-size: 13px;
-  font-weight: 530;
+  font-weight: 550;
   color: var(--secondary);
 }
 .rowHead button,
@@ -403,7 +403,7 @@ h1 > span {
   gap: 6px;
   min-height: 36px;
   color: #59625e;
-  font-weight: 590;
+  font-weight: 600;
 }
 .rowHead button svg {
   width: 16px;
@@ -460,7 +460,7 @@ h1 > span {
   background: var(--accent);
   border: 2px solid white;
   font-size: 16px;
-  font-weight: 780;
+  font-weight: 800;
   border-radius: 100%;
   box-shadow: 0 1px 6px #2d20112e;
 }
@@ -479,7 +479,7 @@ h1 > span {
 }
 .cardTitle h3 {
   font-size: clamp(19px, 1.64vw, 22px);
-  font-weight: 775;
+  font-weight: 800;
   letter-spacing: -0.043em;
   line-height: 1.26;
   color: #1f2a27;
@@ -526,7 +526,7 @@ h1 > span {
   margin-right: 1px;
 }
 .meta b {
-  font-weight: 675;
+  font-weight: 700;
   color: #35443f;
 }
 .meta i {
@@ -549,7 +549,7 @@ h1 > span {
   background: #eff6f1;
 }
 .badge b {
-  font-weight: 735;
+  font-weight: 750;
 }
 .naver,
 .ai {
@@ -560,7 +560,7 @@ h1 > span {
   background: #07b757;
   color: white;
   font-size: 12px;
-  font-weight: 930;
+  font-weight: 950;
   border-radius: 4px;
   letter-spacing: 0;
 }
@@ -587,7 +587,7 @@ h1 > span {
   font-size: 14px;
   color: #354741;
   background: #fff;
-  font-weight: 660;
+  font-weight: 650;
   transition:
     background-color 0.15s,
     border-color 0.15s,
@@ -614,7 +614,7 @@ h1 > span {
   justify-content: center;
   font-size: 14px;
   color: #a24427;
-  font-weight: 660;
+  font-weight: 650;
   letter-spacing: -0.028em;
   min-height: 42px;
   gap: 1px;
@@ -658,7 +658,7 @@ footer a {
   gap: 6px;
 }
 footer a {
-  font-weight: 730;
+  font-weight: 750;
   color: var(--green);
   letter-spacing: 0;
   gap: 3px;
@@ -701,7 +701,7 @@ footer svg {
   min-height: 32px;
   font-size: 15px;
   color: var(--green);
-  font-weight: 630;
+  font-weight: 650;
 }
 .end {
   padding: 26px;
@@ -931,7 +931,7 @@ footer svg {
     color: var(--secondary);
     flex: 1;
     font-size: 15px;
-    font-weight: 630;
+    font-weight: 650;
     height: 40px;
     border-radius: 11px;
   }
@@ -939,7 +939,7 @@ footer svg {
     background: white;
     box-shadow: 0 1px 4px #25262417;
     color: var(--green);
-    font-weight: 720;
+    font-weight: 700;
   }
   .workspace {
     display: block;
