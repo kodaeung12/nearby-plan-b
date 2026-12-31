@@ -39,8 +39,11 @@ export function AreaFinding({ start }: { start: string }) {
   const every = solo === named;
   return (
     <p className="areaFinding">
-      {several ? '‘' + question + '’' : 'AI'} 기록이 있는 {label} 카페 {named}곳
-      {every ? <>은 <b>모두</b></> : <> 중 <b>{solo}곳</b>은</>} AI {dataset.models.length}곳 중 한 곳만 말했어요{' '}
+      {several ? '‘' + question + '’' : 'AI'} 기록이 있는 {label} 카페 {named}곳 중{' '}
+      {/* That all of them were named by one service each would read as the very same service, so it is said the other way round. */}
+      {every
+        ? <>AI {dataset.models.length}곳 가운데 두 곳 이상이 말한 곳은 <b>없어요</b></>
+        : <><b>{solo}곳</b>은 AI {dataset.models.length}곳 중 한 곳만 말했어요</>}{' '}
       <a className="weekSource" href={link} {...ext} aria-label={label + ' 카페 원본 질문 ‘' + question + '’, GenRank · ' + measured}>
         GenRank · {measured}
       </a>
