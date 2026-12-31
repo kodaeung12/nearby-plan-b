@@ -46,6 +46,19 @@ export function miniMap(focus: Coordinate[], { w, h, pad, span = 150 }: MiniBox)
   };
 }
 
+// The least ground width for a drawing round one cafe that also holds these others, with room for a whole dot.
+// A cafe that would take the frame past `reach` metres above and below the middle is left outside, and widens nothing.
+export function spanToHold(middle: Coordinate, others: Coordinate[], box: MiniBox, reach: number) {
+  const { w, h, pad, span = 150 } = box;
+  const { project } = miniMap([middle], box);
+  const edge = 5;
+  const most = (reach * (h - 2 * pad)) / (h / 2);
+  const needed = others
+    .map(project)
+    .map(([x, y]) => span * Math.max(Math.abs(x - w / 2) / (w / 2 - edge), Math.abs(y - h / 2) / (h / 2 - edge)));
+  return Math.max(span, ...needed.filter((value) => value <= most));
+}
+
 // The other districts whose cafes may fall on this ground. Each district's box is the box round its own cafes.
 export function districtsIn({ south, west, north, east }: Ground, own: string) {
   return Object.entries(areaBounds)
