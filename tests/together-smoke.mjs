@@ -81,19 +81,44 @@ try {
     const actions = await page.locator('.quickGroups').boundingBox();
     assert.ok(actions && actions.y + actions.height <= 844);
   }
-  // On a phone nothing that takes a tap is smaller than 44px, on any of the three tabs.
+  // On a phone nothing that takes a tap is smaller than 44px: on the three tabs, in the dialogs, with a
+  // cafe taken out as full and with no candidate left.
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const tab of ['카페 비교', 'AI 추천 기록', '약속 지도']) {
-    await press(tab);
-    await page.waitForFunction(() => document.querySelectorAll('h1').length === 1);
-    const small = await page.evaluate(() =>
-      [...document.querySelectorAll('a[href], button, input')]
-        .map((v) => [v, v.getBoundingClientRect()])
-        .filter(([, r]) => r.width > 0 && (r.width < 44 || r.height < 44))
-        .map(([v, r]) => `${v.className || v.tagName} ${Math.round(r.width)}x${Math.round(r.height)}`),
+  const noSmall = async (where, root = 'body') => {
+    const small = await page.evaluate(
+      (root) =>
+        [...document.querySelector(root).querySelectorAll('a[href], button, input, textarea')]
+          .map((v) => [v, v.getBoundingClientRect()])
+          .filter(([, r]) => r.width > 0 && (r.width < 44 || r.height < 44))
+          .map(([v, r]) => `${v.className || v.tagName} ${Math.round(r.width)}x${Math.round(r.height)}`),
+      root,
     );
-    assert.deepEqual(small, [], tab + ' 탭에 44px보다 작은 누름 대상이 있습니다.');
+    assert.deepEqual(small, [], where + '에 44px보다 작은 누름 대상이 있습니다.');
+  };
+  const tabs = async (state) => {
+    for (const tab of ['카페 비교', 'AI 추천 기록', '약속 지도']) {
+      await press(tab);
+      await page.waitForFunction(() => document.querySelectorAll('h1').length === 1);
+      await noSmall(state + tab + ' 탭');
+    }
+  };
+  await tabs('');
+  for (const open of ['선정 기준', '저장한 약속', '여기서 만나자', '여기도 만석']) {
+    await press(open);
+    await noSmall(open + ' 대화상자', 'dialog[open]');
+    await press('닫기');
   }
+  await page.locator('.goal').click();
+  await noSmall('카페 대화상자', 'dialog[open]');
+  await press('닫기');
+  await press('여기도 만석');
+  await press('아직 이동 전');
+  await page.locator('.restore').waitFor();
+  await tabs('만석으로 뺀 뒤 ');
+  await page.locator('#limit').fill('100');
+  await page.locator('.empty .wide').waitFor();
+  await noSmall('후보가 없는 화면');
+  await page.goto(defaultUrl);
   await page.setViewportSize({ width: 390, height: 844 });
   await press('선정 기준');
   assert.match(await page.locator('dialog').innerText(), /직선거리/);
