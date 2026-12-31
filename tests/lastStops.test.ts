@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { districtsIn } from '../src/dotMap';
+import { districtsIn, miniMap, spanToHold } from '../src/dotMap';
 import {
   afterBoth, areaByCode, areaCode, areaVenues, areas, distance, isOrigin, lastGround, origins, place, planFor,
   registerArea, unvisited, type Plan,
@@ -96,4 +96,30 @@ test('AI가 말한 후보는 가까운 세 곳 다음의 자리에 남고, 직�
     assert.equal(lastGround(plan), undefined);
     assert.deepEqual(afterBoth(plan, []), unvisited(plan));
   }
+});
+
+test('3단계 점 지도는 C에서 가까운 세 곳을 담을 만큼만, 위아래 600m까지만 넓어진다', () => {
+  const box = { w: 300, h: 76, pad: 14, span: 250 };
+  const reach = 600;
+  for (const start of starts) {
+    const plan = planFor(start);
+    const c = place(plan.pair[1]);
+    const near = afterBoth(plan, asked(plan)).slice(0, 3).map(place);
+    const span = spanToHold(c, near, box, reach);
+    const map = miniMap([c], { ...box, span });
+    assert.ok(span >= box.span && box.h / 2 / map.perMetre <= reach + 1, c.name);
+    // Only a cafe the widest frame cannot hold with its whole dot may be left out.
+    const widest = miniMap([c], { ...box, span: (reach * 48) / 38 });
+    for (const v of near) {
+      const [x, y] = widest.project(v);
+      if (Math.abs(x - 150) < 144 && Math.abs(y - 38) < 32) assert.ok(map.inside(map.project(v)), c.name + ' ' + v.name);
+    }
+  }
+  const gangnam = planFor(areaByCode.get('11680')!.start);
+  const c = place(gangnam.pair[1]);
+  const near = afterBoth(gangnam, asked(gangnam)).slice(0, 3).map(place);
+  const map = miniMap([c], { ...box, span: spanToHold(c, near, box, reach) });
+  assert.ok(near.every((v) => map.inside(map.project(v))));
+  // Cafes already inside leave the drawing as it was.
+  assert.equal(spanToHold(c, [c], box, reach), box.span);
 });
