@@ -2065,6 +2065,21 @@ dialog input {
     bottom: -2px;
     right: -11px;
   }
+  .restore {
+    min-height: 44px;
+    margin-block: -14px 7px;
+  }
+  /* Under the row of people there is only 3px to spare before the two boxes would overlap. */
+  .innerTop + .restore {
+    margin-block: -3px 0;
+  }
+  .empty .wide {
+    min-height: 44px;
+  }
+  .dialogBody .go {
+    min-height: 44px;
+    margin-block: 0 -13px;
+  }
   /* The map sets these two boxes' height itself, so the border is added outside it. */
   .tagPin,
   .goal {
