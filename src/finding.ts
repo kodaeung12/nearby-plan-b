@@ -12,8 +12,8 @@ export type Result = {
   // One after the other: both cafes were named again and again by one service each.
   strict: boolean;
   unseen: boolean;
-  // How many AI services named each of the two in the four weeks, B first. 0 is a cafe with no AI record.
-  named: number[];
+  // The weeks each AI service named the two in, B first, services in one order. A cafe with no AI record has none.
+  named: number[][];
   near: boolean;
   // How many AI services named the start, and how many are measured.
   speakers: number;
@@ -41,13 +41,18 @@ export function finding(r: Result): Finding {
       ai: true,
     };
   // What was counted at this start: the services that named B and C. A cafe none of them named is said to be picked by distance.
-  const said = r.named.map((n, i) => ({ n, plan: '플랜 ' + 'BC'[i] })).filter((v) => v.n > 0);
-  const rest = r.named.flatMap((n, i) => (n ? [] : ['플랜 ' + 'BC'[i]]));
+  const by = r.named.map((weeks) => weeks.flatMap((n, i) => (n ? [i] : [])));
+  const said = by.map((v, i) => ({ n: v.length, plan: '플랜 ' + 'BC'[i] })).filter((v) => v.n > 0);
+  const rest = by.flatMap((v, i) => (v.length ? [] : ['플랜 ' + 'BC'[i]]));
+  // The very same services named both, so counting them once for each cafe would read as twice as many.
+  const same = said.length === 2 && by[0].join() === by[1].join();
   if (said.length)
     return {
       parts: [
         '4주 동안 ',
-        said.map((v, i) => (i ? '' : 'AI ') + v.n + '곳이 ' + v.plan + '를').join(', '),
+        same
+          ? '같은 AI ' + said[0].n + '곳이 플랜 B와 C를 모두'
+          : said.map((v, i) => (i ? '' : 'AI ') + v.n + '곳이 ' + v.plan + '를').join(', '),
         ' 언급했어요.' + (rest.length ? ' ' + rest[0] + '는 거리 기준으로 골랐어요.' : ''),
       ],
       onScreen: ' 카페를 누르면 지도가 이동해요.',
@@ -63,25 +68,26 @@ export const sentence = (found: Finding) => found.parts.join('');
 export type Stop = { mark: string; label: string; name: string; away: string };
 
 // The message behind "이 결과 보내기": the start, the finding, both cafes with their straight-line distance,
-// the measured weeks with the GenRank question when the finding is about AI answers, and the page.
+// the measured weeks with each GenRank question when the finding is about AI answers, and the page.
+// `plan` says whose question a link is when B and C were named under two.
 export function resultText({
   head,
   found,
   stops,
-  source,
+  sources = [],
   url,
 }: {
   head: string;
   found: Finding;
   stops: Stop[];
-  source?: { weeks: string; link: string };
+  sources?: { weeks: string; plan: string; link: string }[];
   url: string;
 }) {
   return [
     head,
     sentence(found),
     ...stops.map((stop) => (stop.label || stop.mark) + ' ' + stop.name + ' · ' + stop.away),
-    ...(found.ai && source ? ['GenRank 4주 집계 ' + source.weeks + ' ' + source.link] : []),
+    ...(found.ai ? sources.map((v) => v.plan + 'GenRank 4주 집계 ' + v.weeks + ' ' + v.link) : []),
     '',
     '여기 옆, 플랜B ' + url,
   ].join('\n');
