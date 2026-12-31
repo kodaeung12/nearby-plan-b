@@ -803,6 +803,47 @@ async function checkRemote(viewport, mobile) {
   }
 }
 
+async function checkLastStops(viewport, mobile) {
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const rows = page.locator('.end .extra');
+  const opened = async () => {
+    await page.goto(new URL('area/11680/', base).href);
+    for (const step of ['1', '2']) {
+      await page.getByRole('button', { name: '여기도 만석' }).click();
+      await page.waitForURL((url) => url.searchParams.get('step') === step);
+    }
+    await rows.first().waitFor();
+  };
+  try {
+    // Gangnam's plan C stands in Seocho. Without Seocho's list the start's own choices stay.
+    let blocked = true;
+    await context.route('**/korea/11650.json', (r) => (blocked ? r.abort() : r.continue()));
+    await opened();
+    await page.waitForTimeout(500);
+    assert.match(await rows.first().innerText(), /소르비[^]*직선 530m/);
+    const count = await rows.count();
+    blocked = false;
+    await opened();
+    await rows.first().filter({ hasText: '카페스테이' }).waitFor();
+    assert.equal(await rows.count(), count, '옆 지역 목록을 받은 뒤에도 후보 수가 같아야 합니다.');
+    assert.match(await rows.first().innerText(), /거리 기준[^]*직선 280m/);
+    await assertNoOverflow(page, 'C 근처의 남은 후보');
+    await rows.first().click();
+    await page.getByRole('dialog').getByRole('heading', { name: '카페스테이', exact: true }).waitFor();
+    assert.deepEqual(errors, []);
+    console.log(`통과 C 근처의 남은 후보 ${viewport.width}×${viewport.height}`);
+  } catch (error) {
+    console.error(`실패 C 근처의 남은 후보 ${viewport.width}×${viewport.height} ${page.url()}`);
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkCafePage(viewport, mobile) {
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
   const page = await context.newPage();
@@ -884,6 +925,7 @@ try {
   await checkReturn({ width: 360, height: 800 }, true);
   await checkStale({ width: 360, height: 800 }, true);
   await checkRemote({ width: 360, height: 800 }, true);
+  await checkLastStops({ width: 360, height: 800 }, true);
   await checkCafePage({ width: 360, height: 800 }, true);
 } finally {
   await browser.close();

@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { ext } from './Details';
 import { districtsIn, dotPath, miniMap, nameSpots, nameWidth, spread, type Ground, type MiniBox } from './dotMap';
 import type { Point } from './mapProjection';
-import { areaCode, cafesAround, dataset, listsToFetch, loadArea, place, questionLink, span, type Key, type Venue } from './places';
+import { afterBoth, areaCode, cafesAround, dataset, lastGround, listsToFetch, loadArea, place, questionLink, span, unvisited, type Key, type Plan, type Venue } from './places';
 
 // The districts whose lists were fetched for a drawing after the page came up.
 // The first HTML is drawn from the starting cafe's district alone, because that is all the browser holds when it
@@ -17,8 +17,12 @@ const watch = (watcher: () => void) => {
 };
 // `beyond` is false where only the cafe's own district is worth a download, as on the home page.
 export function useDistricts(ground: Ground, around: Key, beyond = true) {
+  return useLists([...listsToFetch(around), ...(beyond ? districtsIn(ground, areaCode(around)) : [])].join());
+}
+
+// Asks for these districts' lists and gives back the ones that have come.
+function useLists(codes: string) {
   useSyncExternalStore(watch, () => fetches, () => 0);
-  const codes = [...listsToFetch(around), ...(beyond ? districtsIn(ground, areaCode(around)) : [])].join();
   useEffect(() => {
     // A visitor who asked the browser to save data keeps the lighter drawing.
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
@@ -36,6 +40,22 @@ export function useDistricts(ground: Ground, around: Key, beyond = true) {
     }
   }, [codes]);
   return codes ? codes.split(',').filter((code) => fetched.has(code)) : [];
+}
+
+// The cafes to offer once B and C are both full, nearest to C first. C may stand in or beside another district,
+// so that list is asked for as soon as B is full. Until it comes, or if it does not, the start's own choices stay.
+export function useLastStops(plan: Plan) {
+  const { start, step } = plan;
+  const pair = plan.pair.join();
+  const codes = useMemo(() => {
+    const ground = step ? lastGround(plan) : undefined;
+    return ground ? districtsIn(ground, areaCode(start)).join() : '';
+  }, [start, pair, step > 0]);
+  const come = useLists(codes).join();
+  return useMemo(
+    () => (step < 2 ? [] : come === codes ? afterBoth(plan, codes ? codes.split(',') : []) : unvisited(plan)),
+    [start, pair, step, codes, come],
+  );
 }
 
 // The other registered cafes inside the frame: the ones an AI service named in the four weeks, and the rest.

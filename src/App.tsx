@@ -28,7 +28,7 @@ import { Finder, NearbyFinder, type NearbyState, type FinderSnapshot } from './F
 import { findNearby } from './nearMe';
 import { Home } from './Home';
 import { StreetMap } from './StreetMap';
-import { AreaMap, measured, SpotTile } from './DotMaps';
+import { AreaMap, measured, SpotTile, useLastStops } from './DotMaps';
 import { finding, resultText } from './finding';
 import { Branches } from './Branches';
 import { AreaFinding, perQuestion, Proof, SourceStamp, unseenByStart } from './PlanProof';
@@ -163,7 +163,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
   const meeting = meet && place(meet);
   const step = plan.step;
   const proposed = options(start);
-  const other = [...new Set(proposed.flat())].filter((id) => !plan.pair.includes(id));
+  const other = useLastStops(plan);
   const selected = focus && spots.find((v) => v.id === focus.id);
   const strict = left.length > 0 && left.every((id) => place(id).qualified);
   const distant = left.some((id, i) => distance(id, spots[i].id) > 1700);
@@ -955,20 +955,18 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       {perQuestion(other.map(place)).map((v, _, all) => (
                         <SourceStamp key={v.slug} venue={v} asked={all.length > 1} />
                       ))}
-                      {other
-                        .sort((a, b) => distance(current, a) - distance(current, b))
-                        .map((id) => (
-                          <button className="extra" key={id} onClick={() => info(id)}>
-                            <span>
-                              {place(id).name}
-                              <span className={'badge' + (place(id).active ? '' : ' nearBadge')}>
-                                <Mention venue={place(id)} />
-                              </span>
+                      {other.map((id) => (
+                        <button className="extra" key={id} onClick={() => info(id)}>
+                          <span>
+                            {place(id).name}
+                            <span className={'badge' + (place(id).active ? '' : ' nearBadge')}>
+                              <Mention venue={place(id)} />
                             </span>
-                            <small>직선 {span(current, id)}</small>
-                            <ChevronRight />
-                          </button>
-                        ))}
+                          </span>
+                          <small>직선 {span(current, id)}</small>
+                          <ChevronRight />
+                        </button>
+                      ))}
                       <a className="btn primary" href={areaMap(current)} {...ext}>
                         주변 카페 검색
                         <ArrowUpRight />
