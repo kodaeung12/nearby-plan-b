@@ -341,6 +341,26 @@ export function answerSpread() {
     widestModel: dataset.models[perService.indexOf(widest)],
   };
 }
+// The same count for one district outside Seongsu, over the cafes of its list that carry a GenRank record. Its question
+// named more cafes than the store register could match, so these are the recorded ones and not every cafe named.
+// Five districts have two questions. A cafe found under the neighbourhood's was not looked up under the city's, so the
+// two do not add up, and only the question with the most cafes is counted.
+// Under `spreadLimit` cafes there is too little to tell. The district's rows have to be registered before this is called.
+export const spreadLimit = 5;
+export function areaSpread(code: string) {
+  if (code === areaCode(origins[0])) return;
+  const byQuestion = new Map<string, Venue[]>();
+  for (const venue of areaVenues(code).map(place)) {
+    if (!venue.active || !venue.slug) continue;
+    byQuestion.set(venue.slug, [...(byQuestion.get(venue.slug) || []), venue]);
+  }
+  const [most] = [...byQuestion.values()].sort((a, b) => b.length - a.length || a[0].slug.localeCompare(b[0].slug));
+  if (!most || most.length < spreadLimit) return;
+  const solo = most.filter((venue) => venue.active === 1).length;
+  if (!solo) return;
+  const { areaLabel, question } = most[0];
+  return { label: areaLabel, question, link: questionLink(most[0]), named: most.length, solo, several: byQuestion.size > 1 };
+}
 export const weekLabel = (week: string = dataset.week) => week.slice(5).replace('-', '.') + ' 주';
 // The home page offers the last start again. Only the place ID, its public name and area,
 // and which AI services named it in the week on screen are kept.

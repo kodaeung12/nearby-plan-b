@@ -289,6 +289,18 @@ h1 > span {
   color: var(--pine);
   font-weight: 730;
 }
+/* What the district's record says as a whole, under the result card. */
+.intro .areaFinding {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: #4b5d56;
+}
+.areaFinding b {
+  color: var(--green);
+  font-weight: 760;
+}
 /* The result in one card: the two cafes with their straight-line distance and the button that sends the finding above it. */
 .findCard {
   display: flex;

@@ -31,7 +31,7 @@ import { StreetMap } from './StreetMap';
 import { AreaMap, measured, SpotTile } from './DotMaps';
 import { finding, resultText } from './finding';
 import { Branches } from './Branches';
-import { perQuestion, Proof, SourceStamp, unseenByStart } from './PlanProof';
+import { AreaFinding, perQuestion, Proof, SourceStamp, unseenByStart } from './PlanProof';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan, type RoutePlan } from './scout';
 import { splitFacts } from './split';
 import { Dialog, ext, Guide, Method, SaveButton, Saved, Share, VenueInfo } from './Details';
@@ -762,6 +762,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                         </button>
                       </div>
                     )}
+                    {!split && <AreaFinding start={start} />}
                   </>
                 ) : (
                   <p>
