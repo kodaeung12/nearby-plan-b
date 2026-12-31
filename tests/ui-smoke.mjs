@@ -831,6 +831,9 @@ async function checkLastStops(viewport, mobile) {
     await rows.first().filter({ hasText: '카페스테이' }).waitFor();
     assert.equal(await rows.count(), count, '옆 지역 목록을 받은 뒤에도 후보 수가 같아야 합니다.');
     assert.match(await rows.first().innerText(), /거리 기준[^]*직선 280m/);
+    // The drawing and the list number the same cafes.
+    assert.deepEqual(await page.locator('.dotField .order').allInnerTexts(), ['1', '2', '3']);
+    assert.deepEqual(await page.locator('.end .extra .order').allInnerTexts(), ['1', '2', '3']);
     await assertNoOverflow(page, 'C 근처의 남은 후보');
     await rows.first().click();
     await page.getByRole('dialog').getByRole('heading', { name: '카페스테이', exact: true }).waitFor();

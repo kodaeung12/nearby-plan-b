@@ -93,6 +93,17 @@ export const measured = dataset.weeks[0].slice(5).replace('-', '.') + '–' + da
 const percent = (value: number, whole: number) => ((value / whole) * 100).toFixed(2) + '%';
 // Half the width of the start mark and of a lettered pin on a phone, in drawing units, with a little air.
 const pinRadii = [9, 12.5, 12.5];
+// The same for the start mark and the numbers of the closest offers round a cafe drawn alone.
+const orderRadii = [9, 11.5, 11.5, 11.5];
+
+// The frame round a cafe drawn alone, and the closest offers it holds.
+function alone(spot: Venue, next: Key[]) {
+  const near = next.slice(0, heldNear).map(place);
+  const map = miniMap([spot], { ...field, span: near.length ? spanToHold(spot, near, field, heldReach) : field.span });
+  return { map, near: near.filter((v) => map.inside(map.project(v))) };
+}
+// The offers the drawing numbers, in that order, so the list can carry the same numbers.
+export const numbered = (spot: Key, next: Key[]) => alone(place(spot), next).near.map((v) => v.id);
 // A drawing unit is at least this many pixels: the frame on a 320px-wide phone. A name is 12px type in a 16px line.
 const narrowest = 0.9;
 const nameBox = (text: string) => ({ w: (nameWidth(text) + 10) / narrowest, h: 16 / narrowest });
@@ -150,9 +161,11 @@ export function AreaMap({
   const key = spots.map((v) => v.id).join();
   const held = spots.length === 1 ? next.slice(0, heldNear).join() : '';
   const view = useMemo(() => {
-    const ground = held ? spanToHold(spots[0], held.split(',').map(place), field, heldReach) : field.span;
-    const map = miniMap(spots, { ...field, span: ground });
+    const lone = spots.length === 1 ? alone(spots[0], held ? held.split(',') : []) : undefined;
+    const map = lone ? lone.map : miniMap(spots, field);
     const at = spots.map(map.project);
+    const nearAt = lone ? lone.near.map(map.project) : [];
+    const order = spread([at[0], ...nearAt], orderRadii, field).slice(1);
     // Cafes next door to each other would hide one another's pins, so those pins step aside.
     const pins = spread(at, pinRadii, field);
     // Each pin's cafe and the straight-line length of the dotted leg that ends at it.
@@ -162,7 +175,7 @@ export function AreaMap({
       (split || !i ? '' : 'B에서 ') + span((split || !i ? spots[0] : spots[i]).id, v.id),
     ]);
     const names = nameSpots(pins, pinRadii, texts.map((text) => nameBox(text.join(' ').trim())), field);
-    return { map, at, pins, texts, names };
+    return { map, at, pins, texts, names, nearAt, order };
     // The ids name the cafes, and a cafe's coordinates do not change while the page is open.
   }, [key, split, bare, held]);
   const districts = useDistricts(view.map.bounds, around).join();
@@ -192,6 +205,12 @@ export function AreaMap({
                 </g>
               ),
           )}
+          {view.nearAt.map(
+            ([x, y], i) =>
+              shifted([x, y], view.order[i]) && (
+                <path className="orderLead" key={i} d={`M${x} ${y}L${view.order[i][0]} ${view.order[i][1]}`} />
+              ),
+          )}
         </svg>
         <i className="here" style={{ left: percent(here[0], field.w), top: percent(here[1], field.h) }} />
         {pins.map(([x, y], i) => (
@@ -201,6 +220,11 @@ export function AreaMap({
             style={{ left: percent(x, field.w), top: percent(y, field.h) }}
           >
             {labels[i]}
+          </b>
+        ))}
+        {view.order.map(([x, y], i) => (
+          <b className="order" key={i} style={{ left: percent(x, field.w), top: percent(y, field.h) }}>
+            {i + 1}
           </b>
         ))}
         {view.names.map(
