@@ -115,6 +115,10 @@
   color: #fff;
   background: var(--tone);
 }
+/* The orange of the pin is too light for 13px type on white, so the name takes the darker one. */
+.pin1 .pinName {
+  --tone: #c84721;
+}
 .pin.compact .marker {
   width: 27px;
   height: 27px;

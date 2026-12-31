@@ -31,7 +31,7 @@ import { StreetMap } from './StreetMap';
 import { AreaMap, measured, SpotTile } from './DotMaps';
 import { finding, resultText } from './finding';
 import { Branches } from './Branches';
-import { Proof, SourceStamp, unseenByStart } from './PlanProof';
+import { perQuestion, Proof, SourceStamp, unseenByStart } from './PlanProof';
 import { assignments, invite, joinHere, readRoute, routeUrl, splitPlan, type RoutePlan } from './scout';
 import { splitFacts } from './split';
 import { Dialog, ext, Guide, Method, SaveButton, Saved, Share, VenueInfo } from './Details';
@@ -382,7 +382,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
     distant,
     strict,
     unseen: unseenByStart(source, spots.slice(1)),
-    known: left.some((id) => !!place(id).active),
+    named: left.map((id) => place(id).item.counts),
     near: !far.length,
     speakers: source.active,
     models: dataset.models.length,
@@ -400,8 +400,8 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
         }))
       : [];
   const sendable = !home && !meet && !step && !lonely && stops.length === 2;
-  // The record the finding rests on, for the weeks and the GenRank question beside it.
-  const cited = [source, ...spots.slice(1)].find((v) => v.active && v.slug);
+  // The records of B and C the finding rests on, for the weeks and the GenRank question beside it. Two questions are told apart by plan.
+  const cited = perQuestion(spots.slice(1)).map((v, i, all) => ({ v, plan: all.length > 1 ? '플랜 ' + 'BC'[i] + ' ' : '' }));
   async function sendResult() {
     const url = routeUrl(absolute(), plan);
     const head = source.name + (split ? ' 앞에서 나눠 찾기' : '에 자리가 없다면?');
@@ -409,7 +409,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       head,
       found,
       stops: stops.map((stop) => ({ ...stop, away: stop.away.replace(/^B에서/, '플랜 B에서') })),
-      source: cited && { weeks: measured, link: questionLink(cited) },
+      sources: cited.map(({ v, plan }) => ({ weeks: measured, plan, link: questionLink(v) })),
       url,
     });
     if (navigator.share) {
@@ -735,6 +735,14 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                       {found.parts[0]}
                       {found.parts[1] && <strong>{found.parts[1]}</strong>}
                       {found.parts[2]}
+                      {found.counted && cited.map(({ v, plan }) => (
+                        <span key={v.slug}>
+                          {' '}
+                          <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' 원본 질문, ' + plan + 'GenRank · ' + measured}>
+                            {plan}GenRank · {measured}
+                          </a>
+                        </span>
+                      ))}
                       {found.onScreen}
                       {far.length > 0 && ' ' + farText + '예요.'}
                     </p>
@@ -869,24 +877,7 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                             className={'badge' + (v.active ? '' : ' nearBadge')}
                             onClick={() => info(id)}
                           >
-                            {v.qualified ? (
-                              <>
-                                <span className={v.model.startsWith('네이버') ? 'naver' : 'ai'}>
-                                  {v.model.startsWith('네이버') ? 'N' : v.model[0]}
-                                </span>
-                                {v.model}만 언급 <b>{v.count}/4주</b>
-                              </>
-                            ) : v.active ? (
-                              <>
-                                <Coffee />
-                                AI {v.active}곳 언급 · 기록 보기
-                              </>
-                            ) : (
-                              <>
-                                <MapPin />
-                                거리 기준 · 매장 정보
-                              </>
-                            )}
+                            <Mention venue={v} more />
                             <Info />
                           </button>
                           {v.active > 0 && <SourceStamp venue={v}/>}
@@ -960,11 +951,19 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
                         {other.length ? '아직 가보지 않은 후보예요' : '준비한 두 곳을 모두 확인했어요'}
                       </h3>
                       <p>{previous.short} 주변은 네이버 지도에서도 찾아볼 수 있어요.</p>
+                      {perQuestion(other.map(place)).map((v, _, all) => (
+                        <SourceStamp key={v.slug} venue={v} asked={all.length > 1} />
+                      ))}
                       {other
                         .sort((a, b) => distance(current, a) - distance(current, b))
                         .map((id) => (
                           <button className="extra" key={id} onClick={() => info(id)}>
-                            {place(id).name}
+                            <span>
+                              {place(id).name}
+                              <span className={'badge' + (place(id).active ? '' : ' nearBadge')}>
+                                <Mention venue={place(id)} />
+                              </span>
+                            </span>
                             <small>직선 {span(current, id)}</small>
                             <ChevronRight />
                           </button>
@@ -1087,6 +1086,28 @@ export function App({ home: initialHome = false, start: initial, meet, base }: P
       ) : (
         status
       )}
+    </>
+  );
+}
+
+// What the AI records say of a cafe, as its badge puts it. `more` adds what pressing the badge opens.
+function Mention({ venue: v, more = false }: { venue: ReturnType<typeof place>; more?: boolean }) {
+  return v.qualified ? (
+    <>
+      <span className={v.model.startsWith('네이버') ? 'naver' : 'ai'}>
+        {v.model.startsWith('네이버') ? 'N' : v.model[0]}
+      </span>
+      {v.model}만 언급 <b>{v.count}/4주</b>
+    </>
+  ) : v.active ? (
+    <>
+      <Coffee />
+      AI {v.active}곳 언급{more && ' · 기록 보기'}
+    </>
+  ) : (
+    <>
+      <MapPin />
+      거리 기준{more && ' · 매장 정보'}
     </>
   );
 }

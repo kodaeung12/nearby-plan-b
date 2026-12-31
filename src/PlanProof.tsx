@@ -5,11 +5,13 @@ import study from './splitStudy.json';
 
 const period = dataset.weeks[0].replaceAll('-', '.') + '–' + dataset.week.slice(5).replace('-', '.');
 
-export function SourceStamp({ venue }: { venue: Venue }) {
+// `asked` adds the question, where two of these stand together.
+export function SourceStamp({ venue, asked = false }: { venue: Venue; asked?: boolean }) {
+  const text = (asked ? '‘' + venue.question + '’ · ' : '') + 'GenRank.com · ' + period;
   return venue.active && venue.slug ? (
     <a className="sourceStamp" href={questionLink(venue)} {...ext}
-      aria-label={venue.name + ' GenRank 원본 질문 · ' + period}>
-      GenRank.com · {period}<ExternalLink size={12} />
+      aria-label={venue.name + ' 원본 질문, ' + text}>
+      {text}<ExternalLink size={12} />
     </a>
   ) : (
     <a className="sourceStamp" href={registerSource} {...ext}>
@@ -17,6 +19,10 @@ export function SourceStamp({ venue }: { venue: Venue }) {
     </a>
   );
 }
+
+// One recorded cafe for each GenRank question the cafes were named under, in the order given.
+export const perQuestion = (venues: Venue[]) =>
+  venues.filter((v, i) => v.active && v.slug && venues.findIndex((other) => other.slug === v.slug) === i);
 
 export function unseenByStart(start: Venue, others: Venue[]) {
   return !!start.active && !start.item.extra && !!start.slug && others.length > 0 &&

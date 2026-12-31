@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { finding, resultText, sentence } from '../src/finding';
 
-const plain = { lonely: false, limitKm: 1, split: false, outside: false, distinct: false, distant: false, strict: false, unseen: false, known: false, near: true, speakers: 2, models: 6 };
+// The weeks each of the six services named a cafe in, for the services listed.
+const by = (...services: number[]) => [0, 1, 2, 3, 4, 5].map((i) => (services.includes(i) ? i + 1 : 0));
+const plain = { lonely: false, limitKm: 1, split: false, outside: false, distinct: false, distant: false, strict: false, unseen: false, named: [[], []], near: true, speakers: 2, models: 6 };
 
 test('the finding is the sentence the result page already opens with, for each kind of result', () => {
   assert.equal(sentence(finding({ ...plain, strict: true, unseen: true })), '이 카페를 말한 AI 2곳이 4주 동안 말하지 않은 두 곳을 찾았어요.');
@@ -17,14 +19,37 @@ test('the finding is the sentence the result page already opens with, for each k
 });
 
 test('what the screen alone can act on stays out of the sentence that is sent', () => {
-  const found = finding({ ...plain, known: true });
-  assert.equal(sentence(found), 'AI 언급 기록이 있는 곳을 우선했어요.');
+  const found = finding({ ...plain, named: [by(0, 1, 2), by(3)] });
+  assert.equal(sentence(found), '4주 동안 AI 3곳이 플랜 B를, 1곳이 플랜 C를 언급했어요.');
   assert.equal(found.onScreen, ' 카페를 누르면 지도가 이동해요.');
+});
+
+test('a result with an AI record opens with how many AI services named B and C, and says which one was picked by distance', () => {
+  assert.deepEqual(finding({ ...plain, named: [by(0, 1, 2), by(3)] }).parts, ['4주 동안 ', 'AI 3곳이 플랜 B를, 1곳이 플랜 C를', ' 언급했어요.']);
+  assert.equal(sentence(finding({ ...plain, named: [by(0, 4), []] })), '4주 동안 AI 2곳이 플랜 B를 언급했어요. 플랜 C는 거리 기준으로 골랐어요.');
+  assert.equal(sentence(finding({ ...plain, named: [[], by(3)] })), '4주 동안 AI 1곳이 플랜 C를 언급했어요. 플랜 B는 거리 기준으로 골랐어요.');
+  // The count is the finding only where nothing stronger was found.
+  assert.equal(finding({ ...plain, named: [by(0, 4), []] }).counted, true);
+  assert.ok(!finding({ ...plain, strict: true, named: [by(3), by(3)] }).counted);
+  assert.ok(!finding({ ...plain, distant: true, named: [by(3), by(3)] }).counted);
+  assert.ok(!finding({ ...plain, split: true, named: [by(3), by(3)] }).counted);
+  assert.ok(!finding(plain).counted);
+});
+
+test('the same AI services behind both cafes are counted once, and a partial overlap keeps a count for each', () => {
+  assert.equal(sentence(finding({ ...plain, named: [by(3), by(3)] })), '4주 동안 같은 AI 1곳이 플랜 B와 C를 모두 언급했어요.');
+  // How many weeks each service named them in does not matter.
+  const twice = finding({ ...plain, named: [[1, 0, 0, 4, 0, 0], [3, 0, 0, 1, 0, 0]] });
+  assert.deepEqual(twice.parts, ['4주 동안 ', '같은 AI 2곳이 플랜 B와 C를 모두', ' 언급했어요.']);
+  assert.equal(twice.counted, true);
+  assert.equal(sentence(finding({ ...plain, named: [by(0, 1), by(0, 2)] })), '4주 동안 AI 2곳이 플랜 B를, 2곳이 플랜 C를 언급했어요.');
+  assert.equal(sentence(finding({ ...plain, named: [by(1), by(2)] })), '4주 동안 AI 1곳이 플랜 B를, 1곳이 플랜 C를 언급했어요.');
+  assert.equal(sentence(finding({ ...plain, named: [by(), by()] })), '두 곳 모두 AI 언급 기록이 없어 거리 기준으로 골랐어요.');
 });
 
 test('only a finding about AI answers is marked as one, so the weeks and the GenRank link go beside it', () => {
   assert.equal(finding({ ...plain, strict: true }).ai, true);
-  assert.equal(finding({ ...plain, known: true }).ai, true);
+  assert.equal(finding({ ...plain, named: [[], by(0, 4)] }).ai, true);
   assert.equal(finding({ ...plain, split: true, outside: true }).ai, true);
   assert.equal(finding(plain).ai, false);
   assert.equal(finding({ ...plain, split: true }).ai, false);
@@ -41,7 +66,7 @@ test('the message names the start, the finding, both cafes with their straight-l
     head: '대림창고 갤러리에 자리가 없다면?',
     found: finding({ ...plain, strict: true, unseen: true }),
     stops,
-    source: { weeks: '11.29–12.20', link: 'https://www.genrank.com/ko-kr/q/x' },
+    sources: [{ weeks: '11.29–12.20', plan: '', link: 'https://www.genrank.com/ko-kr/q/x' }],
     url: 'https://example.com/seongsu/daelim/',
   });
   assert.equal(
@@ -56,6 +81,23 @@ test('the message names the start, the finding, both cafes with their straight-l
       '여기 옆, 플랜B https://example.com/seongsu/daelim/',
     ].join('\n'),
   );
+});
+
+test('cafes named under two GenRank questions carry both links, each with its plan', () => {
+  const text = resultText({
+    head: '그레이그리스트밀에 자리가 없다면?',
+    found: finding({ ...plain, named: [by(3), by(0, 4)] }),
+    stops,
+    sources: [
+      { weeks: '11.29–12.20', plan: '플랜 B ', link: 'https://www.genrank.com/ko-kr/q/x' },
+      { weeks: '11.29–12.20', plan: '플랜 C ', link: 'https://www.genrank.com/ko-kr/q/y' },
+    ],
+    url: 'https://example.com/a/',
+  });
+  assert.deepEqual(text.split('\n').slice(4, 6), [
+    '플랜 B GenRank 4주 집계 11.29–12.20 https://www.genrank.com/ko-kr/q/x',
+    '플랜 C GenRank 4주 집계 11.29–12.20 https://www.genrank.com/ko-kr/q/y',
+  ]);
 });
 
 test('a split result says who goes to which cafe, as the page marks them', () => {
@@ -79,7 +121,7 @@ test('a finding that is not about AI answers carries no GenRank line, and no wal
     head: '대림창고 갤러리에 자리가 없다면?',
     found: finding(plain),
     stops,
-    source: { weeks: '11.29–12.20', link: 'https://www.genrank.com/ko-kr/q/x' },
+    sources: [{ weeks: '11.29–12.20', plan: '', link: 'https://www.genrank.com/ko-kr/q/x' }],
     url: 'https://example.com/a/',
   });
   assert.ok(!text.includes('GenRank'));

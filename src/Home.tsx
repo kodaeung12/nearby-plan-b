@@ -51,7 +51,7 @@ function WeekNote({ last, seen, saved, base, loading, choose, info }: {
   const kept = saved.filter((id) => id !== seen?.id).map(place).filter(weekChange);
   if (!live && !kept.length) return null;
   const source = (v: Venue) => (
-    <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' GenRank 원본 질문 · ' + measured}>
+    <a className="weekSource" href={questionLink(v)} {...ext} aria-label={v.name + ' 원본 질문, GenRank · ' + measured}>
       GenRank · {measured}
     </a>
   );
@@ -172,7 +172,7 @@ export function Home({
           </p>
           <p className="spread">
             AI {dataset.models.length}곳이 말한 성수 카페 {spread.named}곳 중 <b>{spread.solo}곳</b>은 AI 한 곳만 말했어요{' '}
-            <a className="weekSource" href={questionLink(cafes[0])} {...ext} aria-label={'성수 카페 GenRank 원본 질문 · ' + measured}>
+            <a className="weekSource" href={questionLink(cafes[0])} {...ext} aria-label={'성수 카페 원본 질문, GenRank · ' + measured}>
               GenRank · {measured}
             </a>
           </p>
