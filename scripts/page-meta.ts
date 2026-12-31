@@ -116,9 +116,10 @@ export function areaPage({ code, label, start, count, ai }: {
   // The sentence of the district's screen, with the year.
   const spread = areaSpread(code);
   const every = spread?.solo === spread?.named;
+  const counted = spread?.several ? `‘${spread.question}’ 기록 ${spread.named}곳` : '';
   const alone = spread
-    ? ` ${spread.several ? `‘${spread.question}’ 기록 ${spread.named}곳 중` : '그중'} ${every ? '모두' : `${spread.solo}곳은`} ` +
-      `${period}에 AI ${dataset.models.length}곳 중 한 곳${every ? '씩' : ''}만 말했어요.`
+    ? ` ${every ? `${counted || '이 카페들'}은 모두` : `${counted ? counted + ' 중' : '그중'} ${spread.solo}곳은`} ` +
+      `${period}에 AI ${dataset.models.length}곳 중 한 곳만 말했어요.`
     : '';
   return {
     listName: `${label} ${near}대안 카페`,

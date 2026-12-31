@@ -301,6 +301,11 @@ h1 > span {
   color: var(--green);
   font-weight: 760;
 }
+@media (max-width: 880px) {
+  .intro .areaFinding {
+    margin-bottom: 3%;
+  }
+}
 /* The result in one card: the two cafes with their straight-line distance and the button that sends the finding above it. */
 .findCard {
   display: flex;

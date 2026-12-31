@@ -39,8 +39,8 @@ export function AreaFinding({ start }: { start: string }) {
   const every = solo === named;
   return (
     <p className="areaFinding">
-      {several ? '‘' + question + '’' : 'AI'} 기록이 있는 {label} 카페 {named}곳{' '}
-      {every ? <b>모두</b> : <>중 <b>{solo}곳</b>은</>} AI {dataset.models.length}곳 중 한 곳{every && '씩'}만 말했어요{' '}
+      {several ? '‘' + question + '’' : 'AI'} 기록이 있는 {label} 카페 {named}곳
+      {every ? <>은 <b>모두</b></> : <> 중 <b>{solo}곳</b>은</>} AI {dataset.models.length}곳 중 한 곳만 말했어요{' '}
       <a className="weekSource" href={link} {...ext} aria-label={label + ' 카페 원본 질문 ‘' + question + '’, GenRank · ' + measured}>
         GenRank · {measured}
       </a>

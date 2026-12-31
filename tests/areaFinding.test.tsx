@@ -43,15 +43,20 @@ test('지역의 발견 문장은 게시본에서 센 수와 같고 주차와 그
     shown++;
     const question = questions[slug];
     const lead = asked > 1 ? `‘${question}’` : 'AI';
-    const share = solo === named ? '모두 AI 6곳 중 한 곳씩만' : `중 ${solo}곳은 AI 6곳 중 한 곳만`;
-    assert.equal(text(zone.code), `${lead} 기록이 있는 ${zone.label} 카페 ${named}곳 ${share} 말했어요 GenRank · ${measured}`);
+    const share = solo === named ? '은 모두' : ` 중 ${solo}곳은`;
+    assert.equal(text(zone.code), `${lead} 기록이 있는 ${zone.label} 카페 ${named}곳${share} AI 6곳 중 한 곳만 말했어요 GenRank · ${measured}`);
     assert.ok(markup(zone.code).includes(`href="https://www.genrank.com/ko-kr/q/places-cafes--${slug}"`), zone.label);
     assert.ok(markup(zone.code).includes(`원본 질문 ‘${question}’, GenRank · ${measured}"`), zone.label);
-    assert.ok(meta.includes(solo === named ? ` 모두 2026.${measured}에 AI 6곳 중 한 곳씩만` : ` ${solo}곳은 2026.${measured}에 AI 6곳 중 한 곳만`), meta);
+    assert.ok(meta.includes(`${solo === named ? '은 모두' : ` ${solo}곳은`} 2026.${measured}에 AI 6곳 중 한 곳만 말했어요.`), meta);
   }
   assert.equal(dataset.models.length, 6);
   // 2026-12-20 게시본
   if (dataset.week === '2026-12-20') assert.equal(shown, 98);
+});
+
+test('기록된 카페가 모두 한 곳에만 나온 지역은 모두라고 쓴다', () => {
+  assert.equal(text('11440'), `AI 기록이 있는 서울 마포구 카페 25곳은 모두 AI 6곳 중 한 곳만 말했어요 GenRank · ${measured}`);
+  assert.ok(areaPage(areaByCode.get('11440')!).description.includes(` 이 카페들은 모두 2026.${measured}에 AI 6곳 중 한 곳만 말했어요.`));
 });
 
 test('질문이 둘인 지역은 기록이 많은 질문만 세고 그 질문을 적는다', () => {
